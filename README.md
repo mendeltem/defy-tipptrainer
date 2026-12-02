@@ -12,6 +12,7 @@ Zehnfinger-Trainer für die Dygma Defy (Ebene 1, QWERTZ, deutsche Texte).
 - Fehlerursachen, Rhythmus, langsamste Übergänge und fehlerfreie Wörter je Runde
 - Verlauf, Fortschritt je Stufe und Empfehlung für die nächste Stufe
 - Vergleich mit Alltags-, Büro- und Spitzenwerten in Anschlägen/min oder WPM
+- eigene Tastenbelegung: Assistent fragt jede Taste ab, oder einzelne Tasten anklicken (B)
 - komplett per Tastatur bedienbar (Esc öffnet das Menü)
 
 Der Fortschritt wird nur im eigenen Browser gespeichert (localStorage).

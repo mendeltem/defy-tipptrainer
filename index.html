@@ -84,7 +84,7 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
 .lvl { font: 600 12.5px/1 var(--font-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink);
   border-radius: 999px; padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .lvl[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.lvl[disabled] { opacity: .45; cursor: not-allowed; }
+.lvl[disabled] { opacity: .4; cursor: not-allowed; border-style: dotted; }
 .lvl .ok { color: var(--ok); }
 .lvl.grp { border-style: dashed; color: var(--muted); }
 .lvl .n { opacity: .6; font-variant-numeric: tabular-nums; }
@@ -230,6 +230,24 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .key .bump { stroke: var(--cap-ink); stroke-width: 2; stroke-linecap: round; opacity: .6; }
 .key .sk { fill: var(--muted); opacity: .7; }
 .key.next rect { fill: var(--fc); stroke: var(--fc); }
+.key.sel rect { fill: var(--fc); stroke: var(--ink); stroke-width: 3; }
+.key.sel text, .key.sel text.small { fill: var(--on-finger); }
+.work.editing .key { cursor: pointer; }
+.layout-ed { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; overflow: auto;
+  display: grid; align-content: start; gap: 10px; border: 2px solid var(--ink); }
+.le-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.le-head h2 { margin: 0; }
+.le-help { margin: 0; font-size: 14px; }
+.le-key { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: stretch; }
+.le-keyhead { display: grid; align-content: center; min-width: 120px; }
+.le-keyhead b { font: 800 22px/1.1 var(--font-display); }
+.le-keyhead span { color: var(--muted); font-size: 12.5px; }
+.le-field { display: grid; gap: 4px; text-align: left; min-width: 112px; }
+.le-field span { font: 600 11.5px/1 var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.le-field b { font: 600 20px/1 var(--font-mono); }
+.le-field.on { outline: 3px solid var(--f-index); outline-offset: 1px; }
+.le-info { margin: 0; font-size: 13px; color: var(--muted); }
+.le-info .bad { color: var(--bad); }
 .key.next text, .key.next text.small { fill: var(--on-finger); }
 .key.next .bump { stroke: var(--on-finger); }
 .key.hit rect { fill: var(--ok); stroke: var(--ok); }
@@ -360,6 +378,7 @@ body.help-aus .kb { opacity: .28; }
           <dt><kbd>Z</kbd></dt><dd id="menuTarget">Ziel ändern</dd>
           <dt><kbd>G</kbd></dt><dd id="menuFocus">Schwerpunkt umschalten</dd>
           <dt><kbd>E</kbd></dt><dd id="menuUnit">Einheit umschalten</dd>
+          <dt><kbd>B</kbd></dt><dd>Tastenbelegung ändern</dd>
           <dt><kbd>V</kbd></dt><dd>Zum Verlauf springen</dd>
           <dt><kbd>F</kbd></dt><dd>Verlauf nach Stufe filtern (nächster Filter)</dd>
           <dt><kbd>K</kbd></dt><dd>Verlauf als Tabelle kopieren</dd>
@@ -368,6 +387,18 @@ body.help-aus .kb { opacity: .28; }
           <dt><kbd>O</kbd></dt><dd>Nach oben zum Üben</dd>
           <dt><kbd>Bild ↑</kbd><kbd>Bild ↓</kbd></dt><dd>Seite blättern</dd>
         </dl>
+      </div>
+      <div class="layout-ed" id="layoutEd" hidden aria-label="Tastenbelegung anpassen">
+        <div class="le-head"><h2>Tastenbelegung anpassen</h2><button type="button" data-act="close">Fertig (Esc)</button></div>
+        <p class="le-help" id="leHelp"></p>
+        <div class="le-key" id="leKey"></div>
+        <div class="btns">
+          <button type="button" class="primary" data-act="wiz-b">Assistent: alle Tasten (1)</button>
+          <button type="button" data-act="wiz-s">Shift-Zeichen (2)</button>
+          <button type="button" data-act="wiz-hc">Superkeys halten (3)</button>
+          <button type="button" data-act="reset">Standard (R)</button>
+        </div>
+        <p class="le-info" id="leInfo"></p>
       </div>
       <div class="results" id="results" hidden>
        <div class="res-grid">
@@ -427,7 +458,8 @@ body.help-aus .kb { opacity: .28; }
       <p class="side-note">Diese Tasten kommen in den nächsten Runden öfter dran.</p>
     </section>
     <section class="panel">
-      <h2>Superkeys</h2>
+      <h2>Superkeys und Belegung</h2>
+      <button type="button" id="btnLayout" style="margin-bottom:8px">Tastenbelegung ändern (B)</button>
       <p class="side-note" style="margin:0">Punkt in der Ecke: antippen gibt 1, q, e, halten gibt !, @, €. X, C, V gehalten sind Strg. Zu lang gehalten kommt das Sonderzeichen, dann landet die Taste bei den schwachen Tasten.</p>
     </section>
   </aside>
@@ -478,6 +510,7 @@ body.help-aus .kb { opacity: .28; }
       <div><h3>Nicht hinschauen</h3><p>Schalte die Hilfe schrittweise ab: erst „Nur Finger“, dann „Aus“. Wer sich beim Üben auf eine Hilfe stützt, kann es ohne sie oft schlechter.</p></div>
       <div><h3>Vorauslesen</h3><p>Lies das nächste Wort, während du das aktuelle tippst. Schnelle Schreiber bereiten den nächsten Anschlag schon vor.</p></div>
       <div><h3>International vergleichen</h3><p>WPM sind Anschläge pro Minute geteilt durch 5. Online-Tests wie Monkeytype oder 10fastfingers nutzen meist häufige Wörter in Kleinschreibung ohne Satzzeichen, dazu passt Stufe 13. Studien wie die von Aalto nutzen ganze Sätze, dazu passen die Stufen 16, 17 und 22. Mit E schaltest du den Vergleich auf WPM.</p></div>
+      <div><h3>Eigene Tastenbelegung</h3><p>Hast du in Bazecor Tasten anders belegt, öffne mit B die Tastenbelegung. Der Assistent markiert jede Taste, du drückst sie einfach auf der Defy. Die Stufen richten sich nach der Position: Stufe 1 bleibt die Grundreihe.</p></div>
       <div><h3>Ohne Maus</h3><p>Esc öffnet ein Menü mit allen Befehlen. Im Ergebnis: Enter nimmt die Empfehlung an, W wiederholt, Pfeile oder Ziffern wählen die Stufe.</p></div>
       <div><h3>Schwächen gezielt</h3><p>Der Trainer merkt sich, bei welchen Tasten du zögerst oder dich vertippst, und baut sie häufiger ein.</p></div>
     </div>
@@ -583,6 +616,38 @@ COLS.forEach((col, ci) => col.keys.forEach((key, ri) => {
 }));
 THUMBS.forEach((t) => KEYS.push({ ...t, f: "th", left: t.cx < 864 }));
 const SPACE_IDS = ["tSpL", "tSpR"];
+// Standard-Belegung merken, damit eigene Änderungen jederzeit zurückgesetzt werden können
+const DEFAULT_KEYDEF = {};
+for (const k of KEYS) if (k.f !== "th" && (k.b || k.s || k.hc)) DEFAULT_KEYDEF[k.id] = { b: k.b || null, s: k.s || null, hc: k.hc || null, l: k.l };
+// Reihenfolge für den Assistenten: Reihe für Reihe, von links nach rechts
+const KEY_ORDER = [];
+for (let ri = 0; ri < 4; ri++) COLS.forEach((col, ci) => {
+  const key = col.keys[ri]; if (!key) return;
+  const id = key.id || ("k" + ci + "_" + ri);
+  if (DEFAULT_KEYDEF[id] && DEFAULT_KEYDEF[id].b) KEY_ORDER.push(id);
+});
+const keyById = (id) => KEYS.find((k) => k.id === id);
+const upper1 = (c) => { const u = c.toUpperCase(); return u.length === 1 ? u : c; };   // ß bleibt ß
+const hasCase = (c) => !!c && upper1(c) !== c;
+function rebuildCharmap() {
+  for (const c in CHARMAP) delete CHARMAP[c];
+  const recs = Object.keys(DEFAULT_KEYDEF).map(keyById);
+  for (const r of recs) if (r.b && !CHARMAP[r.b]) CHARMAP[r.b] = { key: r, shift: false };
+  for (const r of recs) if (r.s && !CHARMAP[r.s]) CHARMAP[r.s] = { key: r, shift: true, hold: r.hc === r.s };
+  for (const r of recs) if (r.hc && r.hc.length === 1 && !CHARMAP[r.hc]) CHARMAP[r.hc] = { key: r, shift: false, hold: true };
+}
+function applyLayout() {
+  const lay = (typeof S !== "undefined" && S && S.layout) || {};
+  for (const id in DEFAULT_KEYDEF) {
+    const rec = keyById(id), d = DEFAULT_KEYDEF[id], o = lay[id] || {};
+    rec.b = "b" in o ? o.b : d.b;
+    rec.s = "s" in o ? o.s : d.s;
+    rec.hc = "hc" in o ? o.hc : d.hc;
+    rec.sk = !!rec.hc;
+    rec.l = "b" in o ? (o.b ? upper1(o.b) : "") : d.l;
+  }
+  rebuildCharmap();
+}
 
 // ---------- Stufen ----------
 const GROUPS = [
@@ -619,6 +684,9 @@ const LEVELS = [
   { id: 23, kind: "mixed", short: "Alles", name: "Alles gemischt", goal: 100, diff: "sehr schwer", cmp: "Sätze, Zahlen, Satz- und Sonderzeichen durcheinander. Die Abschlussprüfung.", note: "Alles, was du gelernt hast. Genauigkeit vor Tempo." },
 ];
 const PUB_TXT = "16, 17 und 22";
+// Buchstaben-Stufen hängen an Tastenpositionen, nicht an Zeichen: bei eigener Belegung bleibt Stufe 1 die Grundreihe
+for (const L of LEVELS) if (L.kind === "letters") L.keyIds = [...L.chars].map((c) => (CHARMAP[c] ? CHARMAP[c].key.id : null)).filter(Boolean);
+const levelChars = (L) => (L.keyIds || []).map(keyById).filter((k) => k && k.b).map((k) => k.b);
 
 // ---------- Bewertung ----------
 const SPEED_BANDS = [
@@ -930,7 +998,7 @@ const SENTENCES = [
 ];
 
 // ---------- Speicher ----------
-const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm" };
+const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {} };
 // Alte Stände mit 9 Stufen auf die 23 neuen Stufen übertragen
 function migrateStore(o) {
   if (o.v >= 2) return o;
@@ -959,6 +1027,7 @@ function loadStore() {
 }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ } }
 let S = loadStore();
+applyLayout();
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 // ---------- Tastenstatistik ----------
@@ -1010,14 +1079,14 @@ function pickWeighted(items) {
 }
 function allowedFor(lvl) {
   const set = new Set();
-  for (const L of LEVELS) if (L.kind === "letters" && L.id <= lvl) for (const c of L.chars) set.add(c);
+  for (const L of LEVELS) if (L.kind === "letters" && L.id <= lvl) for (const c of levelChars(L)) set.add(c);
   return set;
 }
 const pick = (a) => a[rnd(a.length)];
 const two = (n) => String(n).padStart(2, "0");
-const LEFT_LETTERS = new Set("qwertasdfgyxcvb");
+const isLeftChar = (c) => { const m = CHARMAP[c]; return m ? m.key.left : false; };
 function capWord(side) {
-  const pool = NOUNS.filter((w) => side === "mixed" || (side === "left") === LEFT_LETTERS.has(w[0].toLowerCase()));
+  const pool = NOUNS.filter((w) => side === "mixed" || (side === "left") === isLeftChar(w[0].toLowerCase()));
   return pick(pool);
 }
 function numToken() {
@@ -1105,7 +1174,7 @@ function makeText(lvl) {
     return fill(() => { const r = rnd(4); return r === 0 ? s1() : r === 1 ? s2() : r === 2 ? pick(NUMTEXT)() : pick(SYMTEXT)(); });
   }
   const allowed = allowedFor(lvl);
-  const fresh = L.kind === "letters" ? new Set(L.chars) : new Set();
+  const fresh = L.kind === "letters" ? new Set(levelChars(L)) : new Set();
   const words = [...new Set(WORDS)].filter((w) => fits(w, allowed));
   const wWeight = (w) => {
     let m = 0, hasNew = false;
@@ -1136,12 +1205,16 @@ const svg = $("#kb");
 const NS = "http://www.w3.org/2000/svg";
 const KEYEL = {};
 function el(name, attrs) { const e = document.createElementNS(NS, name); for (const a in attrs) e.setAttribute(a, attrs[a]); return e; }
-for (const key of KEYS) {
+function drawKeyboard() {
+ svg.innerHTML = "";
+ for (const id in KEYEL) delete KEYEL[id];
+ for (const key of KEYS) {
   const g = el("g", { class: "key", transform: `translate(${key.cx} ${key.cy}) rotate(${key.r || 0})` });
+  g.dataset.id = key.id;
   g.style.setProperty("--fc", `var(${FINGERS[key.f].v})`);
   g.append(el("rect", { x: -key.w / 2, y: -key.h / 2, width: key.w, height: key.h, rx: 8 }));
-  const t = el("text", { x: 0, y: key.s || key.hc ? 3 : 0, class: key.l.length > 2 ? "tiny" : "" });
-  t.textContent = key.l;
+  const t = el("text", { x: 0, y: key.s || key.hc ? 3 : 0, class: (key.l || "").length > 2 ? "tiny" : "" });
+  t.textContent = key.l || "";
   g.append(t);
   const small = key.hc && key.hc.length === 1 ? key.hc : (key.s && !/\p{L}/u.test(key.s) ? key.s : null);
   if (small) {
@@ -1152,7 +1225,9 @@ for (const key of KEYS) {
   if (key.home) g.append(el("line", { x1: -7, x2: 7, y1: key.h / 2 - 9, y2: key.h / 2 - 9, class: "bump" }));
   svg.append(g);
   KEYEL[key.id] = g;
+ }
 }
+drawKeyboard();
 $("#legend").innerHTML = [["--f-pinky", "kleiner Finger"], ["--f-ring", "Ringfinger"], ["--f-middle", "Mittelfinger"],
   ["--f-index", "Zeigefinger"], ["--f-thumb", "Daumen"]].map(([v, n]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")
   + `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`;
@@ -1357,7 +1432,7 @@ function renderLevels() {
     const done = (S.passes[L.id] || 0) >= PASS_ROUNDS;
     const locked = L.id > S.unlocked;
     return `<button type="button" class="lvl" data-lvl="${L.id}" ${locked ? "disabled" : ""} aria-current="${L.id === S.level}"
-      title="Stufe ${L.id} · ${L.name}, Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min">${locked ? "🔒︎ " : ""}<span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+      title="Stufe ${L.id} · ${L.name}${locked ? " (noch gesperrt)" : ""}, Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min"><span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
   };
   let h = "";
   for (const G of GROUPS) {
@@ -1369,7 +1444,7 @@ function renderLevels() {
       const done = inG.every((L) => (S.passes[L.id] || 0) >= PASS_ROUNDS);
       const open = inG.find((L) => L.id <= S.unlocked && (S.passes[L.id] || 0) < PASS_ROUNDS) || inG[0];
       h += `<button type="button" class="lvl grp" data-lvl="${open.id}" ${locked ? "disabled" : ""}
-        title="${G.name}: Stufen ${G.from} bis ${G.to}">${locked ? "🔒︎ " : ""}${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+        title="${G.name}: Stufen ${G.from} bis ${G.to}${locked ? " (noch gesperrt)" : ""}">${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
     }
   }
   $("#levels").innerHTML = h;
@@ -1380,7 +1455,8 @@ function renderLevelInfo() {
   const passes = Math.min(S.passes[L.id] || 0, PASS_ROUNDS);
   $("#lvlGoal").innerHTML = `${focusName()} (G) · Ziel: ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min, ${PASS_ROUNDS} Runden <span class="dots">${
     Array.from({ length: PASS_ROUNDS }, (_, i) => `<i class="${i < passes ? "on" : ""}"></i>`).join("")}</span>`;
-  $("#lvlNote").textContent = L.note;
+  const custom = Object.keys(S.layout || {}).length && L.kind === "letters";
+  $("#lvlNote").textContent = L.note + (custom ? ` Bei deiner Belegung sind das diese Tasten: ${levelChars(L).join(" ")}` : "");
 }
 function renderWeak() {
   const w = weaknessMap();
@@ -1526,6 +1602,140 @@ function cycleFilter() {
   toast(`Verlauf: ${$("#histFilter").selectedOptions[0].textContent}`);
 }
 const jump = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+// ---------- Tastenbelegung anpassen ----------
+const LE = { open: false, sel: null, capture: null, wiz: null, resetArm: 0, changed: false };
+const FIELD_NAME = { b: "Normal", s: "Mit Shift", hc: "Gehalten (Superkey)" };
+const escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtCh = (v) => (v ? escH(v) : "–");
+function setKeyField(id, field, val) {
+  const d = DEFAULT_KEYDEF[id]; if (!d) return;
+  S.layout = S.layout || {};
+  const o = (S.layout[id] = S.layout[id] || {});
+  o[field] = val || null;
+  if (field === "b") o.s = val && hasCase(val) ? upper1(val) : (val === d.b ? d.s : null);   // Buchstaben: Shift ist der Großbuchstabe
+  for (const f of ["b", "s", "hc"]) if (f in o && (o[f] || null) === (d[f] || null)) delete o[f];
+  if (!Object.keys(o).length) delete S.layout[id];
+  LE.changed = true;
+  saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+}
+function resetKey(id) {
+  if (S.layout) delete S.layout[id];
+  LE.changed = true; saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+}
+function resetLayout() {
+  if (Date.now() - LE.resetArm < 4000) {
+    S.layout = {}; LE.resetArm = 0; LE.changed = true;
+    saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+    toast("Standard-Belegung wiederhergestellt");
+  } else { LE.resetArm = Date.now(); toast("Nochmal R drücken, dann wird alles auf Standard zurückgesetzt"); }
+}
+function startWizard(mode) {
+  const list = mode === "s" ? KEY_ORDER.filter((id) => { const k = keyById(id); return k.b && !hasCase(k.b); }) : KEY_ORDER.slice();
+  LE.wiz = { mode, list, i: 0 }; LE.capture = null; LE.sel = list[0];
+  renderLayoutEd();
+}
+function wizStep(delta) {
+  LE.wiz.i = Math.max(0, LE.wiz.i + delta);
+  if (LE.wiz.i >= LE.wiz.list.length) { LE.wiz = null; LE.sel = null; toast("Assistent fertig, die Belegung ist gespeichert"); }
+  else LE.sel = LE.wiz.list[LE.wiz.i];
+  renderLayoutEd();
+}
+function renderLayoutEd() {
+  const k = LE.sel ? keyById(LE.sel) : null;
+  let help;
+  if (LE.wiz) {
+    const m = LE.wiz.mode;
+    help = (m === "b" ? "<b>Drück die markierte Taste auf deiner Defy</b>, ohne Shift." : m === "s" ? "<b>Halte Shift und drück die markierte Taste.</b>" : "<b>Halte die markierte Taste gedrückt</b>, bis das Sonderzeichen kommt. Entf: kein Superkey.")
+      + ` Enter: so lassen · Rücktaste: zurück · Esc: beenden. Taste ${LE.wiz.i + 1} von ${LE.wiz.list.length}.`;
+  } else if (LE.capture) help = `<b>Drück jetzt die Taste für „${FIELD_NAME[LE.capture]}“.</b> Entf: leer lassen · Esc: abbrechen.`;
+  else if (k) help = "Klick auf ein Feld und drück die gewünschte Taste. Oder klick unten eine andere Taste an.";
+  else help = "Am einfachsten: <b>Assistent starten (1)</b>. Er markiert jede Taste der Reihe nach, du drückst sie einfach auf deiner Defy. Oder klick unten eine einzelne Taste an. Alles wird sofort gespeichert.";
+  $("#leHelp").innerHTML = help;
+  $("#leKey").innerHTML = k ? `<div class="le-keyhead"><b>Taste ${fmtCh(k.l)}</b><span>${FINGERS[k.f].name}</span></div>` +
+    ["b", "s", "hc"].map((f) => `<button type="button" tabindex="-1" class="le-field ${LE.capture === f || (LE.wiz && LE.wiz.mode === f) ? "on" : ""}" data-act="cap-${f}"><span>${FIELD_NAME[f]}</span><b>${fmtCh(k[f])}</b></button>`).join("") +
+    (!LE.wiz ? `<button type="button" tabindex="-1" data-act="keyreset">Diese Taste zurücksetzen</button>` : "") : "";
+  const seen = {};
+  for (const id in DEFAULT_KEYDEF) { const r = keyById(id); if (r.b) (seen[r.b] = seen[r.b] || []).push(r.l || r.b); }
+  const dups = Object.entries(seen).filter(([, a]) => a.length > 1);
+  const n = Object.keys(S.layout || {}).length;
+  $("#leInfo").innerHTML = (n ? `${n} ${n === 1 ? "Taste" : "Tasten"} geändert.` : "Standard-Belegung (QWERTZ, wie im Trainer vorgegeben).") +
+    (dups.length ? ` <span class="bad">Doppelt belegt: ${dups.map(([c, a]) => `„${escH(c)}“ auf ${a.map(escH).join(" und ")}`).join(", ")}.</span>` : "");
+  for (const id in KEYEL) KEYEL[id].classList.toggle("sel", id === LE.sel);
+}
+function openLayoutEd() {
+  if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
+  $("#menu").hidden = true; $("#results").hidden = true; syncFull();
+  for (const id in KEYEL) KEYEL[id].classList.remove("next");
+  Object.assign(LE, { open: true, sel: null, capture: null, wiz: null });
+  $("#layoutEd").hidden = false;
+  $(".work").classList.add("editing");
+  renderLayoutEd();
+  jump(".work");
+}
+function closeLayoutEd() {
+  Object.assign(LE, { open: false, sel: null, capture: null, wiz: null });
+  $("#layoutEd").hidden = true;
+  $(".work").classList.remove("editing");
+  for (const id in KEYEL) KEYEL[id].classList.remove("sel");
+  if (LE.changed || (R && R.done)) {
+    const changed = LE.changed; LE.changed = false;
+    renderLevels(); renderLevelInfo(); renderWeak(); newRound();
+    if (changed) toast("Neue Belegung aktiv, neue Runde gestartet");
+    return;
+  }
+  if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
+  if (R && !R.done) markCurrent();
+}
+function layoutKey(e) {
+  const k = e.key;
+  if (LE.capture) {
+    e.preventDefault();
+    if (k === "Escape") { LE.capture = null; renderLayoutEd(); return; }
+    if (k === "Delete" || k === "Backspace") { const f = LE.capture; LE.capture = null; setKeyField(LE.sel, f, null); return; }
+    if (k.length === 1 && k !== " ") { const f = LE.capture; LE.capture = null; setKeyField(LE.sel, f, k); }
+    return;
+  }
+  if (LE.wiz) {
+    e.preventDefault();
+    const cur = keyById(LE.sel), m = LE.wiz.mode;
+    if (k === "Escape") { LE.wiz = null; LE.sel = null; renderLayoutEd(); return; }
+    if (k === "Backspace") { wizStep(-1); return; }
+    if (k === "Enter" || k === " ") { wizStep(1); return; }
+    if (k === "Delete" && m !== "b") { setKeyField(LE.sel, m, null); wizStep(1); return; }
+    if (k.length !== 1) return;                                     // Shift, Strg usw. selbst ignorieren
+    if (m === "s" && k === cur.b) { toast("Dabei Shift gedrückt halten, oder Enter zum Überspringen"); return; }
+    if (m === "hc" && k === cur.b) { toast("Das war kurz getippt. Länger halten, oder Enter, wenn die Taste kein Superkey ist"); return; }
+    setKeyField(LE.sel, m, k); wizStep(1);
+    return;
+  }
+  if (e.target.closest && e.target.closest("button") && (k === "Enter" || k === " ")) return;
+  const lk = k.toLowerCase();
+  let cmd = null;
+  if (k === "Escape") cmd = closeLayoutEd;
+  else if (k === "1") cmd = () => startWizard("b");
+  else if (k === "2") cmd = () => startWizard("s");
+  else if (k === "3") cmd = () => startWizard("hc");
+  else if (lk === "r") cmd = resetLayout;
+  if (cmd) { e.preventDefault(); cmd(); }
+}
+$("#layoutEd").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "close") closeLayoutEd();
+  else if (act.startsWith("wiz-")) startWizard(act.slice(4));
+  else if (act === "reset") resetLayout();
+  else if (act === "keyreset" && LE.sel) resetKey(LE.sel);
+  else if (act.startsWith("cap-") && LE.sel && !LE.wiz) { LE.capture = act.slice(4); renderLayoutEd(); }
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+});
+svg.addEventListener("click", (e) => {
+  if (!LE.open || LE.wiz) return;
+  const g = e.target.closest && e.target.closest(".key"); if (!g) return;
+  const id = g.dataset.id;
+  if (!DEFAULT_KEYDEF[id]) { toast("Diese Taste lässt sich hier nicht ändern"); return; }
+  LE.sel = id; LE.capture = null; renderLayoutEd();
+});
+$("#btnLayout").addEventListener("click", () => openLayoutEd());
 function syncFull() { $(".work").classList.toggle("full", !$("#results").hidden || !$("#menu").hidden); }
 function updateMenuHelp() {
   $("#menuUnit").textContent = `Einheit im Vergleich umschalten (jetzt: ${S.unit === "wpm" ? "WPM" : "Anschläge/min"})`;
@@ -1577,11 +1787,13 @@ function sharedCommand(k) {
     case "z": return () => cycleTarget();
     case "g": return () => toggleFocus();
     case "e": return () => toggleUnit();
+    case "b": return () => openLayoutEd();
   }
   return null;
 }
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (LE.open) { layoutKey(e); return; }
   const inControl = e.target.closest && e.target.closest("button, select");
   if (inControl && (e.key === "Enter" || e.key === " " || e.key.startsWith("Arrow"))) return;   // fokussierte Knöpfe normal bedienen
   const mode = !$("#menu").hidden ? "menu" : !$("#results").hidden ? "results" : "type";
