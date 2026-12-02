@@ -396,8 +396,10 @@ body.help-aus .kb { opacity: .28; }
           <button type="button" class="primary" data-act="wiz-b">Assistent: alle Tasten (1)</button>
           <button type="button" data-act="wiz-s">Shift-Zeichen (2)</button>
           <button type="button" data-act="wiz-hc">Superkeys halten (3)</button>
+          <button type="button" data-act="import">Bazecor-Datei laden (L)</button>
           <button type="button" data-act="reset">Standard (R)</button>
         </div>
+        <input type="file" id="bzFile" accept=".json,application/json" hidden>
         <p class="le-info" id="leInfo"></p>
       </div>
       <div class="results" id="results" hidden>
@@ -618,7 +620,7 @@ THUMBS.forEach((t) => KEYS.push({ ...t, f: "th", left: t.cx < 864 }));
 const SPACE_IDS = ["tSpL", "tSpR"];
 // Standard-Belegung merken, damit eigene Änderungen jederzeit zurückgesetzt werden können
 const DEFAULT_KEYDEF = {};
-for (const k of KEYS) if (k.f !== "th" && (k.b || k.s || k.hc)) DEFAULT_KEYDEF[k.id] = { b: k.b || null, s: k.s || null, hc: k.hc || null, l: k.l };
+for (const k of KEYS) if (k.f !== "th") DEFAULT_KEYDEF[k.id] = { b: k.b || null, s: k.s || null, hc: k.hc || null, l: k.l };
 // Reihenfolge für den Assistenten: Reihe für Reihe, von links nach rechts
 const KEY_ORDER = [];
 for (let ri = 0; ri < 4; ri++) COLS.forEach((col, ci) => {
@@ -644,9 +646,11 @@ function applyLayout() {
     rec.s = "s" in o ? o.s : d.s;
     rec.hc = "hc" in o ? o.hc : d.hc;
     rec.sk = !!rec.hc;
-    rec.l = "b" in o ? (o.b ? upper1(o.b) : "") : d.l;
+    rec.l = "l" in o ? o.l : "b" in o ? (o.b ? upper1(o.b) : "") : d.l;
   }
   rebuildCharmap();
+  const sub = document.querySelector(".brand .sub");
+  if (sub) sub.textContent = Object.keys(lay).length ? "Ebene 1 · eigene Belegung · zehn Finger" : "Ebene 1 · QWERTZ · zehn Finger";
 }
 
 // ---------- Stufen ----------
@@ -1613,6 +1617,7 @@ function setKeyField(id, field, val) {
   const o = (S.layout[id] = S.layout[id] || {});
   o[field] = val || null;
   if (field === "b") o.s = val && hasCase(val) ? upper1(val) : (val === d.b ? d.s : null);   // Buchstaben: Shift ist der Großbuchstabe
+  if (field === "b") delete o.l;
   for (const f of ["b", "s", "hc"]) if (f in o && (o[f] || null) === (d[f] || null)) delete o[f];
   if (!Object.keys(o).length) delete S.layout[id];
   LE.changed = true;
@@ -1649,7 +1654,7 @@ function renderLayoutEd() {
       + ` Enter: so lassen · Rücktaste: zurück · Esc: beenden. Taste ${LE.wiz.i + 1} von ${LE.wiz.list.length}.`;
   } else if (LE.capture) help = `<b>Drück jetzt die Taste für „${FIELD_NAME[LE.capture]}“.</b> Entf: leer lassen · Esc: abbrechen.`;
   else if (k) help = "Klick auf ein Feld und drück die gewünschte Taste. Oder klick unten eine andere Taste an.";
-  else help = "Am einfachsten: <b>Assistent starten (1)</b>. Er markiert jede Taste der Reihe nach, du drückst sie einfach auf deiner Defy. Oder klick unten eine einzelne Taste an. Alles wird sofort gespeichert.";
+  else help = "Hast du ein Bazecor-Backup, lade es mit <b>L</b>, dann ist alles sofort übernommen. Sonst: <b>Assistent starten (1)</b>. Er markiert jede Taste der Reihe nach, du drückst sie einfach auf deiner Defy. Oder klick unten eine einzelne Taste an. Alles wird sofort gespeichert.";
   $("#leHelp").innerHTML = help;
   $("#leKey").innerHTML = k ? `<div class="le-keyhead"><b>Taste ${fmtCh(k.l)}</b><span>${FINGERS[k.f].name}</span></div>` +
     ["b", "s", "hc"].map((f) => `<button type="button" tabindex="-1" class="le-field ${LE.capture === f || (LE.wiz && LE.wiz.mode === f) ? "on" : ""}" data-act="cap-${f}"><span>${FIELD_NAME[f]}</span><b>${fmtCh(k[f])}</b></button>`).join("") +
@@ -1662,6 +1667,119 @@ function renderLayoutEd() {
     (dups.length ? ` <span class="bad">Doppelt belegt: ${dups.map(([c, a]) => `„${escH(c)}“ auf ${a.map(escH).join(" und ")}`).join(", ")}.</span>` : "");
   for (const id in KEYEL) KEYEL[id].classList.toggle("sel", id === LE.sel);
 }
+// ---------- Import aus Bazecor (Backup oder Ebenen-Export) ----------
+// Codes sind USB-HID-Codes, ausgewertet für ein deutsches Tastaturlayout im Betriebssystem.
+const DE_BASE = {};
+"abcdefghijklmnopqrstuvwxzy".split("").forEach((c, i) => { DE_BASE[4 + i] = c; });   // 28 = z, 29 = y (QWERTZ)
+"1234567890".split("").forEach((c, i) => { DE_BASE[30 + i] = c; });
+Object.assign(DE_BASE, { 45: "ß", 47: "ü", 48: "+", 49: "#", 50: "#", 51: "ö", 52: "ä", 54: ",", 55: ".", 56: "-", 100: "<" });
+const DE_SHIFT = { 30: "!", 31: '"', 32: "§", 33: "$", 34: "%", 35: "&", 36: "/", 37: "(", 38: ")", 39: "=", 45: "?",
+  47: "Ü", 48: "*", 49: "'", 50: "'", 51: "Ö", 52: "Ä", 54: ";", 55: ":", 56: "_", 100: ">" };
+const DE_ALTGR = { 20: "@", 8: "€", 16: "µ", 31: "²", 32: "³", 36: "{", 37: "[", 38: "]", 39: "}", 45: "\\", 48: "~", 100: "|" };
+const KEYNAMES = { 40: "Enter", 41: "Esc", 42: "⌫", 43: "Tab", 44: "Leer", 46: "´", 53: "^", 57: "Caps", 73: "Einfg", 74: "Pos1", 75: "Bild↑",
+  76: "Entf", 77: "Ende", 78: "Bild↓", 79: "→", 80: "←", 81: "↓", 82: "↑", 224: "Strg", 225: "Shift", 226: "Alt", 227: "Super",
+  228: "Strg", 229: "Shift", 230: "AltGr", 231: "Super" };
+const shiftOfBase = (k) => DE_SHIFT[k] || (DE_BASE[k] && hasCase(DE_BASE[k]) ? upper1(DE_BASE[k]) : null);
+function charOfCode(code) {
+  if (code < 256) return DE_BASE[code] || null;
+  if (code >= 8192) return null;
+  const m = code & 0xff00, k = code & 0xff;
+  if (m === 2048) return shiftOfBase(k);
+  if (m === 1024 || m === 768) return DE_ALTGR[k] || null;
+  return null;
+}
+function nameOfCode(code) {
+  if (code < 256) return KEYNAMES[code] || (code >= 58 && code <= 69 ? "F" + (code - 57) : "");
+  if (code < 8192) {
+    const m = code & 0xff00, k = code & 0xff, parts = [];
+    if (m & 256) parts.push("Strg"); if (m & 512) parts.push("Alt"); if (m & 1024) parts.push("AltGr");
+    if (m & 2048) parts.push("Shift"); if (m & 4096) parts.push("Super");
+    const kn = DE_BASE[k] ? upper1(DE_BASE[k]) : nameOfCode(k);
+    return parts.join("+") + (kn ? "+" + kn : "");
+  }
+  if (code >= 17408 && code <= 17417) return "L" + (code - 17407);
+  if (code >= 17450 && code <= 17459) return "L" + (code - 17449);
+  if (code >= 17492 && code <= 17501) return "L" + (code - 17491);
+  if (code >= 49153 && code <= 49168) return "1×";
+  return "";
+}
+const DUAL_MODS = { 0: "Strg", 1: "Shift", 2: "Alt", 3: "Super", 6: "AltGr" };
+function parseSuperkeys(txt) {
+  const out = []; let cur = [];
+  for (const v of String(txt || "").trim().split(/\s+/).map(Number)) {
+    if (v === 65535 || Number.isNaN(v)) break;
+    if (v === 0) { if (!cur.length) break; out.push(cur); cur = []; } else cur.push(v);
+  }
+  return out;
+}
+function decodeKey(code, sks) {
+  if (!code || code === 1 || code === 65535) return { b: null, s: null, hc: null, l: "" };
+  if (code >= 53980 && code < 54108) {                       // Superkey: Tippen und Halten
+    const sk = sks[code - 53980];
+    if (!sk) return null;                                    // im Export nicht enthalten: Taste unverändert lassen
+    const tap = decodeKey(sk[0] || 0, []) || { b: null, s: null, l: "" };
+    const hold = sk[1];
+    return { b: tap.b, s: tap.s, l: tap.l, hc: hold && hold !== 1 ? (charOfCode(hold) || nameOfCode(hold) || null) : null };
+  }
+  if (code >= 49169 && code <= 53265) {                      // Dual-Function: Tippen = Taste, Halten = Modifier oder Ebene
+    const layerTap = code >= 51218;
+    const off = layerTap ? code - 51218 : code - 49169;
+    const tap = decodeKey(off % 256, []);
+    const idx = Math.floor(off / 256);
+    return { b: tap.b, s: tap.s, l: tap.l, hc: layerTap ? "L" + (idx + 1) : (DUAL_MODS[idx] || "Mod") };
+  }
+  const ch = charOfCode(code);
+  if (ch) return { b: ch, s: code < 256 ? shiftOfBase(code) : null, hc: null, l: upper1(ch) };
+  return { b: null, s: null, hc: null, l: nameOfCode(code) || "·" };
+}
+function importBazecor(obj) {
+  let keys = null, sks = [], src = "";
+  if (obj && Array.isArray(obj.backup)) {
+    const cmd = (n) => { const e = obj.backup.find((x) => x.command === n); return e ? String(e.data) : ""; };
+    const km = cmd("keymap.custom").trim().split(/\s+/).map(Number);
+    const layer = parseInt(cmd("settings.defaultLayer"), 10) || 0;
+    keys = km.slice(layer * 80, layer * 80 + 80);
+    sks = parseSuperkeys(cmd("superkeys.map"));
+    const ln = obj.neuron && obj.neuron.layers && obj.neuron.layers[layer] ? obj.neuron.layers[layer].name : "";
+    src = `Backup, Ebene ${layer + 1}${ln ? ` „${ln}“` : ""}, ${sks.length} Superkeys`;
+  } else if (obj && Array.isArray(obj.keymap)) {
+    keys = obj.keymap.map((k) => (typeof k === "number" ? k : k.keyCode));
+    src = "Ebenen-Export (ohne Superkey-Details)";
+  }
+  if (!keys || keys.length < 64 || keys.some((v) => typeof v !== "number" || Number.isNaN(v))) throw new Error("Das ist keine Bazecor-Datei, die ich lesen kann.");
+  const lay = {}; let changed = 0, kept = 0;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) {
+    const tc = c <= 6 ? c : c >= 9 ? c - 2 : -1;              // Spalten 7 und 8 des Rasters sind in den Hauptreihen leer
+    if (tc < 0 || !COLS[tc] || !COLS[tc].keys[r]) continue;
+    const id = COLS[tc].keys[r].id || ("k" + tc + "_" + r);
+    const d = DEFAULT_KEYDEF[id]; if (!d) continue;
+    const dec = decodeKey(keys[r * 16 + c], sks);
+    if (!dec) { kept++; continue; }
+    const o = {};
+    for (const f of ["b", "s", "hc"]) if ((dec[f] || null) !== (d[f] || null)) o[f] = dec[f] || null;
+    if ((dec.l || "") !== (d.l || "")) o.l = dec.l || "";
+    if (Object.keys(o).length) { lay[id] = o; changed++; }
+  }
+  S.layout = lay; LE.changed = true;
+  saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+  return { src, changed, kept };
+}
+function importFile(file) {
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const res = importBazecor(JSON.parse(rd.result));
+      $("#leInfo").innerHTML = `<b>Übernommen aus ${escH(file.name)}</b>: ${escH(res.src)}. ${res.changed} Tasten weichen vom Standard ab` +
+        (res.kept ? `, ${res.kept} Superkeys ohne Details blieben unverändert` : "") + ". Daumentasten werden nicht übernommen.";
+      toast("Bazecor-Belegung übernommen");
+    } catch (err) { $("#leInfo").innerHTML = `<span class="bad">${escH(err.message || String(err))}</span>`; }
+  };
+  rd.readAsText(file);
+}
+$("#bzFile").addEventListener("change", (e) => { importFile(e.target.files[0]); e.target.value = ""; });
+$("#layoutEd").addEventListener("dragover", (e) => { e.preventDefault(); });
+$("#layoutEd").addEventListener("drop", (e) => { e.preventDefault(); importFile(e.dataTransfer.files[0]); });
 function openLayoutEd() {
   if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
   $("#menu").hidden = true; $("#results").hidden = true; syncFull();
@@ -1716,6 +1834,7 @@ function layoutKey(e) {
   else if (k === "2") cmd = () => startWizard("s");
   else if (k === "3") cmd = () => startWizard("hc");
   else if (lk === "r") cmd = resetLayout;
+  else if (lk === "l") cmd = () => $("#bzFile").click();
   if (cmd) { e.preventDefault(); cmd(); }
 }
 $("#layoutEd").addEventListener("click", (e) => {
@@ -1724,6 +1843,7 @@ $("#layoutEd").addEventListener("click", (e) => {
   if (act === "close") closeLayoutEd();
   else if (act.startsWith("wiz-")) startWizard(act.slice(4));
   else if (act === "reset") resetLayout();
+  else if (act === "import") $("#bzFile").click();
   else if (act === "keyreset" && LE.sel) resetKey(LE.sel);
   else if (act.startsWith("cap-") && LE.sel && !LE.wiz) { LE.capture = act.slice(4); renderLayoutEd(); }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
