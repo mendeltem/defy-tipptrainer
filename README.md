@@ -4,6 +4,10 @@ Zehnfinger-Trainer für die Dygma Defy (Ebene 1, QWERTZ, deutsche Texte).
 
 **Online:** https://mendeltem.github.io/defy-tipptrainer/
 
+**Normale Tastatur:** https://mendeltem.github.io/defy-tipptrainer/klassisch/ (Knopf oben links auf der Seite).
+Gleiche 23 Stufen, gleiche Regeln (Genauigkeit zuerst, Vergleich, Verlauf), aber eine normale deutsche QWERTZ-Tastatur
+mit klassischer Fingerzuordnung; Sonderzeichen mit Shift oder Alt Gr statt Superkeys. Eigener Fortschritt.
+
 ## Was er kann
 
 - 23 Stufen von der Grundreihe bis zu Zahlen, Satz- und Sonderzeichen
@@ -39,3 +43,8 @@ Gelesen werden vollständige Bazecor-Backups (`…-Defy.json` mit `keymap.custom
 ausgewertet für ein deutsches Tastaturlayout im Betriebssystem. Daumentasten werden nicht übernommen.
 Die Code-Bereiche stammen aus dem Bazecor-Quellcode (`src/api/keymap/db`, GPL-3.0).
 Getestet mit öffentlichen Backups aus github.com/M-thias/DygmaDefy und github.com/eikowagenknecht/keyboard-config.
+
+## Zwei Seiten, eine Datei
+
+`klassisch/index.html` ist eine Kopie von `index.html`; welche Tastatur gezeigt wird, entscheidet die Adresse
+(`/klassisch/`, oder `?tastatur=klassisch`). Nach jeder Änderung an `index.html`: `cp index.html klassisch/index.html`.

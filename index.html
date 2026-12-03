@@ -69,6 +69,9 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
 
 .brand { display: grid; gap: 2px; }
 .brand .name { font: 800 34px/1 var(--font-display); font-stretch: 78%; letter-spacing: .01em; text-wrap: balance; }
+.brand .switch { justify-self: start; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
+  border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; opacity: .8; }
+.brand .switch:hover, .brand .switch:focus-visible { opacity: 1; }
 .brand .sub { color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
 .today { display: grid; gap: 6px; min-width: 220px; }
 .today .lbl { font-size: 13px; color: var(--muted); }
@@ -339,6 +342,7 @@ body.help-aus .kb { opacity: .28; }
     <div class="brand">
       <span class="name">Defy Tipptrainer</span>
       <span class="sub">Ebene 1 · QWERTZ · zehn Finger</span>
+      <a class="switch" id="boardSwitch" href="klassisch/">Zur normalen Tastatur →</a>
     </div>
     <div class="today">
       <span class="lbl" id="todayLbl">Heute geübt: <b>0</b> von 15 Minuten</span>
@@ -548,7 +552,9 @@ body.help-aus .kb { opacity: .28; }
 (function () {
 "use strict";
 const $ = (s) => document.querySelector(s);
-const STORE_KEY = "defyTipptrainer.v1";
+// Dieselbe Datei läuft unter /klassisch/ als Trainer für eine normale Tastatur (gleiche Stufen und Regeln, eigener Speicher).
+const CLASSIC = /\/klassisch(\/|\/index\.html)?$/.test(location.pathname) || /[?&]tastatur=klassisch\b/.test(location.search);
+const STORE_KEY = CLASSIC ? "klassischTipptrainer.v1" : "defyTipptrainer.v1";
 const DAILY_GOAL_MIN = 15;
 // Schwerpunkt: "genau" (Standard) verlangt 98 % und nur eine niedrige Tempo-Untergrenze,
 // "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
@@ -573,7 +579,7 @@ const FINGERS = {
 // ---------- Deine Defy, Ebene 1 (aus dem Bazecor-Screenshot) ----------
 // k(Beschriftung, Grundzeichen, Shift-Zeichen, Superkey, id)
 const k = (l, b, s, sk, id, h) => ({ l, b: b || null, s: s || null, sk: !!sk, id: id || null, hc: sk ? (h || s || null) : null });
-const COLS = [
+const DEFY_COLS = [
   // linke Hälfte
   { x: 428, ys: [242, 298, 355, 411], f: "lp", keys: [k("Esc"), k("Tab"), k("Shift", 0, 0, 0, "LS"), k("Shift", 0, 0, 0, "LS2")] },
   { x: 485, ys: [242, 298, 355, 411], f: "lp", keys: [k("1", "1", "!", 1), k("Q", "q", "Q", 1, 0, "@"), k("A", "a", "A"), k("Y", "y", "Y")] },
@@ -603,21 +609,63 @@ const THUMBS_L = [
 ];
 const RIGHT_NAMES = { tL1: ["tL6", "L6"], tS3: ["tS5", "S5"], tS2: ["tS4", "S4"], tEnL: ["tEnR", "Enter"], tCtrl: ["tBT", "BT"],
   tSupL: ["tSupR", "Super"], tAltL: ["tAltR", "Alt Gr"], tSpL: ["tSpR", "Leertaste"] };
-const THUMBS = THUMBS_L.concat(THUMBS_L.map((t) => ({ ...t, id: RIGHT_NAMES[t.id][0], l: RIGHT_NAMES[t.id][1], cx: 1728 - t.cx, r: -t.r })));
+// ---------- Normale Tastatur (ISO, deutsches QWERTZ), Fingerzuordnung nach dem klassischen Zehnfingersystem ----------
+// jede Taste eine eigene "Spalte": x, y, Breite in Einheiten; ka(...) = Taste mit Zeichen über Alt Gr
+const ka = (l, b, s, ag, id) => ({ ...k(l, b, s, 0, id), ag: ag || null });
+const U = 56;
+const CLASSIC_ROWS = [
+  { y: 216, x: 400, keys: [["lp", 1, ka("^")], ["lp", 1, ka("1", "1", "!")], ["lr", 1, ka("2", "2", "\"", "²")], ["lm", 1, ka("3", "3", "§", "³")],
+    ["li", 1, ka("4", "4", "$")], ["li", 1, ka("5", "5", "%")], ["ri", 1, ka("6", "6", "&")], ["ri", 1, ka("7", "7", "/", "{")],
+    ["rm", 1, ka("8", "8", "(", "[")], ["rr", 1, ka("9", "9", ")", "]")], ["rp", 1, ka("0", "0", "=", "}")], ["rp", 1, ka("ß", "ß", "?", "\\")],
+    ["rp", 1, ka("´")], ["rp", 2, ka("⌫")]] },
+  { y: 273, x: 400, keys: [["lp", 1.5, ka("Tab")], ["lp", 1, ka("Q", "q", "Q", "@")], ["lr", 1, ka("W", "w", "W")], ["lm", 1, ka("E", "e", "E", "€")],
+    ["li", 1, ka("R", "r", "R")], ["li", 1, ka("T", "t", "T")], ["ri", 1, ka("Z", "z", "Z")], ["ri", 1, ka("U", "u", "U")],
+    ["rm", 1, ka("I", "i", "I")], ["rr", 1, ka("O", "o", "O")], ["rp", 1, ka("P", "p", "P")], ["rp", 1, ka("Ü", "ü", "Ü")],
+    ["rp", 1, ka("+", "+", "*", "~")], ["rp", 1.5, ka("Enter")]] },
+  { y: 330, x: 400, keys: [["lp", 1.75, ka("Feststell")], ["lp", 1, ka("A", "a", "A")], ["lr", 1, ka("S", "s", "S")], ["lm", 1, ka("D", "d", "D")],
+    ["li", 1, ka("F", "f", "F")], ["li", 1, ka("G", "g", "G")], ["ri", 1, ka("H", "h", "H")], ["ri", 1, ka("J", "j", "J")],
+    ["rm", 1, ka("K", "k", "K")], ["rr", 1, ka("L", "l", "L")], ["rp", 1, ka("Ö", "ö", "Ö")], ["rp", 1, ka("Ä", "ä", "Ä")],
+    ["rp", 1, ka("#", "#", "'")]] },
+  { y: 387, x: 400, keys: [["lp", 1.25, ka("Shift", 0, 0, 0, "LS")], ["lp", 1, ka("<", "<", ">", "|")], ["lp", 1, ka("Y", "y", "Y")],
+    ["lr", 1, ka("X", "x", "X")], ["lm", 1, ka("C", "c", "C")], ["li", 1, ka("V", "v", "V")], ["li", 1, ka("B", "b", "B")],
+    ["ri", 1, ka("N", "n", "N")], ["ri", 1, ka("M", "m", "M", "µ")], ["rm", 1, ka(",", ",", ";")], ["rr", 1, ka(".", ".", ":")],
+    ["rp", 1, ka("-", "-", "_")], ["rp", 2.75, ka("Shift", 0, 0, 0, "RS")]] },
+];
+const CLASSIC_COLS = [];
+for (const row of CLASSIC_ROWS) {
+  let x = row.x;
+  for (const [f, w, key] of row.keys) {
+    const tall = key.l === "Enter", sx = tall ? x + 0.25 * U : x, sw = tall ? w - 0.25 : w;   // ISO-Enter: über zwei Reihen, rechts vom #
+    CLASSIC_COLS.push({ x: sx + (sw * U - 6) / 2, ys: [tall ? row.y + 28 : row.y], f, w: sw * U - 6, h: tall ? 107 : 50, keys: [key] });
+    x += w * U;
+  }
+}
+const CLASSIC_THUMBS = (() => {
+  const y = 444, out = []; let x = 400;
+  for (const [id, l, w] of [["tCtrlL", "Strg", 1.25], ["tWinL", "Win", 1.25], ["tAlt", "Alt", 1.25], ["tSp", "Leertaste", 6.25],
+                            ["AGR", "Alt Gr", 1.25], ["tWinR", "Win", 1.25], ["tMenu", "Menü", 1.25], ["tCtrlR", "Strg", 1.25]]) {
+    out.push({ id, l, cx: x + (w * U - 6) / 2, cy: y, w: w * U - 6, h: 50, r: 0, space: id === "tSp" });
+    x += w * U;
+  }
+  return out;
+})();
+const COLS = CLASSIC ? CLASSIC_COLS : DEFY_COLS;
+const THUMBS = CLASSIC ? CLASSIC_THUMBS : THUMBS_L.concat(THUMBS_L.map((t) => ({ ...t, id: RIGHT_NAMES[t.id][0], l: RIGHT_NAMES[t.id][1], cx: 1728 - t.cx, r: -t.r })));
 
 const KEYS = [];      // alle Tasten mit Geometrie
 const CHARMAP = {};   // Zeichen -> { key, shift }
 COLS.forEach((col, ci) => col.keys.forEach((key, ri) => {
   const id = key.id || ("k" + ci + "_" + ri);
-  const rec = { id, l: key.l, b: key.b, s: key.s, hc: key.hc, sk: key.sk, f: col.f, cx: col.x, cy: col.ys[ri], w: 50, h: 50, r: 0,
-    left: col.x < 864, home: key.l === "F" || key.l === "J" };
+  const rec = { id, l: key.l, b: key.b, s: key.s, hc: key.hc, sk: key.sk, ag: key.ag || null, f: col.f, cx: col.x, cy: col.ys[ri],
+    w: col.w || 50, h: col.h || 50, r: 0, left: CLASSIC ? col.f[0] === "l" : col.x < 864, home: key.l === "F" || key.l === "J" };
   KEYS.push(rec);
   if (key.b) CHARMAP[key.b] = { key: rec, shift: false };
   if (key.s) CHARMAP[key.s] = { key: rec, shift: true, hold: key.hc === key.s };
   if (key.hc && key.hc.length === 1 && !CHARMAP[key.hc]) CHARMAP[key.hc] = { key: rec, shift: false, hold: true };
+  if (key.ag && !CHARMAP[key.ag]) CHARMAP[key.ag] = { key: rec, shift: false, altgr: true };
 }));
 THUMBS.forEach((t) => KEYS.push({ ...t, f: "th", left: t.cx < 864 }));
-const SPACE_IDS = ["tSpL", "tSpR"];
+const SPACE_IDS = CLASSIC ? ["tSp"] : ["tSpL", "tSpR"];
 // Standard-Belegung merken, damit eigene Änderungen jederzeit zurückgesetzt werden können
 const DEFAULT_KEYDEF = {};
 for (const k of KEYS) if (k.f !== "th") DEFAULT_KEYDEF[k.id] = { b: k.b || null, s: k.s || null, hc: k.hc || null, l: k.l };
@@ -637,6 +685,7 @@ function rebuildCharmap() {
   for (const r of recs) if (r.b && !CHARMAP[r.b]) CHARMAP[r.b] = { key: r, shift: false };
   for (const r of recs) if (r.s && !CHARMAP[r.s]) CHARMAP[r.s] = { key: r, shift: true, hold: r.hc === r.s };
   for (const r of recs) if (r.hc && r.hc.length === 1 && !CHARMAP[r.hc]) CHARMAP[r.hc] = { key: r, shift: false, hold: true };
+  for (const r of recs) if (r.ag && !CHARMAP[r.ag]) CHARMAP[r.ag] = { key: r, shift: false, altgr: true };
 }
 function applyLayout() {
   const lay = (typeof S !== "undefined" && S && S.layout) || {};
@@ -650,7 +699,8 @@ function applyLayout() {
   }
   rebuildCharmap();
   const sub = document.querySelector(".brand .sub");
-  if (sub) sub.textContent = Object.keys(lay).length ? "Ebene 1 · eigene Belegung · zehn Finger" : "Ebene 1 · QWERTZ · zehn Finger";
+  if (sub) sub.textContent = CLASSIC ? "Normale Tastatur · QWERTZ · zehn Finger"
+    : Object.keys(lay).length ? "Ebene 1 · eigene Belegung · zehn Finger" : "Ebene 1 · QWERTZ · zehn Finger";
 }
 
 // ---------- Stufen ----------
@@ -688,6 +738,19 @@ const LEVELS = [
   { id: 23, kind: "mixed", short: "Alles", name: "Alles gemischt", goal: 100, diff: "sehr schwer", cmp: "Sätze, Zahlen, Satz- und Sonderzeichen durcheinander. Die Abschlussprüfung.", note: "Alles, was du gelernt hast. Genauigkeit vor Tempo." },
 ];
 const PUB_TXT = "16, 17 und 22";
+// Auf der normalen Tastatur gibt es keine Superkeys: Sonderzeichen kommen mit Shift oder Alt Gr (rechter Daumen).
+const CLASSIC_NOTES = {
+  3: "Die Mittelfinger gehen nach oben: E links, I rechts.",
+  7: "Kleine Finger nach oben: Q links, P und Ü rechts. Die anderen Finger bleiben auf der Grundreihe.",
+  9: "V und B mit dem linken Zeigefinger, schräg nach unten.",
+  10: "C Mittelfinger, X Ringfinger, Y kleiner Finger, jeweils schräg nach unten.",
+  11: "Komma mit dem rechten Mittelfinger, Punkt mit dem Ringfinger.",
+  18: "Mit Shift: ? auf ß, ! auf 1, Anführungszeichen auf 2, Doppelpunkt auf Punkt, Semikolon auf Komma.",
+  19: "Die Zahlenreihe liegt über der oberen Reihe. Jeder Finger nimmt die Zahl schräg über seiner Taste und kehrt zur Grundreihe zurück.",
+  20: "Zwischen Buchstaben und Zahlen wechseln, ohne hinzusehen. Doppelpunkt der Uhrzeit: Shift und Punkt.",
+  21: "@ ist Alt Gr und Q, € ist Alt Gr und E (Alt Gr mit dem rechten Daumen). % ist Shift und 5, / ist Shift und 7.",
+};
+if (CLASSIC) for (const L of LEVELS) if (CLASSIC_NOTES[L.id]) L.note = CLASSIC_NOTES[L.id];
 // Buchstaben-Stufen hängen an Tastenpositionen, nicht an Zeichen: bei eigener Belegung bleibt Stufe 1 die Grundreihe
 for (const L of LEVELS) if (L.kind === "letters") L.keyIds = [...L.chars].map((c) => (CHARMAP[c] ? CHARMAP[c].key.id : null)).filter(Boolean);
 const levelChars = (L) => (L.keyIds || []).map(keyById).filter((k) => k && k.b).map((k) => k.b);
@@ -998,7 +1061,7 @@ const SENTENCES = [
   "Ruhig atmen, locker bleiben, weiter tippen.", "Lies das nächste Wort, während du dieses tippst.", "Das Buch liegt auf dem Tisch neben der Lampe.",
   "Wir lernen jeden Tag ein wenig mehr.", "Die Forschung braucht Geduld und gute Daten.", "Am Wochenende spielen wir zusammen ein Spiel.",
   "Der Wald ist still, nur ein Vogel singt.", "Schnell ist gut, genau ist besser.", "Heiße Suppe schmeckt im Winter am besten.",
-  "Ich öffne das Programm mit einer Taste.", "Kurze Pausen helfen dem Gedächtnis.", "Die Defy liegt geteilt vor mir, die Schultern sind locker.",
+  "Ich öffne das Programm mit einer Taste.", "Kurze Pausen helfen dem Gedächtnis.", (CLASSIC ? "Die Tastatur liegt gerade vor mir, die Schultern sind locker." : "Die Defy liegt geteilt vor mir, die Schultern sind locker."),
 ];
 
 // ---------- Speicher ----------
@@ -1225,6 +1288,10 @@ function drawKeyboard() {
     const s = el("text", { x: key.w / 2 - 6, y: -key.h / 2 + 11, class: "small" });
     s.textContent = small; g.append(s);
   }
+  if (key.ag) {
+    const a = el("text", { x: key.w / 2 - 6, y: key.h / 2 - 5, class: "small" });
+    a.textContent = key.ag; g.append(a);
+  }
   if (key.sk) g.append(el("circle", { cx: -key.w / 2 + 8, cy: -key.h / 2 + 8, r: 2.6, class: "sk" }));
   if (key.home) g.append(el("line", { x1: -7, x2: 7, y1: key.h / 2 - 9, y2: key.h / 2 - 9, class: "bump" }));
   svg.append(g);
@@ -1234,14 +1301,30 @@ function drawKeyboard() {
 drawKeyboard();
 $("#legend").innerHTML = [["--f-pinky", "kleiner Finger"], ["--f-ring", "Ringfinger"], ["--f-middle", "Mittelfinger"],
   ["--f-index", "Zeigefinger"], ["--f-thumb", "Daumen"]].map(([v, n]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")
-  + `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`;
+  + (CLASSIC ? `<span>oben rechts: mit Shift · unten rechts: mit Alt Gr</span>` : `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`);
+if (CLASSIC) {
+  document.title = "Tipptrainer · normale Tastatur";
+  $(".brand .name").textContent = "Tipptrainer";
+  $("#boardSwitch").href = "../"; $("#boardSwitch").textContent = "← Zur Dygma Defy";
+  $(".board").setAttribute("aria-label", "Normale Tastatur");
+  const xs = KEYS.map((q) => [q.cx - q.w / 2, q.cx + q.w / 2]), ys = KEYS.map((q) => [q.cy - q.h / 2, q.cy + q.h / 2]);
+  const x0 = Math.min(...xs.map((v) => v[0])) - 12, x1 = Math.max(...xs.map((v) => v[1])) + 12;
+  const y0 = Math.min(...ys.map((v) => v[0])) - 12, y1 = Math.max(...ys.map((v) => v[1])) + 12;
+  svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+  svg.setAttribute("aria-label", "Normale Tastatur, deutsches QWERTZ, mit Fingerfarben");
+  $("#btnLayout").closest("section").hidden = true;
+  const dtB = [...document.querySelectorAll("#menu dt")].find((d) => d.textContent.trim() === "B");
+  if (dtB) { dtB.hidden = true; if (dtB.nextElementSibling) dtB.nextElementSibling.hidden = true; }
+  const own = [...document.querySelectorAll(".history h3")].find((h) => h.textContent === "Eigene Tastenbelegung");
+  if (own) own.parentElement.hidden = true;
+}
 
 function keysForChar(ch) {
   if (ch === " ") return { ids: SPACE_IDS, finger: "th", shift: null, label: "Leertaste" };
   const m = CHARMAP[ch];
   if (!m) return null;
-  const shiftId = m.shift ? (m.key.left ? "RS" : "LS") : null;
-  return { ids: [m.key.id], finger: m.key.f, shift: shiftId, hold: !!m.hold, label: m.key.l };
+  const shiftId = m.altgr ? "AGR" : m.shift ? (m.key.left ? "RS" : "LS") : null;
+  return { ids: [m.key.id], finger: m.key.f, shift: shiftId, hold: !!m.hold, altgr: !!m.altgr, label: m.key.l };
 }
 function flash(id, cls) {
   const g = KEYEL[id]; if (!g) return;
@@ -1292,7 +1375,7 @@ function markCurrent() {
   hint.style.setProperty("--fc", `var(${fv})`);
   if (!info || S.help === "aus") { hint.innerHTML = ""; return; }
   const side = info.shift === "RS" ? "rechts" : "links";
-  const shiftTxt = info.hold && info.shift ? ` · halten oder Shift ${side}` : info.hold ? " · halten" : info.shift ? ` + Shift ${side}` : "";
+  const shiftTxt = info.altgr ? " + Alt Gr (rechter Daumen)" : info.hold && info.shift ? ` · halten oder Shift ${side}` : info.hold ? " · halten" : info.shift ? ` + Shift ${side}` : "";
   if (S.help === "voll") {
     info.ids.forEach((id) => KEYEL[id] && KEYEL[id].classList.add("next"));
     if (info.shift && !info.hold) KEYEL[info.shift].classList.add("next");
@@ -1544,7 +1627,7 @@ function renderHelp() {
   document.body.classList.remove("help-voll", "help-finger", "help-aus");
   document.body.classList.add("help-" + S.help);
   document.querySelectorAll("[data-help]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.help === S.help)));
-  $("#helpNote").textContent = S.help === "voll" ? "Zeigt die nächste Taste auf der Defy. Gut zum Einstieg in eine neue Stufe."
+  $("#helpNote").textContent = S.help === "voll" ? (CLASSIC ? "Zeigt die nächste Taste auf der Tastatur. Gut" : "Zeigt die nächste Taste auf der Defy. Gut") + " zum Einstieg in eine neue Stufe."
     : S.help === "finger" ? "Zeigt nur noch den Finger. Die Taste musst du selbst finden."
     : "Keine Hilfe. So tippst du später im Alltag: ohne hinzusehen.";
 }
@@ -1781,6 +1864,7 @@ $("#bzFile").addEventListener("change", (e) => { importFile(e.target.files[0]); 
 $("#layoutEd").addEventListener("dragover", (e) => { e.preventDefault(); });
 $("#layoutEd").addEventListener("drop", (e) => { e.preventDefault(); importFile(e.dataTransfer.files[0]); });
 function openLayoutEd() {
+  if (CLASSIC) return;                          // die eigene Belegung (Bazecor) gibt es nur für die Defy
   if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
   $("#menu").hidden = true; $("#results").hidden = true; syncFull();
   for (const id in KEYEL) KEYEL[id].classList.remove("next");
@@ -1912,7 +1996,9 @@ function sharedCommand(k) {
   return null;
 }
 window.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  // Alt Gr meldet Windows als Strg+Alt: ein Zeichen mit Alt Gr (@, €, {) ist Tippen, kein Befehl
+  const altGr = (e.getModifierState && e.getModifierState("AltGraph")) || (e.ctrlKey && e.altKey && e.key.length === 1);
+  if (!altGr && (e.ctrlKey || e.altKey || e.metaKey)) return;
   if (LE.open) { layoutKey(e); return; }
   const inControl = e.target.closest && e.target.closest("button, select");
   if (inControl && (e.key === "Enter" || e.key === " " || e.key.startsWith("Arrow"))) return;   // fokussierte Knöpfe normal bedienen
