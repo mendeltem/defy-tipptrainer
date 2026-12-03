@@ -1112,8 +1112,8 @@ function storedNow() {
 }
 function saveStore() { try { mergeStore(S, storedNow()); localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ } }
 let S = loadStore();
-// Auf der normalen Tastatur sind alle Stufen von Anfang an frei (Nutzer 03.12.2026); die Empfehlung bleibt.
-if (CLASSIC) S.unlocked = LEVELS.length;
+// Alle Stufen sind von Anfang an frei, auf beiden Tastaturen (Nutzer 03.12.2026); die Empfehlung bleibt.
+S.unlocked = LEVELS.length;
 applyLayout();
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
