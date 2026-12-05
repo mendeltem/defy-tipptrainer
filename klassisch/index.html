@@ -238,6 +238,30 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .work.editing .key { cursor: pointer; }
 .layout-ed { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; overflow: auto;
   display: grid; align-content: start; gap: 10px; border: 2px solid var(--ink); }
+/* Bücher: Auswahl liegt wie das Menü über der Übung */
+.books { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; overflow: auto;
+  display: grid; align-content: start; gap: 10px; border: 2px solid var(--ink); }
+.book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.book { width: 100%; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; text-align: left; }
+.book .n { font: 600 14px/1.5 var(--font-mono); color: var(--muted); grid-row: span 3; }
+.book b { display: block; font: 700 16px/1.25 var(--font-display); }
+.book .meta { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.book small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.book[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.book-lang { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.book-lang .seg { grid-template-columns: repeat(2, 1fr); min-width: 200px; }
+.book-lang [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.book-list li { display: grid; gap: 4px; align-content: start; }
+.own-note { margin: 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; }
+.own-note button { font-size: 12.5px; padding: 3px 10px; }
+.own-form { display: grid; gap: 8px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: end; }
+.own-form label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); min-width: 0; }
+.own-form .wide { grid-column: 1 / -1; }
+.own-form input, .own-form textarea { font: 15px/1.4 var(--font-body); color: var(--ink); background: var(--cap); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; width: 100%; min-width: 0; }
+.books h3.sub { margin: 6px 0 0; }
+.le-info.bad { color: var(--bad); }
+.lvl.buch { border-style: double; border-width: 3px; padding-block: 5px; }
 .le-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .le-head h2 { margin: 0; }
 .le-help { margin: 0; font-size: 14px; }
@@ -377,7 +401,8 @@ body.help-aus .kb { opacity: .28; }
           <dt><kbd>Enter</kbd><kbd>Esc</kbd></dt><dd>Weiter tippen, die Zeit läuft dann weiter</dd>
           <dt><kbd>N</kbd></dt><dd>Neue Runde auf dieser Stufe</dd>
           <dt><kbd>1</kbd>–<kbd>23</kbd></dt><dd>Stufe wählen, ab 10 zwei Ziffern hintereinander (1 dann 4 für Stufe 14)</dd>
-          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Stufe zurück oder vor</dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd id="menuArrows">Stufe zurück oder vor</dd>
+          <dt><kbd>U</kbd></dt><dd>Bücher: ein echtes Buch lesen und dabei tippen</dd>
           <dt><kbd>H</kbd></dt><dd id="menuHelp">Hilfe umschalten</dd>
           <dt><kbd>Z</kbd></dt><dd id="menuTarget">Ziel ändern</dd>
           <dt><kbd>G</kbd></dt><dd id="menuFocus">Schwerpunkt umschalten</dd>
@@ -391,6 +416,30 @@ body.help-aus .kb { opacity: .28; }
           <dt><kbd>O</kbd></dt><dd>Nach oben zum Üben</dd>
           <dt><kbd>Bild ↑</kbd><kbd>Bild ↓</kbd></dt><dd>Seite blättern</dd>
         </dl>
+      </div>
+      <div class="books" id="books" hidden aria-label="Bücher">
+        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" data-act="books-close">Schließen (Esc)</button></div>
+        <p class="le-help">Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.</p>
+        <div class="book-lang"><span>Sprache der Texte (S)</span>
+          <div class="seg" role="group" aria-label="Sprache der Texte" id="bookLang">
+            <button type="button" data-lang="de">Deutsch</button>
+            <button type="button" data-lang="en">Englisch</button>
+          </div>
+        </div>
+        <ol class="book-list" id="bookList"></ol>
+        <div class="btns"><button type="button" id="btnLeaveBook" data-act="books-leave">Zurück zu den Stufen (0)</button></div>
+        <p class="le-info" id="bookInfo"></p>
+        <h3 class="sub">Eigener Text</h3>
+        <p class="le-info" id="ownEmpty">Noch kein eigener Text. Lade unten eine .txt-Datei oder füge Text ein.</p>
+        <ol class="book-list" id="ownList"></ol>
+        <div class="own-form">
+          <label>Titel <input type="text" id="ownTitle" maxlength="80" placeholder="zum Beispiel der Buchtitel"></label>
+          <label>Textdatei (.txt) <input type="file" id="ownFile" accept=".txt,text/plain"></label>
+          <label class="wide">oder Text einfügen <textarea id="ownText" rows="3" placeholder="Text hier einfügen"></textarea></label>
+          <div class="btns"><button type="button" class="primary" data-act="own-add">Text übernehmen</button></div>
+        </div>
+        <p class="le-info">Der eigene Text bleibt in diesem Browser gespeichert und wird nirgendwohin hochgeladen. Er wird wie die Bücher in Abschnitte geteilt, mit den Satzregeln der oben gewählten Sprache. Höchstens 3.000.000 Zeichen je Text.</p>
+        <p class="le-info" id="ownInfo" role="status"></p>
       </div>
       <div class="layout-ed" id="layoutEd" hidden aria-label="Tastenbelegung anpassen">
         <div class="le-head"><h2>Tastenbelegung anpassen</h2><button type="button" data-act="close">Fertig (Esc)</button></div>
@@ -518,6 +567,7 @@ body.help-aus .kb { opacity: .28; }
       <div><h3>International vergleichen</h3><p>WPM sind Anschläge pro Minute geteilt durch 5. Online-Tests wie Monkeytype oder 10fastfingers nutzen meist häufige Wörter in Kleinschreibung ohne Satzzeichen, dazu passt Stufe 13. Studien wie die von Aalto nutzen ganze Sätze, dazu passen die Stufen 16, 17 und 22. Mit E schaltest du den Vergleich auf WPM.</p></div>
       <div><h3>Eigene Tastenbelegung</h3><p>Hast du in Bazecor Tasten anders belegt, öffne mit B die Tastenbelegung. Der Assistent markiert jede Taste, du drückst sie einfach auf der Defy. Die Stufen richten sich nach der Position: Stufe 1 bleibt die Grundreihe.</p></div>
       <div><h3>Ohne Maus</h3><p>Esc öffnet ein Menü mit allen Befehlen. Im Ergebnis: Enter nimmt die Empfehlung an, W wiederholt, Pfeile oder Ziffern wählen die Stufe.</p></div>
+      <div><h3>Bücher tippen</h3><p>Mit U oder dem Knopf „Bücher“ wählst du ein gemeinfreies Buch, deutsch oder englisch (Sprache in der Auswahl umschalten), oder lädst einen eigenen Text als .txt-Datei; der bleibt in deinem Browser. Nach jedem Abschnitt kommt sofort der nächste, und beim nächsten Mal geht es dort weiter, wo du aufgehört hast. Diese Runden zählen zur Übungszeit und zu den schwachen Tasten, aber nicht zum Verlauf der Stufen.</p></div>
       <div><h3>Schwächen gezielt</h3><p>Der Trainer merkt sich, bei welchen Tasten du zögerst oder dich vertippst, und baut sie häufiger ein.</p></div>
     </div>
     <div class="scale-wrap">
@@ -1065,7 +1115,8 @@ const SENTENCES = [
 ];
 
 // ---------- Speicher ----------
-const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {} };
+const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {},
+  mode: "stufe", book: null, books: {}, lang: "de" };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
 // Alte Stände mit 9 Stufen auf die 23 neuen Stufen übertragen
 function migrateStore(o) {
   if (o.v >= 2) return o;
@@ -1105,6 +1156,7 @@ function mergeStore(mine, other) {
   for (const [d, ms] of Object.entries(other.days || {})) mine.days[d] = Math.max(mine.days[d] || 0, ms);
   for (const [c, st] of Object.entries(other.keys || {})) if (!mine.keys[c] || (st.n || 0) > (mine.keys[c].n || 0)) mine.keys[c] = st;
   for (const [c, n] of Object.entries(other.errCats || {})) mine.errCats[c] = Math.max(mine.errCats[c] || 0, n);
+  for (const [id, st] of Object.entries(other.books || {})) if (!mine.books[id] || (st.t || 0) > (mine.books[id].t || 0)) mine.books[id] = st;   // Buchstand: der jüngere gilt
   return mine;
 }
 function storedNow() {
@@ -1356,7 +1408,7 @@ function flash(id, cls) {
 let R = null;
 const textBox = $("#text");
 function newRound(restore) {
-  const text = restore ? restore.text : makeText(S.level);
+  const text = restore ? restore.text : inBook() ? bookText() : makeText(S.level);
   R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [] };
   textBox.innerHTML = "";
   const words = text.split(" ");
@@ -1473,6 +1525,7 @@ function handleChar(ch) {
   renderToday();
 }
 function finishRound(now) {
+  if (inBook()) { finishPassage(now); return; }
   R.done = true;
   R.endAt = performance.now();
   for (const id in KEYEL) KEYEL[id].classList.remove("next");
@@ -1538,7 +1591,7 @@ function renderLevels() {
   const pill = (L) => {
     const done = (S.passes[L.id] || 0) >= PASS_ROUNDS;
     const locked = L.id > S.unlocked;
-    return `<button type="button" class="lvl" data-lvl="${L.id}" ${locked ? "disabled" : ""} aria-current="${L.id === S.level}"
+    return `<button type="button" class="lvl" data-lvl="${L.id}" ${locked ? "disabled" : ""} aria-current="${L.id === S.level && !inBook()}"
       title="Stufe ${L.id} · ${L.name}${locked ? " (noch gesperrt)" : ""}, Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min"><span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
   };
   let h = "";
@@ -1554,9 +1607,11 @@ function renderLevels() {
         title="${G.name}: Stufen ${G.from} bis ${G.to}${locked ? " (noch gesperrt)" : ""}">${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
     }
   }
+  h += `<button type="button" class="lvl buch" data-buch="1" aria-current="${inBook()}" title="Bücher: ein echtes Buch lesen und dabei tippen (U im Menü)">Bücher${inBook() ? " · " + escH(BK.cur.titel) : ""}</button>`;
   $("#levels").innerHTML = h;
 }
 function renderLevelInfo() {
+  if (inBook()) { renderBookInfo(); return; }
   const L = LEVELS[S.level - 1];
   $("#lvlTitle").textContent = `Stufe ${L.id} · ${L.name}`;
   const passes = Math.min(S.passes[L.id] || 0, PASS_ROUNDS);
@@ -1655,7 +1710,8 @@ function renderHelp() {
 // ---------- Bedienung ----------
 document.addEventListener("click", (e) => {
   const lvl = e.target.closest("[data-lvl]");
-  if (lvl && !lvl.disabled) { S.level = +lvl.dataset.lvl; saveStore(); renderLevels(); newRound(); return; }
+  if (e.target.closest("[data-buch]")) { openBooks(); return; }
+  if (lvl && !lvl.disabled) { S.mode = "stufe"; S.level = +lvl.dataset.lvl; saveStore(); renderLevels(); newRound(); return; }
   const help = e.target.closest("[data-help]");
   if (help) { S.help = help.dataset.help; saveStore(); renderHelp(); if (R && !R.done) markCurrent(); }
 });
@@ -1692,7 +1748,7 @@ function toast(msg) {
 function goLevel(n) {
   if (n < 1 || n > LEVELS.length) return;
   if (n > S.unlocked) { toast(`Stufe ${n} ist noch gesperrt. Frei sind die Stufen 1 bis ${S.unlocked}.`); return; }
-  S.level = n; saveStore(); renderLevels(); newRound();
+  S.mode = "stufe"; S.level = n; saveStore(); renderLevels(); newRound();
 }
 function cycleHelp() {
   const order = ["voll", "finger", "aus"];
@@ -1960,12 +2016,346 @@ svg.addEventListener("click", (e) => {
   LE.sel = id; LE.capture = null; renderLayoutEd();
 });
 $("#btnLayout").addEventListener("click", () => openLayoutEd());
-function syncFull() { $(".work").classList.toggle("full", !$("#results").hidden || !$("#menu").hidden); }
+
+// ---------- Bücher: echten Text lesen und dabei tippen ----------
+// Die Texte liegen als eigene Dateien unter buecher/ (erzeugt von buecher/bauen.py, Quellen in buecher/QUELLEN.md).
+// Beim Start wird nichts davon geladen: die Liste erst beim Öffnen der Auswahl, ein Buch erst, wenn es gewählt ist.
+// Eigene Texte (Kennung "eigen-…") liegen nur im Browser (IndexedDB) und werden nie über das Netz geschickt.
+const BOOK_DIR = /\/klassisch(\/|\/index\.html)?$/.test(location.pathname) ? "../buecher/" : "buecher/";
+const BK = { list: null, own: null, data: {}, cur: null, at: null, last: null, open: false, busy: false };
+function inBook() { return S.mode === "buch" && !!BK.cur; }
+const isOwn = (id) => String(id).startsWith("eigen-");
+const bookFetch = (name) => fetch(BOOK_DIR + name).then((r) => { if (!r.ok) throw new Error(name + ": " + r.status); return r.json(); });
+function loadBookList() {
+  const own = ownAll().then((l) => (BK.own = l.sort((a, b) => a.t - b.t)), () => (BK.own = BK.own || []));
+  return own.then(() => (BK.list ? BK.list : bookFetch("index.json").then((l) => (BK.list = l))));
+}
+function loadBook(id) {
+  if (BK.data[id]) return Promise.resolve(BK.data[id]);
+  const get = isOwn(id) ? ownGet(id).then((b) => { if (!b) throw new Error("fehlt"); return b; }) : bookFetch(id + ".json");
+  return get.then((b) => {
+    b.sizes = b.kapitel.map((kap) => kap.abschnitte.reduce((n, t) => n + t.length, 0));
+    b.total = b.sizes.reduce((n, x) => n + x, 0);
+    return (BK.data[id] = b);
+  });
+}
+const bookPos = (id) => S.books[id] || { k: 0, a: 0 };
+// Anteil des Buchs vor Kapitel k, Abschnitt a, in Prozent der Zeichen
+function bookPercent(b, k, a) {
+  let n = 0;
+  for (let i = 0; i < k && i < b.kapitel.length; i++) n += b.sizes[i];
+  if (k < b.kapitel.length) for (let i = 0; i < a; i++) n += b.kapitel[k].abschnitte[i].length;
+  return (n / b.total) * 100;
+}
+const pct = (p) => fmt(p, p > 0 && p < 10 ? 1 : 0);
+function bookText() {
+  const b = BK.cur, pos = bookPos(b.id);
+  const k = Math.min(pos.k, b.kapitel.length - 1), a = Math.min(pos.a, b.kapitel[k].abschnitte.length - 1);   // auch nach neu gebautem Buch gültig
+  BK.at = { k, a };
+  return b.kapitel[k].abschnitte[a];
+}
+function setBookPos(k, a, more) {
+  const b = BK.cur;
+  S.books[b.id] = { ...bookPos(b.id), ...more, k, a, t: Date.now(), p: Math.round(bookPercent(b, k, a) * 10) / 10 };
+  saveStore();
+}
+function renderBookInfo() {
+  const b = BK.cur, { k, a } = BK.at, kap = b.kapitel[k], st = bookPos(b.id);
+  const name = /^(Teil \d+|Text)$/.test(kap.titel) ? "" : ` (${escH(kap.titel)})`;
+  $("#lvlTitle").textContent = b.titel;
+  $("#lvlGoal").innerHTML = `${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`;
+  const sum = st.n ? ` In diesem Buch bisher: ${fmt(st.n)} ${st.n === 1 ? "Abschnitt" : "Abschnitte"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % Genauigkeit, ${Math.round(st.z / (st.ms / 60000))} Anschläge/min.` : "";
+  $("#lvlNote").textContent = BK.last
+    ? `Letzter Abschnitt: ${fmt(BK.last.acc, 1)} % Genauigkeit, ${BK.last.apm} Anschläge/min, ${BK.last.wrong} Fehler.${sum}`
+    : `Tippe den Abschnitt zu Ende, dann kommt sofort der nächste. Der Stand wird gespeichert.${sum} Esc öffnet das Menü, dort U für die Bücher.`;
+}
+// Abschnitt fertig: Stand merken und ohne Ergebnisseite weiter, damit der Lesefluss bleibt
+function finishPassage(now) {
+  const b = BK.cur, st = bookPos(b.id);
+  const ms = Math.max(now - R.start, 100);
+  BK.last = { apm: Math.round(R.text.length / (ms / 60000)), acc: (R.text.length / (R.text.length + R.wrong)) * 100, wrong: R.wrong };
+  let k = BK.at.k, a = BK.at.a + 1;
+  if (a >= b.kapitel[k].abschnitte.length) { k += 1; a = 0; }
+  setBookPos(k, a, { n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms });
+  renderWeak(); renderToday();
+  if (k >= b.kapitel.length) {            // letzte Seite: zurück zu den Stufen, die Auswahl zeigt das Buch als gelesen
+    R.done = true;
+    S.mode = "stufe"; saveStore(); renderLevels(); newRound(); openBooks();
+    toast(`„${b.titel}“ ist zu Ende gelesen.`);
+    return;
+  }
+  newRound();
+}
+function bookStep(d, chapter) {
+  const b = BK.cur; let { k, a } = BK.at;
+  if (chapter) { k = Math.max(0, Math.min(b.kapitel.length - 1, k + d)); a = 0; }
+  else {
+    a += d;
+    if (a < 0) { if (k === 0) a = 0; else { k -= 1; a = b.kapitel[k].abschnitte.length - 1; } }
+    else if (a >= b.kapitel[k].abschnitte.length) { if (k === b.kapitel.length - 1) a -= 1; else { k += 1; a = 0; } }
+  }
+  setBookPos(k, a); BK.last = null; newRound();
+}
+function openBook(id) {
+  return loadBook(id).then((b) => {
+    BK.cur = b; BK.last = null; S.mode = "buch"; S.book = id;
+    if (bookPos(id).k >= b.kapitel.length) setBookPos(0, 0);     // zu Ende gelesen: wieder von vorn
+    saveStore(); closeBooks(true); renderLevels(); newRound();
+  }, () => {
+    S.mode = "stufe"; saveStore(); renderLevels();
+    if (!R) newRound();
+    const msg = isOwn(id) ? "Der eigene Text ist in diesem Browser nicht mehr gespeichert."
+      : "Das Buch konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite.";
+    if (BK.open) $("#bookInfo").textContent = msg; else toast(msg);
+  });
+}
+// Bücher der gewählten Sprache, danach die eigenen Texte; die Ziffern 1 bis 9 folgen dieser Reihenfolge
+const bookEntries = () => (BK.list || []).filter((b) => b.sprache === S.lang).concat(BK.own || []);
+function renderBooks() {
+  for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
+  const entry = (b, i) => {
+    const st = S.books[b.id], p = st ? st.p || 0 : 0, read = st && st.k >= b.kapitel;
+    const stand = !st ? "noch nicht begonnen" : read ? "zu Ende gelesen, Auswahl beginnt von vorn"
+      : `${pct(p)} % gelesen, weiter in Kapitel ${st.k + 1} von ${b.kapitel}`;
+    const meta = isOwn(b.id)
+      ? `Eigener Text, nur in diesem Browser · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`
+      : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? "Deutsch" : "Englisch"} · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`;
+    return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
+      <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
+      <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
+      isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">Entfernen</button></p>` : ""}</li>`;
+  };
+  const books = (BK.list || []).filter((b) => b.sprache === S.lang), own = BK.own || [];
+  $("#bookList").innerHTML = books.map(entry).join("");
+  $("#ownList").innerHTML = own.map((b, i) => entry(b, books.length + i)).join("");
+  $("#ownEmpty").hidden = own.length > 0;
+  $("#btnLeaveBook").hidden = !inBook();
+}
+function setBookLang(lang) { S.lang = lang; saveStore(); renderBooks(); }
+function openBooks() {
+  if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
+  $("#menu").hidden = true;
+  BK.open = true; $("#books").hidden = false; syncFull();
+  renderBooks();
+  $("#bookInfo").textContent = BK.list ? "" : "Bücherliste wird geladen …";
+  loadBookList().then(() => {
+    renderBooks();
+    $("#bookInfo").innerHTML = `Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`;
+  }, () => { renderBooks(); $("#bookInfo").textContent = "Die Bücherliste konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite. Eigene Texte gehen trotzdem."; });
+}
+function closeBooks(quiet) {
+  if (!BK.open) return;
+  BK.open = false; $("#books").hidden = true;
+  if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
+  syncFull();
+  if (!quiet) jump(".stage");
+}
+function leaveBook() { S.mode = "stufe"; saveStore(); closeBooks(true); renderLevels(); newRound(); }
+function booksKey(e) {
+  const k = e.key, field = e.target.closest && e.target.closest("input, textarea");
+  if (field) { if (k === "Escape") { e.preventDefault(); field.blur(); } return; }          // in Titel und Textfeld normal schreiben
+  if (e.target.closest && e.target.closest("button, a") && (k === "Enter" || k === " ")) return;   // fokussierte Knöpfe normal bedienen
+  if (k === "Tab") return;
+  e.preventDefault();
+  if (k === "Escape") closeBooks();
+  else if (k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
+  else if (k === "0" && inBook()) leaveBook();
+  else if (/^[1-9]$/.test(k) && bookEntries()[+k - 1]) openBook(bookEntries()[+k - 1].id);
+}
+$("#books").addEventListener("click", (e) => {
+  const book = e.target.closest("[data-book]"), act = e.target.closest("[data-act]"), lang = e.target.closest("[data-lang]"), del = e.target.closest("[data-own-del]");
+  if (del) ownRemove(del.dataset.ownDel);
+  else if (book) openBook(book.dataset.book);
+  else if (lang) setBookLang(lang.dataset.lang);
+  else if (act && act.dataset.act === "books-close") closeBooks();
+  else if (act && act.dataset.act === "books-leave") leaveBook();
+  else if (act && act.dataset.act === "own-add") ownAdd();
+});
+
+// ---------- Eigener Text: Datei oder eingefügter Text, bleibt im Browser ----------
+// Dieselbe Säuberung und Teilung wie buecher/bauen.py (dort saeubern, saetze, abschnitte); beide Fassungen gleich halten.
+const TX_OK = new Set("abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 !\"§$%&/()=?<>+*#',;.:-_@€");
+const TX_MAX = 320, TX_MIN = 140, TX_LIMIT = 3000000;      // Abschnittslängen wie in bauen.py; größter eigener Text in Zeichen
+const TX_AUF = { de: "„»‚›\"'", en: "“‘\"'" }, TX_ZU = { de: "“«‘‹”\"'", en: "”’\"'" };
+const TX_ABK = new Set(("mr mrs ms dr st prof esq nr no vs bzw ca hr frl co messrs rev hon jr sr mt vol pp viz cf str sog vgl evtl geb gest ggf " +
+  "inkl zzgl u s z d i e o").split(" "));
+const TX_START = new Set(("He She It They We The A An And But Then There This That These Those So In On At As When While After Before For His Her " +
+  "Their My Our You Here Now However Just Once Presently If What How Why Who Where Oh Well Yes No Not To With By All One Some Every Each Its Nobody " +
+  "Nothing Perhaps Still Yet Or Nor Of From Is Was Do Did Have Had").split(" "));
+const TX_ERSATZ = {
+  "“": '"', "”": '"', "„": '"', "‟": '"', "»": '"', "«": '"', "‘": "'", "’": "'", "‚": "'", "‛": "'", "›": "'", "‹": "'", "′": "'", "´": "'", "`": "'",
+  "…": "...", "[": "(", "]": ")", "{": "(", "}": ")", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe", "ſ": "s", "ẞ": "SS", "ø": "o", "Ø": "O",
+  "½": "1/2", "¼": "1/4", "¾": "3/4", "×": "x", "£": "Pfund ", "°": " Grad", "−": "-", "‐": "-", "‑": "-", "‒": "-", "·": ".", "|": "/",
+};
+const TX_ERSATZ_RE = new RegExp("[" + Object.keys(TX_ERSATZ).map((c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")).join("") + "]", "g");
+const txEsc = (s) => s.replace(/[\]\\^-]/g, "\\$&");
+const TX_SATZ = {}, TX_STRICH = {};
+for (const l of ["de", "en"]) {
+  TX_SATZ[l] = new RegExp("([.!?…]+)([" + txEsc(TX_ZU[l]) + ")\\]]*)\\s+", "g");
+  TX_STRICH[l] = new RegExp("^[–—] (?=[" + txEsc(TX_AUF[l]) + "A-ZÄÖÜ])");
+}
+// Teilt einen Absatz in Sätze. Im Zweifel wird NICHT geteilt: lieber zwei Sätze zusammen als ein Satz zerrissen.
+function txSaetze(text, lang) {
+  const auf = TX_AUF[lang], re = TX_SATZ[lang], out = [];
+  let anfang = 0, m;
+  re.lastIndex = 0;
+  while ((m = re.exec(text))) {
+    const ende = m.index + m[1].length + m[2].length, rest = text.slice(re.lastIndex);
+    if (!rest) break;
+    if (m[1].length > 1 || m[1] === "…") continue;                                   // Auslassung: kein sicheres Satzende
+    const strich = TX_STRICH[lang].exec(rest);
+    const danach = strich ? rest.slice(strich[0].length) : rest, erstes = danach.charAt(0);
+    const neu = erstes && auf.includes(erstes) && danach.slice(1, 2).trim() !== "";  // ein Anführungszeichen vor Leerzeichen schließt, es öffnet nicht
+    if (!(erstes !== erstes.toLowerCase() || neu)) continue;
+    if (m[2] && m[1] !== "." && !neu && lang !== "de" && !TX_START.has(/^\p{L}*/u.exec(rest)[0])) continue;
+    if (!m[2] && m[1] === ".") {
+      const w = (/[\p{L}\p{N}]+$/u.exec(text.slice(anfang, m.index)) || [""])[0];
+      if (w.length === 1 || TX_ABK.has(w.toLowerCase())) continue;                   // Abkürzung, Initiale
+      if (lang === "de" && /^\d+$/.test(w)) continue;                                // Ordnungszahl: am 3. Mai
+    }
+    out.push(text.slice(anfang, ende).trim()); anfang = re.lastIndex;
+  }
+  out.push(text.slice(anfang).trim());
+  return out.filter(Boolean);
+}
+// Bringt Text auf den Zeichensatz des Trainers; was keine Entsprechung hat, fällt weg
+function txSauber(text) {
+  text = text.replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, " ").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "")
+    .replace(/\s*[—―⸺⸻]+\s*/g, " - ").replace(/\s+–\s+/g, " - ").replace(/–/g, "-")
+    .replace(/£\s?(\d[\d.,]*\d|\d)/g, "$1 pounds")
+    .replace(TX_ERSATZ_RE, (c) => TX_ERSATZ[c]);
+  let out = "";
+  for (const ch of text) {
+    if (TX_OK.has(ch)) { out += ch; continue; }
+    for (const c of ch.normalize("NFKD")) if (TX_OK.has(c)) out += c;                // Akzente und Ligaturen: é -> e, ﬁ -> fi
+  }
+  return out.replace(/(^|[\s(])(["']) - /g, "$1$2- ").replace(/ - (["'])(?=$|[\s,.;:!?)])/g, " -$1")
+    .replace(/\s+/g, " ").trim()
+    .replace(/([\p{L}\p{N}]) (?=[,;:!?.](\s|$))/gu, "$1").replace(/(?:- )+-(?=\s|$)/g, "-");
+}
+// Zählt, was nicht auf der Tastatur liegt, und was daraus wird
+function txFremd(raw) {
+  const count = new Map();
+  for (const ch of raw) if (!TX_OK.has(ch) && ch !== "\n" && ch !== "\t" && ch !== "\r") count.set(ch, (count.get(ch) || 0) + 1);
+  let n = 0, ersetzt = 0, entfernt = 0; const bsp = [], weg = [];
+  for (const [ch, k] of [...count].sort((a, b) => b[1] - a[1])) {
+    const to = txSauber("a" + ch + "a").slice(1, -1);
+    n += k;
+    if (to.trim() || /\s/.test(ch) || to === " ") { ersetzt += k; if (bsp.length < 5 && to.trim()) bsp.push(`${ch} wird ${to.trim()}`); }
+    else { entfernt += k; if (weg.length < 5 && ch.trim() && !/\p{C}/u.test(ch)) weg.push(ch); }
+  }
+  if (!n) return "Alle Zeichen liegen auf deiner Tastatur.";
+  return `${fmt(n)} Zeichen lagen nicht auf deiner Tastatur: ${fmt(ersetzt)} ersetzt${bsp.length ? " (" + bsp.join(", ") + ")" : ""}, ` +
+    `${fmt(entfernt)} entfernt${weg.length ? " (" + weg.join(" ") + ")" : entfernt ? " (unsichtbare Zeichen)" : ""}.`;
+}
+const TX_KAPITEL = /^(?:(?:kapitel|chapter|teil|part|buch|book)\s+\S+.{0,60}|\S+ (?:kapitel|buch|teil)\.?|[IVXLC]+\.?)$/i;
+// Macht aus rohem Text Kapitel mit Abschnitten; gibt zwischendurch den Browser frei, damit die Seite bei großen Dateien bedienbar bleibt
+async function txBuild(raw, lang, onStep) {
+  let tick = performance.now();
+  const pause = async (teil) => {
+    if (performance.now() - tick < 12) return;
+    onStep(teil); await new Promise((r) => setTimeout(r)); tick = performance.now();
+  };
+  raw = raw.replace(/\r\n?/g, "\n");
+  const paras = /\n[ \t]*\n/.test(raw) ? raw.split(/\n(?:[ \t]*\n)+/) : raw.split("\n");     // Leerzeilen trennen Absätze, sonst jede Zeile
+  const kapitel = [];
+  let kap = null, aus = null, akt = [], len = 0;
+  const zu = () => { if (akt.length) { aus.push(akt.join(" ")); akt = []; len = 0; } };
+  const ende = () => {
+    if (!kap) return;
+    if (akt.length && aus.length && aus[aus.length - 1].length + 1 + len <= TX_MAX) { aus[aus.length - 1] += " " + akt.join(" "); akt = []; len = 0; }
+    zu();
+    if (aus.length) kapitel.push({ titel: kap, abschnitte: aus });
+  };
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i].replace(/\s+/g, " ").trim();
+    if (!p) continue;
+    if (p.length <= 80 && TX_KAPITEL.test(p)) { ende(); kap = txSauber(p).replace(/[.:]$/, "") || "Kapitel"; aus = []; continue; }
+    if (!kap) { kap = "Text"; aus = []; }
+    for (const s of txSaetze(p, lang)) {
+      const e = txSauber(s);
+      if (!e) continue;
+      if (akt.length && len + 1 + e.length > TX_MAX) zu();
+      len += (akt.length ? 1 : 0) + e.length; akt.push(e);
+    }
+    if (len >= TX_MIN) zu();
+    await pause(i / paras.length);
+  }
+  ende();
+  if (kapitel.length > 1 && kapitel[0].titel === "Text") kapitel[0].titel = "Anfang";
+  return kapitel;
+}
+// Speicher der eigenen Texte: IndexedDB dieses Browsers ("meta" für die Liste, "text" für den Inhalt), gemeinsam für beide Tastaturen
+function ownDb(mode, fn) {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open("tipptrainerEigeneTexte", 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore("meta", { keyPath: "id" }); q.result.createObjectStore("text", { keyPath: "id" }); };
+    q.onerror = () => rej(q.error);
+    q.onsuccess = () => {
+      const db = q.result, tx = db.transaction(["meta", "text"], mode);
+      let out = null;
+      tx.oncomplete = () => { db.close(); res(out ? out.result : undefined); };
+      tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+      out = fn(tx.objectStore("meta"), tx.objectStore("text"));
+    };
+  });
+}
+const ownAll = () => ownDb("readonly", (meta) => meta.getAll());
+const ownGet = (id) => ownDb("readonly", (meta, text) => text.get(id));
+async function ownAdd() {
+  if (BK.busy) return;
+  const info = $("#ownInfo"), file = $("#ownFile").files[0];
+  const say = (t, bad) => { info.textContent = t; info.classList.toggle("bad", !!bad); };
+  BK.busy = true;
+  try {
+    let raw = $("#ownText").value;
+    if (file) {
+      if (file.size > TX_LIMIT * 4) { say(`Die Datei ist zu groß (höchstens ${fmt(TX_LIMIT)} Zeichen).`, true); return; }
+      const buf = await file.arrayBuffer();
+      raw = new TextDecoder("utf-8").decode(buf);
+      if (raw.includes("\ufffd")) raw = new TextDecoder("windows-1252").decode(buf);     // ältere Windows-Textdatei
+    }
+    if (!raw.trim()) { say("Wähle eine .txt-Datei oder füge Text in das Feld ein.", true); return; }
+    if (raw.length > TX_LIMIT) { say(`Der Text hat ${fmt(raw.length)} Zeichen, höchstens ${fmt(TX_LIMIT)} sind möglich.`, true); return; }
+    say("Text wird vorbereitet …");
+    const kapitel = await txBuild(raw, S.lang, (teil) => say(`Text wird vorbereitet … ${Math.round(teil * 100)} %`));
+    const alle = kapitel.reduce((n, kap) => n + kap.abschnitte.length, 0);
+    if (!alle) { say("In diesem Text ist nichts, das sich auf deiner Tastatur tippen lässt.", true); return; }
+    const id = "eigen-" + Date.now().toString(36);
+    const titel = $("#ownTitle").value.trim() || (file ? file.name.replace(/\.[^.]+$/, "") : raw.trim().split(/\s+/).slice(0, 5).join(" ")) || "Eigener Text";
+    const meta = { id, titel, autor: "Eigener Text", sprache: S.lang, kapitel: kapitel.length, abschnitte: alle, t: Date.now(),
+      zeichen: kapitel.reduce((n, kap) => n + kap.abschnitte.reduce((x, t) => x + t.length, 0), 0), fremd: txFremd(raw) };
+    await ownDb("readwrite", (m, t) => { m.put(meta); t.put({ id, titel, autor: meta.autor, sprache: meta.sprache, kapitel }); });
+    BK.own = (BK.own || []).concat(meta);
+    $("#ownText").value = ""; $("#ownTitle").value = ""; $("#ownFile").value = "";
+    renderBooks();
+    say(`„${titel}“ ist übernommen: ${fmt(meta.zeichen)} Zeichen in ${fmt(alle)} Abschnitten, ${kapitel.length} Kapitel. ${meta.fremd} Wähle ihn oben in der Liste.`);
+  } catch (err) {
+    say("Der Text konnte in diesem Browser nicht gespeichert werden (Speicher voll oder gesperrt).", true);
+  } finally { BK.busy = false; }
+}
+function ownRemove(id) {
+  const meta = (BK.own || []).find((b) => b.id === id);
+  if (!meta) return;
+  if (BK.delArm !== id) { BK.delArm = id; $("#ownInfo").textContent = `„${meta.titel}“ wirklich entfernen? Dann noch einmal auf Entfernen klicken. Text und Lesestand werden gelöscht.`; return; }
+  BK.delArm = null;
+  ownDb("readwrite", (m, t) => { m.delete(id); t.delete(id); }).then(() => {
+    BK.own = BK.own.filter((b) => b.id !== id); delete BK.data[id];
+    // Lesestand auch aus dem gespeicherten Stand nehmen, sonst holt ihn das Zusammenführen zurück
+    try { const o = storedNow(); if (o && o.books) { delete o.books[id]; localStorage.setItem(STORE_KEY, JSON.stringify(o)); } } catch (e) { /* ignorieren */ }
+    delete S.books[id];
+    if (S.book === id) { S.book = null; if (S.mode === "buch") { S.mode = "stufe"; BK.cur = null; renderLevels(); newRound(); } }
+    saveStore(); renderBooks();
+    $("#ownInfo").textContent = `„${meta.titel}“ ist entfernt.`;
+  }, () => { $("#ownInfo").textContent = "Der Text konnte nicht entfernt werden."; });
+}
+function syncFull() { $(".work").classList.toggle("full", !$("#results").hidden || !$("#menu").hidden || !$("#books").hidden); }
 function updateMenuHelp() {
   $("#menuUnit").textContent = `Einheit im Vergleich umschalten (jetzt: ${S.unit === "wpm" ? "WPM" : "Anschläge/min"})`;
   $("#menuFocus").textContent = `Schwerpunkt umschalten (jetzt: ${focusName()})`;
   const t = targetRef();
   $("#menuTarget").textContent = `Ziel ändern (jetzt: ${t.short} ${t.apm} Anschläge/min)`;
+  $("#menuArrows").textContent = inBook() ? "Abschnitt zurück oder vor, mit Shift ein ganzes Kapitel" : "Stufe zurück oder vor";
   $("#menuHelp").textContent = `Hilfe umschalten (jetzt: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"})`;
 }
 function openMenu() {
@@ -2012,6 +2402,7 @@ function sharedCommand(k) {
     case "g": return () => toggleFocus();
     case "e": return () => toggleUnit();
     case "b": return () => openLayoutEd();
+    case "u": return () => openBooks();
   }
   return null;
 }
@@ -2020,6 +2411,7 @@ window.addEventListener("keydown", (e) => {
   const altGr = (e.getModifierState && e.getModifierState("AltGraph")) || (e.ctrlKey && e.altKey && e.key.length === 1);
   if (!altGr && (e.ctrlKey || e.altKey || e.metaKey)) return;
   if (LE.open) { layoutKey(e); return; }
+  if (BK.open) { booksKey(e); return; }
   const inControl = e.target.closest && e.target.closest("button, select");
   if (inControl && (e.key === "Enter" || e.key === " " || e.key.startsWith("Arrow"))) return;   // fokussierte Knöpfe normal bedienen
   const mode = !$("#menu").hidden ? "menu" : !$("#results").hidden ? "results" : "type";
@@ -2034,6 +2426,7 @@ window.addEventListener("keydown", (e) => {
     if (k === "Escape" || k === "Enter") cmd = closeMenu;
     else if (k.toLowerCase() === "n") cmd = () => newRound();
     else if (k.toLowerCase() === "h") cmd = cycleHelp;
+    else if (inBook() && (k === "ArrowLeft" || k === "ArrowRight")) cmd = () => bookStep(k === "ArrowRight" ? 1 : -1, e.shiftKey);
     else cmd = sharedCommand(k);
   } else {
     if (k === "Enter") cmd = acceptRec;
@@ -2060,7 +2453,10 @@ window.addEventListener("storage", (e) => {
 });
 function start(data) {
   renderLevels(); renderHelp(); renderWeak(); renderToday(); renderHistory(); renderScaleAndStanding();
-  newRound(data && data.round && data.round.text ? data.round : null);
+  const restore = data && data.round && data.round.text ? data.round : null;
+  // Zuletzt im Buch-Modus: das Buch erst laden, dann beim gemerkten Abschnitt weitermachen
+  if (S.mode === "buch" && S.book && !restore) { $("#lvlTitle").textContent = "Buch wird geladen …"; openBook(S.book); }
+  else newRound(restore);
   showFocusHint();
 }
 window.claude?.hot?.snapshot?.(() => ({ round: R ? { text: R.text, pos: R.pos, wrong: R.wrong, err: [...R.err] } : null }));
