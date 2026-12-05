@@ -9,6 +9,7 @@ import re
 import sys
 
 ORDNER = pathlib.Path(__file__).resolve().parent
+sys.dont_write_bytecode = True          # kein __pycache__ im Repository
 sys.path.insert(0, str(ORDNER))
 import bauen
 
