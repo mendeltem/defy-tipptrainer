@@ -1,0 +1,62 @@
+[
+ {
+  "id": "kafka-verwandlung",
+  "titel": "Die Verwandlung",
+  "autor": "Franz Kafka",
+  "sprache": "de",
+  "jahr": 1915,
+  "kapitel": 3,
+  "abschnitte": 450,
+  "zeichen": 120444
+ },
+ {
+  "id": "eichendorff-taugenichts",
+  "titel": "Aus dem Leben eines Taugenichts",
+  "autor": "Joseph von Eichendorff",
+  "sprache": "de",
+  "jahr": 1826,
+  "kapitel": 10,
+  "abschnitte": 762,
+  "zeichen": 188162
+ },
+ {
+  "id": "storm-schimmelreiter",
+  "titel": "Der Schimmelreiter",
+  "autor": "Theodor Storm",
+  "sprache": "de",
+  "jahr": 1888,
+  "kapitel": 23,
+  "abschnitte": 937,
+  "zeichen": 232673
+ },
+ {
+  "id": "carroll-alice",
+  "titel": "Alice's Adventures in Wonderland",
+  "autor": "Lewis Carroll",
+  "sprache": "en",
+  "jahr": 1865,
+  "kapitel": 13,
+  "abschnitte": 623,
+  "zeichen": 142855
+ },
+ {
+  "id": "wells-time-machine",
+  "titel": "The Time Machine",
+  "autor": "H. G. Wells",
+  "sprache": "en",
+  "jahr": 1895,
+  "kapitel": 13,
+  "abschnitte": 720,
+  "zeichen": 177735
+ },
+ {
+  "id": "jerome-three-men",
+  "titel": "Three Men in a Boat",
+  "autor": "Jerome K. Jerome",
+  "sprache": "en",
+  "jahr": 1889,
+  "kapitel": 20,
+  "abschnitte": 1507,
+  "zeichen": 354302
+ }
+]
