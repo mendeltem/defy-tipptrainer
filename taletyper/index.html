@@ -329,6 +329,12 @@ body.help-aus .kb { opacity: .28; }
 .story-only .brand .switch { margin-top: 0; }
 .story-only .ui-lang { margin-left: 0; }
 .story-only .today { grid-template-columns: auto 140px; align-items: center; gap: 10px; min-width: 0; }
+/* TaleTyper: Hilfe und Vorlesen stecken hinter dem Knopf Einstellungen oben; zu = volle Breite fürs Tippen */
+.story-only:not(.settings-open) .work { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; }
+.story-only:not(.settings-open) aside { display: none; }
+.settings-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px;
+  background: transparent; color: var(--ink); cursor: pointer; opacity: .8; }
+.settings-btn[aria-expanded="true"] { opacity: 1; background: var(--ink); color: var(--bg); }
 .story-only .weak-panel,
 .story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
 .story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
@@ -425,6 +431,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <span class="name">TaleTyper</span>
       <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
       <a class="switch" id="btnBooksTop" href="#" data-buch>Bücher wählen (Esc, dann U)</a>
+      <button type="button" class="settings-btn" id="btnSettings" aria-expanded="false" aria-controls="sidePanels">Einstellungen</button>
       <span class="ui-lang" role="group" aria-label="Sprache der Seite"><button type="button" data-ui="de" lang="de">DE</button><button type="button" data-ui="en" lang="en">EN</button></span>
     </div>
     <div class="today">
@@ -562,7 +569,7 @@ body:not(.in-book) .live .book-only { display: none; }
     </section>
   </main>
 
-  <aside>
+  <aside id="sidePanels">
     <section class="panel">
       <h2>Hilfe</h2>
       <div class="seg" role="group" aria-label="Hilfe">
@@ -698,7 +705,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause",
   "Einmal hier klicken oder mit Tab hineinspringen, dann tippen": "Click here once or jump in with Tab, then type",
@@ -809,6 +816,10 @@ function translateStatic() {
 translateStatic();
 if (STORY) {                                           // Menüzeilen der Stufen und des Verlaufs ausblenden
   const wk = document.querySelector("#weak"); if (wk) wk.closest("section").classList.add("weak-panel");
+  const sb = document.querySelector("#btnSettings"), SET_KEY = "taleTyper.settings";
+  const setOpen = (on) => { document.body.classList.toggle("settings-open", on); sb.setAttribute("aria-expanded", String(on)); try { localStorage.setItem(SET_KEY, on ? "1" : ""); } catch (e) {} };
+  setOpen((() => { try { return localStorage.getItem(SET_KEY) === "1"; } catch (e) { return false; } })());
+  sb.addEventListener("click", () => { setOpen(!document.body.classList.contains("settings-open")); sb.blur(); });
   const bi = document.querySelector("#bookInfo"); if (bi) bi.parentElement.append(bi);   // Quellenhinweis klein ganz unten
   for (const dt of document.querySelectorAll("#menu dt")) {
     const k = dt.textContent.replace(/\s+/g, "");
