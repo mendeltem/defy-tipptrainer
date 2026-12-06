@@ -341,6 +341,11 @@ body.help-aus .kb { opacity: .28; }
 .szene.an { opacity: .22; }
 @media (prefers-reduced-motion: reduce) { .szene { transition: none; } }
 .story-only .panel { background-color: color-mix(in srgb, var(--panel, #fbf6ea) 95%, transparent); }
+/* Übersetzung des aktuellen Häppchens (vorab übersetzt, buecher/uebersetzung/<id>.de.json) */
+.de-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: -4px; }
+.de-row button { font: inherit; font-size: 12px; font-weight: 600; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.de-row button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.uebers { flex: 1 1 100%; margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted); font-style: italic; min-width: 0; }
 .reset-note { margin: 4px 0 0 34px; }
 .reset-note button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .reset-note button:hover, .reset-note button:focus-visible { color: var(--ink); border-color: var(--ink); }
@@ -462,6 +467,7 @@ body:not(.in-book) .live .book-only { display: none; }
       </div>
       <p class="note" id="lvlNote"></p>
       <div class="text" id="text" aria-label="Übungstext"></div>
+      <div class="de-row" id="deRow" hidden><button type="button" id="btnDe" aria-pressed="false">Auf Deutsch (↓)</button><p class="uebers" id="uebers" lang="de" hidden></p></div>
       <div class="hint" id="hint"></div>
       <div class="satz-info" id="satzInfo" aria-live="polite"></div>
       <div class="live">
@@ -729,7 +735,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
@@ -1951,6 +1957,7 @@ function newRound(restore) {
   renderVoice();
   voiceRoundStart();
   szeneUpdate();
+  uebersUpdate();
 }
 function markCurrent() {
   R.spans.forEach((s) => s.classList.remove("cur"));
@@ -2731,6 +2738,23 @@ function closeBooks(quiet) {
 }
 // Szenenbild je Kapitel: buecher/bilder/index.json {buch: [{ab: kapitel, bild}]}
 const BILDER = { liste: null };
+// Übersetzung: je Buch einmal laden; Knopf oder Pfeil nach unten blendet sie ein und aus
+const UEB = {};
+function uebersUpdate() {
+  const row = $("#deRow"), p = $("#uebers"); if (!row) return;
+  const e = inBook() && (BK.list || []).find((b) => b.id === BK.cur.id);
+  if (!e || !e.uebersetzung) { row.hidden = true; return; }
+  row.hidden = false;
+  $("#btnDe").setAttribute("aria-pressed", String(!!S.zeigeDe));
+  if (!(BK.cur.id in UEB)) {
+    UEB[BK.cur.id] = null;
+    fetch(`${BOOK_DIR}uebersetzung/${BK.cur.id}.de.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { UEB[BK.cur.id] = j; uebersUpdate(); }, () => {});
+  }
+  const j = UEB[BK.cur.id], t = j && BK.at && j.kapitel[BK.at.k] && j.kapitel[BK.at.k][BK.at.a];
+  p.hidden = !S.zeigeDe;
+  p.textContent = t || (j === null ? tr("Übersetzung wird geladen …", "Loading the translation …") : tr("Für diesen Abschnitt gibt es noch keine Übersetzung.", "There is no translation for this passage yet."));
+}
+function zeigeDeUmschalten() { S.zeigeDe = !S.zeigeDe; saveStore(); uebersUpdate(); }
 function szeneUpdate() {
   const el = $("#szene"); if (!el) return;
   if (!inBook() || !BK.at) { el.classList.remove("an"); return; }
@@ -3036,6 +3060,7 @@ window.addEventListener("keydown", (e) => {
   if (mode === "type") {
     if (k === "Escape") cmd = openMenu;
     else if (k === "Enter" && inBook() && !inControl) cmd = neustartAbschnitt;   // Häppchen sofort von vorn, Fehler auf null
+    else if (k === "ArrowDown" && inBook()) cmd = zeigeDeUmschalten;              // deutsche Übersetzung ein/aus
     else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
     else if (k.length === 1) { e.preventDefault(); handleChar(zeichenAusCode(e) || k); return; }
   } else if (mode === "menu") {
@@ -3319,6 +3344,7 @@ document.addEventListener("click", (e) => {
 });
 $("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
 $("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
+$("#btnDe").addEventListener("click", (e) => { zeigeDeUmschalten(); e.currentTarget.blur(); });
 $("#autoNeu").checked = S.autoNeu !== false;
 $("#autoNeu").addEventListener("change", (e) => { S.autoNeu = e.target.checked; saveStore(); e.target.blur(); });
 $("#voiceName").addEventListener("change", (e) => { S.voice.names[voiceLang()] = e.target.value; saveStore(); speakCurrent(); e.target.blur(); });
