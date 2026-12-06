@@ -1,6 +1,6 @@
 # Bilder für TaleTyper
 
-Gemeinfreie Illustrationen und Gemälde aus der Zeit der Bücher (Wikimedia Commons, Lizenz je Bild geprüft). Sie erscheinen in TaleTyper gedämpft als Hintergrund, je Kapitel ein Bild. Quellen im Einzelnen: [QUELLEN.md](QUELLEN.md).
+Gemeinfreie Bilder aus der Zeit der Bücher: Orte und Gegenstände, keine Figuren aus der Geschichte. Sie erscheinen gedämpft als Hintergrund, je Kapitel ein Bild. Quellen: [QUELLEN.md](QUELLEN.md).
 
 ## Pride and Prejudice (Regency, um 1800)
 
