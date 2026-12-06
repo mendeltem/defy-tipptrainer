@@ -335,6 +335,9 @@ body.help-aus .kb { opacity: .28; }
 .settings-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px;
   background: transparent; color: var(--ink); cursor: pointer; opacity: .8; }
 .settings-btn[aria-expanded="true"] { opacity: 1; background: var(--ink); color: var(--bg); }
+.save-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-btns button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+.save-btns button:hover, .save-btns button:focus-visible { border-color: var(--ink); }
 .story-only .weak-panel,
 .story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
 .story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
@@ -570,6 +573,15 @@ body:not(.in-book) .live .book-only { display: none; }
   </main>
 
   <aside id="sidePanels">
+    <section class="panel" id="savePanel">
+      <h2>Fortschritt</h2>
+      <div class="btns save-btns">
+        <button type="button" id="btnSaveStand">Fortschritt sichern</button>
+        <button type="button" id="btnLoadStand">Fortschritt laden</button>
+      </div>
+      <input type="file" id="standFile" accept=".json,application/json" hidden>
+      <p class="side-note" id="standInfo">Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.</p>
+    </section>
     <section class="panel">
       <h2>Hilfe</h2>
       <div class="seg" role="group" aria-label="Hilfe">
@@ -705,7 +717,8 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Fortschritt laden": "Load progress",
+  "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause",
   "Einmal hier klicken oder mit Tab hineinspringen, dann tippen": "Click here once or jump in with Tab, then type",
@@ -820,6 +833,33 @@ if (STORY) {                                           // Menüzeilen der Stufen
   const setOpen = (on) => { document.body.classList.toggle("settings-open", on); sb.setAttribute("aria-expanded", String(on)); try { localStorage.setItem(SET_KEY, on ? "1" : ""); } catch (e) {} };
   setOpen((() => { try { return localStorage.getItem(SET_KEY) === "1"; } catch (e) { return false; } })());
   sb.addEventListener("click", () => { setOpen(!document.body.classList.contains("settings-open")); sb.blur(); });
+  // Fortschritt als Datei sichern und wieder einspielen (falls die Browserdaten gelöscht werden)
+  $("#btnSaveStand").addEventListener("click", () => {
+    saveStore();
+    const daten = { app: "TaleTyper", v: 1, t: Date.now(), ui: UI, layout: LAYOUT_ID, stand: S };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(daten)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = `taletyper-fortschritt-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("#standInfo").textContent = tr("Gesichert. Bewahre die Datei gut auf, zum Beispiel im Download-Ordner.", "Saved. Keep the file somewhere safe, for example in your downloads.");
+  });
+  $("#btnLoadStand").addEventListener("click", () => $("#standFile").click());
+  $("#standFile").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    try {
+      const d = JSON.parse(await file.text());
+      if (!d || d.app !== "TaleTyper" || !d.stand) throw new Error();
+      const imp = migrateStore(d.stand);
+      mergeStore(S, imp);
+      if (!S.book && imp.book) { S.book = imp.book; S.mode = imp.mode; }
+      saveStore();
+      try { if (d.layout && LAYOUTS[d.layout]) localStorage.setItem(LAYOUT_KEY, d.layout); if (d.ui) localStorage.setItem(UI_KEY, d.ui); } catch (err) {}
+      $("#standInfo").textContent = tr("Fortschritt geladen. Die Seite startet neu …", "Progress loaded. The page restarts …");
+      setTimeout(() => location.reload(), 600);
+    } catch (err) {
+      $("#standInfo").textContent = tr("Diese Datei ist keine TaleTyper-Sicherung.", "This file is not a TaleTyper backup.");
+    }
+  });
   const bi = document.querySelector("#bookInfo"); if (bi) bi.parentElement.append(bi);   // Quellenhinweis klein ganz unten
   for (const dt of document.querySelectorAll("#menu dt")) {
     const k = dt.textContent.replace(/\s+/g, "");
