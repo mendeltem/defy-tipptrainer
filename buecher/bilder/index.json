@@ -74,24 +74,20 @@
   {
    "ab": 27,
    "a": 0,
-   "bild": "country-house-welbeck.jpg"
+   "bild": "hunsford-pfarrhaus.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 29,
+   "a": 0,
+   "bild": "hunsford-pfarrhaus.jpg",
+   "art": "raum"
   },
   {
    "ab": 31,
    "a": 0,
-   "bild": "royal-crescent-bath-1780.jpg"
-  },
-  {
-   "ab": 33,
-   "a": 0,
-   "bild": "inkstand-1802.jpg",
-   "art": "objekt"
-  },
-  {
-   "ab": 36,
-   "a": 0,
-   "bild": "bonnet-1820.jpg",
-   "art": "objekt"
+   "bild": "hunsford-pfarrhaus.jpg",
+   "art": "raum"
   },
   {
    "ab": 39,
