@@ -3363,7 +3363,7 @@ function voiceRoundStart() {
     if (BK.neustart) { BK.neustart = false; return; }               // Enter: neu anfangen, schon gehört
     if (BK.last && BK.last.nochmal) { stopAudio(); return; }      // Wiederholung: schon gehört, Tab liest den Satz
     const e = (BK.list || []).find((b) => b.id === BK.cur.id);
-    if (e && e.ton && !TON[BK.cur.id] && !isOwn(BK.cur.id)) { stopAudio(); R.passageWait = true; tonLaden(BK.cur.id); return; }
+    if ((!BK.list || (e && e.ton)) && !TON[BK.cur.id] && !isOwn(BK.cur.id)) { stopAudio(); R.passageWait = true; tonLaden(BK.cur.id); return; }   // nach Neuladen: Liste und Aufnahmen erst holen
     speakPassage();
     return;
   }
