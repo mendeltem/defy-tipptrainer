@@ -46,6 +46,38 @@
   "stand": 4424220
  },
  {
+  "id": "grimm-maerchen",
+  "titel": "Kinder- und Hausmärchen (Auswahl)",
+  "autor": "Jacob und Wilhelm Grimm",
+  "gestorben": 1863,
+  "erschienen": 1857,
+  "sprache": "de",
+  "quelle": "wikisource",
+  "quelle_name": "Wikisource (deutsch), Abschrift der Ausgabe letzter Hand, 7. Auflage, Dieterich, Göttingen 1857; Schreibweise von 1857 (Thür, Grethel)",
+  "seiten": [
+   "Der Froschkönig oder der eiserne Heinrich (1857)",
+   "Der Wolf und die sieben jungen Geislein (1857)",
+   "Die zwölf Brüder (1857)",
+   "Brüderchen und Schwesterchen (1857)",
+   "Rapunzel (1857)",
+   "Hänsel und Grethel (1857)",
+   "Aschenputtel (1857)",
+   "Frau Holle (1857)",
+   "Die sieben Raben (1857)",
+   "Rothkäppchen (1857)",
+   "Die Bremer Stadtmusikanten (1857)",
+   "Tischchen deck dich, Goldesel, und Knüppel aus dem Sack (1857)",
+   "Dornröschen (1857)",
+   "Sneewittchen (1857)",
+   "Rumpelstilzchen (1857)",
+   "Die goldene Gans (1857)",
+   "Hans im Glück (1857)",
+   "Die Sternthaler (1857)"
+  ],
+  "url": "https://de.wikisource.org/wiki/Kinder-_und_Hausm%C3%A4rchen",
+  "lizenz": "Werk gemeinfrei (Autoren seit mehr als 70 Jahren tot). Abschrift von Wikisource, Texte dort unter CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.de); Bearbeiter siehe Versionsgeschichte der Seiten."
+ },
+ {
   "id": "carroll-alice",
   "titel": "Alice's Adventures in Wonderland",
   "autor": "Lewis Carroll",
@@ -86,5 +118,31 @@
   "url": "https://standardebooks.org/ebooks/jerome-k-jerome/three-men-in-a-boat",
   "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
   "stand": "b6d7f980ce18165be6a40fce2803da23449e0834"
+ },
+ {
+  "id": "doyle-sherlock",
+  "titel": "The Adventures of Sherlock Holmes",
+  "autor": "Arthur Conan Doyle",
+  "gestorben": 1930,
+  "erschienen": 1892,
+  "sprache": "en",
+  "quelle": "standardebooks",
+  "quelle_name": "Standard Ebooks",
+  "seite": "arthur-conan-doyle_the-adventures-of-sherlock-holmes",
+  "url": "https://standardebooks.org/ebooks/arthur-conan-doyle/the-adventures-of-sherlock-holmes",
+  "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/)."
+ },
+ {
+  "id": "austen-pride",
+  "titel": "Pride and Prejudice",
+  "autor": "Jane Austen",
+  "gestorben": 1817,
+  "erschienen": 1813,
+  "sprache": "en",
+  "quelle": "standardebooks",
+  "quelle_name": "Standard Ebooks",
+  "seite": "jane-austen_pride-and-prejudice",
+  "url": "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+  "lizenz": "Werk gemeinfrei (Autorin seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/)."
  }
 ]

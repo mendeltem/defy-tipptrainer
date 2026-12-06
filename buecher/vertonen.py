@@ -1,0 +1,260 @@
+# Spricht die Sätze eines Buchs vorab als Audiodateien ein: Erzähler und wörtliche Rede mit verschiedenen Stimmen.
+# Die Seite spielt beim Vorlesen die Datei des fertig getippten Satzes; fehlt sie, spricht die Stimme des Browsers.
+#
+# Aufruf (lokal, CPU genügt; Python mit numpy, dazu piper-tts für Deutsch oder kokoro für Englisch, ffmpeg mit libopus):
+#   deutsch  (Piper):  python buecher/vertonen.py grimm-maerchen --piper-ordner ORDNER_MIT_DEN_ONNX_STIMMEN
+#   englisch (Kokoro): python buecher/vertonen.py doyle-sherlock --kapitel 0
+#   Optionen: --kapitel 0,1 (nur diese Kapitel, Zählung ab 0)   --probe N (nur die ersten N Sätze, zum Anhören)
+#             --ffmpeg PFAD (sonst aus PATH)   --piper-ordner ORDNER (de_DE-thorsten-high.onnx, de_DE-kerstin-low.onnx;
+#             sonst Umgebungsvariable PIPER_VOICES)   --nur-index (nichts sprechen, Index aus vorhandenen Dateien)
+# Ausgabe:   buecher/ton/<id>/<schlüssel>.ogg  (Opus, mono, 24 kbit/s)  und  buecher/ton/<id>/index.json
+#            Schlüssel = FNV-1a-Prüfsumme des Satzes (UTF-16, wie in index.html) und seine Länge; vorhandene Dateien
+#            werden nicht neu gesprochen, ein Abbruch kann also einfach wiederholt werden.
+# Stimmen:   deutsch Piper thorsten-high und kerstin-low (Datensätze CC0), englisch Kokoro-82M (Apache-2.0).
+# Wer spricht, wird geraten: aus dem Satz um die wörtliche Rede ("sprach der Wolf", "said Holmes") und einer Liste
+# von Figurenwörtern; ohne Hinweis wechseln sich die letzten zwei Sprecher ab. Das irrt sich manchmal.
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+
+ORDNER = pathlib.Path(__file__).resolve().parent
+SR = 24000
+PAUSE = 0.14            # Sekunden Stille zwischen Erzähler und Rede im selben Satz
+
+# ---------- Rollen ----------
+# Rolle -> (Stimme, Tonhöhe, Tempo). Tonhöhe < 1 tiefer, Tempo < 1 langsamer.
+ROLLEN = {
+    "de": {
+        "erzaehler": ("thorsten", 1.00, 1.00),
+        "mann":      ("thorsten", 0.90, 1.00),
+        "tief":      ("thorsten", 0.80, 0.92),   # Wolf, Riese, König
+        "kobold":    ("thorsten", 1.18, 1.08),   # Männchen, Zwerg, Frosch, Tiere
+        "frau":      ("kerstin",  1.00, 1.00),
+        "alt":       ("kerstin",  0.90, 0.92),   # Großmutter, Hexe, Stiefmutter
+        "kind":      ("kerstin",  1.12, 1.04),
+    },
+    "en": {
+        "erzaehler": ("bm_george", 1.00, 1.00),  # Watson erzählt
+        "holmes":    ("bm_lewis",  1.00, 1.00),
+        "mann":      ("bm_daniel", 1.00, 1.00),
+        "frau":      ("bf_emma",   1.00, 1.00),
+    },
+}
+WOERTER = {
+    "de": {
+        "kind": "rothkäppchen rotkäppchen grethel gretel hänsel kind kinder kindlein geislein geißlein schwesterchen brüderchen "
+                "mädchen mädchens dirne sneewittchen aschenputtel rapunzel rehkälbchen kleine jüngste",
+        "alt": "großmutter alte hexe stiefmutter königin holle zauberin weib",
+        "frau": "mutter frau königstochter prinzessin jungfrau tochter schwester müllerstochter wirthin wirtin köchin taube tauben",
+        "tief": "wolf riese könig vater bär",
+        "kobold": "männchen zwerg zwerge frosch esel hund katze hahn thiere tiere spiegel fischlein vöglein rumpelstilzchen",
+        "mann": "jäger hans prinz königssohn müller mann bauer bruder brüder koch holzhacker schneider wirth wirt bursche jüngling "
+                "knecht diener soldat gesell geselle reiter heinrich",
+    },
+    "en": {
+        "holmes": "holmes sherlock",
+        "erzaehler": "i watson",
+        "frau": "she woman lady miss mrs madam girl wife mother sister daughter irene adler mary helen violet alice hunter "
+                "elizabeth lizzy eliza jane lydia kitty catherine charlotte georgiana gardiner phillips",
+        "mann": "he man gentleman sir king majesty fellow inspector lestrade wilson hosmer windibank mccarthy turner openshaw "
+                "st simon holder rucastle stoner roylott hatherley clair ryder baker jones merryweather client visitor "
+                "mr darcy bingley collins wickham william father uncle colonel fitzwilliam denny",
+    },
+}
+LEX = {l: {w: r for r, ws in d.items() for w in ws.split()} for l, d in WOERTER.items()}
+VERBEN = {
+    "de": r"sprach|sprachen|sagte|sagten|rief|riefen|antwortete|fragte|schrie|dachte|erwiderte|versetzte|sang|sangen|jammerte|"
+          r"bat|lachte|weinte|flüsterte|befahl|meinte|fuhr|klagte|seufzte|redete",
+    "en": r"said|cried|asked|answered|remarked|observed|continued|returned|replied|exclaimed|shouted|whispered|murmured|"
+          r"added|began|went on|repeated|interrupted|said he|remarked he",
+}
+STANDARD = {"de": "mann", "en": "mann"}
+# Bücher mit eigener Besetzung: Austen erzählt mit einer Frauenstimme, es gibt keinen Holmes
+BESETZUNG = {"austen-pride": {"erzaehler": ("bf_isabella", 1.00, 1.00), "holmes": ("bm_george", 1.00, 1.00),
+                              "mann": ("bm_george", 1.00, 1.00), "frau": ("bf_emma", 1.00, 1.00)}}
+
+MAENNLICH = {"mann", "tief", "kobold", "holmes"}
+PRONOMEN = {"de": {"er": "m", "sie": "f"}, "en": {"he": "m", "she": "f", "i": "ich"}}
+
+def erwaehnt(text, lang, zustand):
+    """Merkt die zuletzt im Erzähltext genannte männliche und weibliche Figur (für "sprach er", "said he")."""
+    for w in re.findall(r"[\wäöüß]+", text.lower()):
+        r = LEX[lang].get(w)
+        if r and r != "erzaehler" and w not in PRONOMEN[lang]:
+            zustand["m" if r in MAENNLICH else "f"] = r
+
+def sprecher_in(text, lang, nach, zustand):
+    """Rolle aus Erzähltext neben der Rede; nach=True: Text steht nach der Rede (Hinweis vorn), sonst vor ihr (Hinweis hinten)."""
+    t = text.lower()
+    vb = list(re.finditer(rf"\b(?:{VERBEN[lang]})\b", t))
+    if not vb: return None
+    v = vb[0] if nach else vb[-1]
+    vor = re.findall(r"[\wäöüß]+", t[max(0, v.start() - 40):v.start()])[-3:]
+    hinter = re.findall(r"[\wäöüß]+", t[v.end():v.end() + 50])[:4]
+    for w in hinter[:3] + vor[::-1]:          # das Wort nach dem Verb zuerst ("sprach der Wolf", "said Holmes")
+        p = PRONOMEN[lang].get(w)
+        if p == "ich": return "erzaehler"
+        if p == "m": return zustand.get("m") or ("holmes" if lang == "en" else "mann")
+        if p == "f": return zustand.get("f") or "frau"
+        if w in LEX[lang]: return LEX[lang][w]
+    return None
+
+def laeufe(text, offen):
+    """Teilt einen Abschnitt in Erzähl- und Redestücke: [(ist_rede, von, bis)]. Ein Anführungszeichen nach Leerzeichen
+    oder am Anfang öffnet, sonst schließt es; steht das erste schließende vor jedem öffnenden, begann der Abschnitt in einer Rede."""
+    out, von = [], 0
+    art = ["auf" if i == 0 or text[i - 1] in " (-" else "zu" for i, c in enumerate(text) if c == '"']
+    drin = art[0] == "zu" if art else offen
+    j = 0
+    for i, c in enumerate(text):
+        if c != '"': continue
+        if i > von: out.append((drin, von, i))
+        drin = art[j] == "auf"; j += 1; von = i + 1
+    if von < len(text): out.append((drin, von, len(text)))
+    return out, drin
+
+def rollen_fuer(text, lang, zustand):
+    """Rolle je Redestück eines Abschnitts; zustand reicht über die Abschnitte eines Kapitels."""
+    L, ende_drin = laeufe(text, zustand.get("offen") is not None)
+    rollen, letzte = {}, zustand.setdefault("letzte", [])
+    for j, (rede, a, b) in enumerate(L):
+        if not rede:
+            erwaehnt(text[a:b], lang, zustand); continue
+        r = None
+        if j == 0 and a == 0 and zustand.get("offen"): r = zustand["offen"]
+        if not r and j + 1 < len(L) and not L[j + 1][0]: r = sprecher_in(text[L[j + 1][1]:L[j + 1][2]][:90], lang, True, zustand)
+        if not r and j > 0 and not L[j - 1][0]: r = sprecher_in(text[L[j - 1][1]:L[j - 1][2]][-90:], lang, False, zustand)
+        if not r:                                     # ohne Hinweis: Wechselrede der letzten zwei Sprecher
+            if len(letzte) >= 2: r = letzte[-2]
+            elif letzte: r = "erzaehler" if lang == "en" and letzte[-1] != "erzaehler" else letzte[-1]
+            else: r = STANDARD[lang]
+        rollen[j] = r
+        if not letzte or letzte[-1] != r: letzte.append(r)
+        del letzte[:-4]
+    zustand["offen"] = (rollen.get(len(L) - 1) or (letzte[-1] if letzte else None)) if ende_drin else None
+    return L, rollen
+
+def stuecke(text, von, bis, L, rollen):
+    """Stücke eines Satzes [(rolle, text)], benachbarte gleiche Rollen zusammengelegt."""
+    out = []
+    for j, (rede, a, b) in enumerate(L):
+        a2, b2 = max(a, von), min(b, bis)
+        if a2 >= b2: continue
+        t = text[a2:b2].strip(" ,;:-")
+        if not re.search(r"[\wäöüÄÖÜß]", t): continue
+        r = rollen.get(j, "erzaehler") if rede else "erzaehler"
+        if out and out[-1][0] == r: out[-1] = (r, out[-1][1] + " " + t)
+        else: out.append((r, t))
+    return out
+
+def schluessel_schnell(s):
+    b = s.encode("utf-16-le"); h = 0x811C9DC5
+    for i in range(0, len(b), 2):
+        h ^= b[i] | (b[i + 1] << 8); h = (h * 0x01000193) & 0xFFFFFFFF
+    return f"{h:08x}_{len(s)}"
+
+# ---------- Stimmen ----------
+class Piper:
+    def __init__(self, ordner):
+        from piper import PiperVoice
+        self.v = {"thorsten": PiperVoice.load(str(ordner / "de_DE-thorsten-high.onnx")),
+                  "kerstin": PiperVoice.load(str(ordner / "de_DE-kerstin-low.onnx"))}
+    def sprich(self, stimme, text, tempo):
+        from piper import SynthesisConfig
+        v = self.v[stimme]
+        teile = [c.audio_float_array for c in v.synthesize(text, SynthesisConfig(length_scale=1 / tempo))]
+        return np.concatenate(teile) if teile else np.zeros(1, np.float32), v.config.sample_rate
+
+class Kokoro:
+    def __init__(self):
+        from kokoro import KPipeline
+        self.p = KPipeline(lang_code="b", device="cpu")
+    def sprich(self, stimme, text, tempo):
+        teile = [r.audio.numpy() for r in self.p(text, voice=stimme, speed=tempo) if r.audio is not None]
+        return np.concatenate(teile) if teile else np.zeros(1, np.float32), 24000
+
+def ffmpeg_pfad(arg):
+    for p in (arg, shutil.which("ffmpeg")):
+        if p and os.path.exists(p): return p
+    raise SystemExit("ffmpeg fehlt (--ffmpeg PFAD)")
+
+def filter_kette(sr, hoehe):
+    f = [f"aresample={SR}"] if sr != SR else []
+    if abs(hoehe - 1) > 0.01: f = [f"asetrate={int(sr * hoehe)}", f"aresample={SR}", f"atempo={1 / hoehe:.4f}"]
+    return ",".join(f) or "anull"
+
+def ffmpeg(ff, audio, sr, filt, ziel=None):
+    """float32 mono rein; ohne Ziel float32 mit SR zurück, mit Ziel als Opus-Datei schreiben."""
+    cmd = [ff, "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-af", filt]
+    cmd += ["-c:a", "libopus", "-b:a", "24k", "-application", "voip", "-y", str(ziel)] if ziel else ["-f", "f32le", "-ar", str(SR), "-"]
+    r = subprocess.run(cmd, input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return None if ziel else np.frombuffer(r.stdout, np.float32)
+
+def main():
+    arg = sys.argv[1:]
+    opt = lambda n, d=None: arg[arg.index(n) + 1] if n in arg else d
+    bid = arg[0]
+    buch = json.loads((ORDNER / f"{bid}.json").read_text(encoding="utf-8"))
+    lang = buch["sprache"]
+    ROLLEN[lang] = {**ROLLEN[lang], **BESETZUNG.get(bid, {})}
+    nur_kap = {int(x) for x in opt("--kapitel").split(",")} if opt("--kapitel") else None
+    probe = int(opt("--probe", 0))
+    ff = None if "--nur-index" in arg else ffmpeg_pfad(opt("--ffmpeg"))
+    grenzen = json.loads(subprocess.run(["node", str(ORDNER / "saetze.js"), str(ORDNER / f"{bid}.json")], capture_output=True, check=True, text=True).stdout)
+    ziel = ORDNER / "ton" / bid; ziel.mkdir(parents=True, exist_ok=True)
+    idx_datei = ziel / "index.json"
+    idx = json.loads(idx_datei.read_text(encoding="utf-8")) if idx_datei.exists() else {}
+    dateien = idx.get("saetze", {})
+    nur_index = "--nur-index" in arg
+    piper_ordner = opt("--piper-ordner", os.environ.get("PIPER_VOICES"))
+    if lang == "de" and not piper_ordner and not nur_index: raise SystemExit("Piper-Stimmen fehlen: --piper-ordner ORDNER oder PIPER_VOICES")
+    motor = None if nur_index else Piper(pathlib.Path(piper_ordner)) if lang == "de" else Kokoro()
+    neu = n = 0
+    zustand = {}
+    for g in grenzen:
+        if nur_kap is not None and g["k"] not in nur_kap: continue
+        text = buch["kapitel"][g["k"]]["abschnitte"][g["a"]]
+        if g["k"] != zustand.get("kap"): zustand.clear(); zustand["kap"] = g["k"]
+        L, rollen = rollen_fuer(text, lang, zustand)
+        for von, bis in g["s"]:
+            n += 1
+            if probe and n > probe: break
+            satz = text[von:bis]
+            key = schluessel_schnell(satz)
+            datei = ziel / f"{key}.ogg"
+            if datei.exists(): dateien[key] = datei.name; continue
+            if nur_index: continue
+            stille = np.zeros(int(SR * PAUSE), np.float32)
+            teile = []
+            for rolle, t in stuecke(text, von, bis, L, rollen):
+                stimme, hoehe, tempo = ROLLEN[lang][rolle]
+                a, sr = motor.sprich(stimme, t, tempo)
+                a = ffmpeg(ff, a, sr, filter_kette(sr, hoehe))
+                if teile: teile.append(stille)
+                teile.append(a / max(1e-3, float(np.abs(a).max())) * 0.9)
+            if not teile: continue
+            halb = datei.with_name(datei.stem + ".tmp.ogg")              # erst fertig schreiben, dann umbenennen
+            ffmpeg(ff, np.concatenate(teile), SR, "anull", halb); halb.replace(datei)
+            dateien[key] = datei.name; neu += 1
+            if neu % 50 == 0:
+                print(f"{neu} neu gesprochen ({n} Sätze gesehen)", flush=True)
+                idx_datei.write_text(json.dumps({"saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")
+        if probe and n > probe: break
+    stimmen = {r: v[0] for r, v in ROLLEN[lang].items()}
+    idx_datei.write_text(json.dumps({"stimmen": stimmen, "saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")
+    liste = ORDNER / "index.json"                                 # Bücherliste: dieses Buch hat Ton
+    eintraege = json.loads(liste.read_text(encoding="utf-8"))
+    for e in eintraege:
+        if e["id"] == bid: e["ton"] = len(dateien)
+    liste.write_text(json.dumps(eintraege, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    groesse = sum(f.stat().st_size for f in ziel.glob("*.ogg"))
+    print(f"{bid}: {neu} neu, {len(dateien)} Sätze vertont, {groesse / 1e6:.1f} MB")
+
+if __name__ == "__main__":
+    main()

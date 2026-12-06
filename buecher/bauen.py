@@ -14,8 +14,10 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 import unicodedata
 import urllib.parse
+import urllib.error
 import urllib.request
 
 ORDNER = pathlib.Path(__file__).resolve().parent
@@ -30,23 +32,39 @@ ERLAUBT = set("abcdefghijklmnopqrstuvwxyzäöüß" "ABCDEFGHIJKLMNOPQRSTUVWXYZÄ
 # ---------- Holen ----------
 def holen(url):
     req = urllib.request.Request(url, headers={"User-Agent": AGENT})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
+    for versuch in range(6):                  # Wikisource bremst bei vielen Abfragen (429): warten und erneut
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                text = r.read().decode("utf-8")
+            time.sleep(1)
+            return text
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or versuch == 5: raise
+            time.sleep(int(e.headers.get("Retry-After") or 0) or 10 * (versuch + 1))
 
 def roh(buch, roh_ordner, neu):
     """Rohdaten eines Buchs: {"stand", "abgerufen", "teile": [[name, html], ...]}; aus dem Zwischenspeicher oder aus dem Netz."""
     datei = roh_ordner / (buch["id"] + ".json")
     if datei.exists() and not neu:
         alt = json.loads(datei.read_text(encoding="utf-8"))
-        if not buch.get("stand") or str(buch["stand"]) == str(alt["stand"]):
+        if not buch.get("stand") or json.dumps(buch["stand"], sort_keys=True) == json.dumps(alt["stand"], sort_keys=True) or str(buch["stand"]) == str(alt["stand"]):
             return alt
     heute = datetime.date.today().isoformat()
     if buch["quelle"] == "wikisource":
-        q = {"action": "parse", "prop": "text|revid", "format": "json", "formatversion": "2"}
-        if buch.get("stand"): q["oldid"] = str(buch["stand"])
-        else: q["page"] = buch["seite"]
-        d = json.loads(holen(f"https://{buch['sprache']}.wikisource.org/w/api.php?" + urllib.parse.urlencode(q)))["parse"]
-        daten = {"stand": d["revid"], "abgerufen": heute, "teile": [[buch["seite"], d["text"]]]}
+        def seite_holen(seite, stand):
+            q = {"action": "parse", "prop": "text|revid", "format": "json", "formatversion": "2"}
+            if stand: q["oldid"] = str(stand)
+            else: q["page"] = seite
+            return json.loads(holen(f"https://{buch['sprache']}.wikisource.org/w/api.php?" + urllib.parse.urlencode(q)))["parse"]
+        if buch.get("seiten"):                    # Sammlung: jede Seite ein Kapitel (Märchen), Stand je Seite
+            staende, teile = {}, []
+            for seite in buch["seiten"]:
+                d = seite_holen(seite, (buch.get("stand") or {}).get(seite))
+                staende[seite] = d["revid"]; teile.append([seite, d["text"]])
+            daten = {"stand": staende, "abgerufen": heute, "teile": teile}
+        else:
+            d = seite_holen(buch["seite"], buch.get("stand"))
+            daten = {"stand": d["revid"], "abgerufen": heute, "teile": [[buch["seite"], d["text"]]]}
     elif buch["quelle"] == "standardebooks":
         repo = buch["seite"]
         stand = buch.get("stand") or json.loads(holen(f"https://api.github.com/repos/standardebooks/{repo}/commits?per_page=1"))[0]["sha"]
@@ -149,7 +167,13 @@ class Leser(html.parser.HTMLParser):
 def bloecke_lesen(buch, daten):
     """Liefert Kapitel [(titel, [blöcke])] und die Liste dessen, was weggelassen wurde."""
     kapitel, weg = [], []
-    if buch["quelle"] == "wikisource":
+    if buch["quelle"] == "wikisource" and buch.get("seiten"):
+        for name, text in daten["teile"]:
+            le = Leser("ws"); le.feed(text); le.schliessen()
+            weg += [b[1] for b in le.bloecke if b[0] in ("z", "k") and b[1]]
+            inhalt = [b for b in le.bloecke if b[0] in ("p", "v")]
+            if inhalt: kapitel.append((re.sub(r"\s*\(\d{4}\)$", "", name), inhalt))
+    elif buch["quelle"] == "wikisource":
         le = Leser("ws"); le.feed(daten["teile"][0][1]); le.schliessen()
         muster = re.compile(buch["kapitel"]) if buch.get("kapitel") else None
         bloecke = le.bloecke
@@ -178,6 +202,7 @@ def bloecke_lesen(buch, daten):
             le = Leser("se"); le.feed(text); le.schliessen()
             titel = [b[1] for b in le.bloecke if b[0] == "k"]
             inhalt = [b for b in le.bloecke if b[0] in ("p", "v")]
+            if titel and len(titel) > 1 and re.fullmatch(r"[IVXLC]+\.?", titel[1]): titel = titel[:1]   # "A Scandal in Bohemia: I"
             if inhalt: kapitel.append((": ".join(titel[:2]) if titel else name.split(".")[0].capitalize(), inhalt))
     return kapitel, weg
 
@@ -288,6 +313,8 @@ def bauen(buch, roh_ordner, neu):
     ueber = [a for a in alle if len(a) > MAX]
     info = {"id": buch["id"], "titel": buch["titel"], "autor": buch["autor"], "sprache": buch["sprache"], "jahr": buch["erschienen"],
             "kapitel": len(aus["kapitel"]), "abschnitte": len(alle), "zeichen": sum(len(a) for a in alle)}
+    ton = ORDNER / "ton" / buch["id"] / "index.json"            # eingesprochene Sätze (buecher/vertonen.py)
+    if ton.exists(): info["ton"] = len(json.loads(ton.read_text(encoding="utf-8")).get("saetze", {}))
     print(f"{buch['id']}: {info['kapitel']} Kapitel, {info['abschnitte']} Abschnitte, {info['zeichen']} Zeichen, "
           f"längster Abschnitt {max(map(len, alle))}, {len(ueber)} einzelne Sätze über {MAX} Zeichen, weggelassen: {len(weg)} Blöcke")
     for w in weg: print("   weggelassen:", w[:90])

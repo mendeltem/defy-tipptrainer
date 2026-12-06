@@ -37,6 +37,15 @@ Rechts im Feld **Vorlesen** oder im Menü mit der Taste **A**:
 Auswahl hängt vom System ab. Unter Linux hat Chrome oft nur Online-Stimmen von Google; Edge und Chrome unter Windows
 bringen gute deutsche und englische Stimmen mit.
 
+**Eingesprochene Bücher:** Grimms Märchen (alle 18), die erste Sherlock-Holmes-Geschichte und die ersten drei Kapitel
+von Pride and Prejudice sind vorab eingesprochen: Erzähler und Figuren haben eigene Stimmen (Wolf tief, Kinder hell,
+Holmes eigene Stimme). Beim Fertigtippen eines Satzes spielt die Seite seine Datei aus `buecher/ton/<buch>/`; fehlt
+sie, liest der Browser. Gebaut mit `buecher/vertonen.py` (lokal, CPU): Piper thorsten-high und kerstin-low für
+Deutsch, Kokoro-82M (Apache-2.0) für Englisch. Wer spricht, rät das Skript aus "sprach der Wolf", "said Holmes" und
+dem Wechsel der Rede; es irrt sich manchmal. Lizenzen der Stimmen: Kokoro-82M Apache-2.0; Piper thorsten und
+kerstin mit Datensätzen unter CC0, aber weitertrainiert aus den englischen Piper-Stimmen lessac und ryan, deren Datensätze
+nur nichtkommerziell genutzt werden dürfen. Die Tonaufnahmen sind deshalb nur für diesen kostenlosen Trainer gedacht. Weitere Kapitel: `python buecher/vertonen.py <buch> --kapitel 3,4`.
+
 ## Offline nutzen
 
 ```bash

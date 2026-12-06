@@ -2119,7 +2119,7 @@ function bookStep(d, chapter) {
 }
 function openBook(id) {
   return loadBook(id).then((b) => {
-    BK.cur = b; BK.last = null; S.mode = "buch"; S.book = id;
+    BK.cur = b; BK.last = null; S.mode = "buch"; S.book = id; tonLaden(id);
     if (bookPos(id).k >= b.kapitel.length) setBookPos(0, 0);     // zu Ende gelesen: wieder von vorn
     saveStore(); closeBooks(true); renderLevels(); newRound();
   }, () => {
@@ -2517,10 +2517,39 @@ function speak(txt, opts = {}) {
 }
 const sentIndexAt = (pos) => R.sents.findIndex(([a, b]) => pos >= a && pos < b);
 function markSpoken(i) { const [a, b] = R.sents[i]; for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("spoken"); }
-function speakSentence(i, opts) {
+// Eingesprochene Sätze: buecher/ton/<id>/index.json listet je Satz eine Datei (Schlüssel wie in buecher/vertonen.py)
+const TON = {};
+function tonLaden(id) {
+  if (!BK.list) { loadBookList().then(() => BK.list && tonLaden(id), () => {}); return; }   // nach Neuladen: Liste erst holen
+  const e = (BK.list || []).find((b) => b.id === id);
+  if (isOwn(id) || id in TON || !e || !e.ton) return;
+  TON[id] = null;
+  fetch(BOOK_DIR + "ton/" + id + "/index.json").then((r) => (r.ok ? r.json() : null)).then((j) => { TON[id] = j; renderVoice(); }, () => {});
+}
+function satzKey(s) {                     // FNV-1a über die UTF-16-Zeichen, dazu die Länge
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return (h >>> 0).toString(16).padStart(8, "0") + "_" + s.length;
+}
+const tonDatei = (txt) => { const t = inBook() && TON[BK.cur.id]; const f = t && t.saetze && t.saetze[satzKey(txt)]; return f ? `${BOOK_DIR}ton/${BK.cur.id}/${f}` : null; };
+const AUD = { el: null, q: [] };
+function stopAudio() { AUD.q = []; if (AUD.el) { AUD.el.onended = AUD.el.onerror = null; AUD.el.pause(); AUD.el = null; } }
+function nextAudio() {
+  const it = AUD.q.shift();
+  if (!it) { AUD.el = null; return; }
+  const a = new Audio(it.url), fallback = () => { if (AUD.el !== a) return; speak(it.txt); nextAudio(); };
+  a.playbackRate = S.voice.rate || 1;
+  AUD.el = a; a.onended = () => { if (AUD.el === a) nextAudio(); }; a.onerror = fallback;
+  const p = a.play(); if (p && p.catch) p.catch(fallback);
+}
+function speakSentence(i, opts = {}) {
   if (!R || i < 0 || i >= R.sents.length) return;
-  const [a, b] = R.sents[i];
-  speak(R.text.slice(a, b), opts);
+  const [a, b] = R.sents[i], txt = R.text.slice(a, b), url = tonDatei(txt);
+  if (!url) { speak(txt, opts); return; }
+  if (opts.cut) { stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; } }
+  AUD.q.push({ url, txt });
+  if (AUD.q.length > 3) AUD.q.splice(0, AUD.q.length - 3);
+  if (!AUD.el) nextAudio();
 }
 function voiceRoundStart() {
   if (S.voice.mode !== "vor" || !R || !R.sents.length) return;
@@ -2547,12 +2576,13 @@ function voiceAfterChar() {
 }
 function speakCurrent() {
   if (!R || !R.sents.length) return;
-  if (!TTS) { toast("Dieser Browser kann nicht vorlesen."); return; }
+  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast("Dieser Browser kann nicht vorlesen."); return; }
   speakSentence(Math.max(0, sentIndexAt(Math.min(R.pos, R.text.length - 1))), { cut: true });
 }
 function setVoiceMode(mode) {
   S.voice.mode = mode; saveStore(); renderVoice();
   if (TTS) { TTS.cancel(); voiceQueue = 0; }
+  stopAudio();
   if (mode === "vor" && R && !R.done) { R.spoke.clear(); voiceRoundStart(); }
 }
 function cycleVoice() {
@@ -2573,6 +2603,7 @@ function renderVoice() {
       : m === "nach" ? "Jeder Satz, den du fertig getippt hast, wird vorgelesen: Hörbuch beim Tippen."
       : m === "vor" ? "Der nächste Satz wird vorgelesen, bevor du ihn tippst."
       : "Jedes fertig getippte Wort wird vorgelesen.") +
+      (inBook() && TON[BK.cur.id] ? ` Dieses Buch ist eingesprochen (${Object.keys(TON[BK.cur.id].saetze || {}).length} Sätze, Erzähler und Figuren mit eigenen Stimmen); wo ein Satz fehlt, liest der Browser.` : "") +
       (TTS && !list.length ? ` Keine ${lang === "en" ? "englische" : "deutsche"} Stimme installiert, der Browser nimmt seine Standardstimme.` : "") +
       (TTS ? " Taste A im Menü schaltet um." : "");
 }

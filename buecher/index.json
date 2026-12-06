@@ -30,6 +30,17 @@
   "zeichen": 232673
  },
  {
+  "id": "grimm-maerchen",
+  "titel": "Kinder- und Hausmärchen (Auswahl)",
+  "autor": "Jacob und Wilhelm Grimm",
+  "sprache": "de",
+  "jahr": 1857,
+  "kapitel": 18,
+  "abschnitte": 704,
+  "zeichen": 168642,
+  "ton": 1241
+ },
+ {
   "id": "carroll-alice",
   "titel": "Alice's Adventures in Wonderland",
   "autor": "Lewis Carroll",
@@ -58,5 +69,26 @@
   "kapitel": 20,
   "abschnitte": 1507,
   "zeichen": 354302
+ },
+ {
+  "id": "doyle-sherlock",
+  "titel": "The Adventures of Sherlock Holmes",
+  "autor": "Arthur Conan Doyle",
+  "sprache": "en",
+  "jahr": 1892,
+  "kapitel": 12,
+  "abschnitte": 2445,
+  "zeichen": 556317,
+  "ton": 30
+ },
+ {
+  "id": "austen-pride",
+  "titel": "Pride and Prejudice",
+  "autor": "Jane Austen",
+  "sprache": "en",
+  "jahr": 1813,
+  "kapitel": 61,
+  "abschnitte": 2845,
+  "zeichen": 679252
  }
 ]
