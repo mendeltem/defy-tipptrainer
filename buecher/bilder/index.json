@@ -253,6 +253,12 @@
    "bild": "ludgate-hill-traffic.jpg"
   },
   {
+   "ab": 1,
+   "a": 433,
+   "bild": "london-nebel-nacht.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 2,
    "a": 0,
    "bild": "teapot-1879.jpg",
@@ -336,6 +342,12 @@
    "ab": 6,
    "a": 206,
    "bild": "thames-westminster-1880.jpg"
+  },
+  {
+   "ab": 6,
+   "a": 207,
+   "bild": "london-nebel-nacht.jpg",
+   "art": "raum"
   },
   {
    "ab": 6,
