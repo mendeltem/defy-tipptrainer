@@ -140,8 +140,8 @@
   {
    "ab": 46,
    "a": 0,
-   "bild": "tea-service-1800.jpg",
-   "art": "objekt"
+   "bild": "london-stadthaus.jpg",
+   "art": "raum"
   },
   {
    "ab": 47,
@@ -159,6 +159,12 @@
    "ab": 49,
    "a": 0,
    "bild": "longbourn-wohnzimmer.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 51,
+   "a": 0,
+   "bild": "london-stadthaus.jpg",
    "art": "raum"
   },
   {
