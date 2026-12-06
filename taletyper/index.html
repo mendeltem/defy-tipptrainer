@@ -608,6 +608,7 @@ body:not(.in-book) .live .book-only { display: none; }
       </div>
       <p class="side-note" id="helpNote"></p>
       <label class="vcheck"><input type="checkbox" id="autoNeu"> Bei zu vielen Fehlern sofort von vorn</label>
+      <label class="vcheck"><input type="checkbox" id="fxTon"> Leiser Ton bei Fehlern und beim Neustart</label>
     </section>
     <section class="panel" id="voicePanel">
       <h2>Vorlesen</h2>
@@ -731,11 +732,11 @@ const UI = (() => { try { const v = localStorage.getItem(UI_KEY); if (v === "de"
 const EN = UI === "en";
 const tr = (de, en) => (EN ? en : de);
 const LOC = EN ? "en-GB" : "de-DE";
-function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l); } catch (e) {} location.reload(); }
+function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l); S.zeigeDe = l === "de"; saveStore(); } catch (e) {} location.reload(); }   // DE zeigt auch die deutsche Übersetzung
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
@@ -2057,6 +2058,7 @@ function handleChar(ch) {
   } else {
     if (pressed) pressed.ids.forEach((id) => flash(id, "miss"));
     R.wrong += 1;
+    if (inBook()) fxTon("fehler");
     const si = sentIndexAt(R.pos); if (si >= 0) R.sentWrong[si] = (R.sentWrong[si] || 0) + 1;
     const cat = classifyError(target, ch, R.text[R.pos + 1]);
     R.errs.push({ pos: R.pos, exp: target, got: ch, cat });
@@ -2607,7 +2609,27 @@ function bookText() {
 }
 // Geschichte von vorn: zweimal klicken; der neue Stand bekommt die jüngste Zeit, damit er beim Zusammenführen gewinnt
 // Mitten im Häppchen neu anfangen, ohne es zu Ende zu tippen; es wird nicht noch einmal vorgelesen
+// Leise Rückmeldetöne, im Browser erzeugt (Web Audio): kurzer dumpfer Ton bei jedem Fehler, längerer absteigender beim Neustart
+const TON_FX = { ctx: null };
+function fxTon(art) {
+  if (S.fxTon === false) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = TON_FX.ctx || (TON_FX.ctx = new AC()); if (c.state === "suspended") c.resume();
+    const t0 = c.currentTime;
+    const note = (f0, f1, start, dauer, laut, typ = "sine") => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = typ; o.frequency.setValueAtTime(f0, t0 + start); o.frequency.exponentialRampToValueAtTime(f1, t0 + start + dauer);
+      g.gain.setValueAtTime(0.0001, t0 + start); g.gain.exponentialRampToValueAtTime(laut, t0 + start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dauer);
+      o.connect(g).connect(c.destination); o.start(t0 + start); o.stop(t0 + start + dauer + 0.02);
+    };
+    if (art === "fehler") note(190, 140, 0, 0.09, 0.07, "triangle");                 // leises "tock"
+    else { note(330, 300, 0, 0.22, 0.06); note(262, 235, 0.22, 0.22, 0.06); note(196, 150, 0.44, 0.55, 0.06); }   // "verloren": drei Töne abwärts
+  } catch (e) { /* ohne Ton weiter */ }
+}
 function neustartAbschnitt(still) {
+  fxTon("verloren");
   if (!inBook() || !R) return;
   BK.neustart = true; stopAudio(); newRound();
   if (!still) toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
@@ -2742,6 +2764,7 @@ const BILDER = { liste: null };
 const UEB = {};
 function uebersUpdate() {
   const row = $("#deRow"), p = $("#uebers"); if (!row) return;
+  if (inBook() && !BK.list) { row.hidden = true; loadBookList().then(() => BK.list && uebersUpdate(), () => {}); return; }   // nach Neuladen: Liste erst holen
   const e = inBook() && (BK.list || []).find((b) => b.id === BK.cur.id);
   if (!e || !e.uebersetzung) { row.hidden = true; return; }
   row.hidden = false;
@@ -2754,6 +2777,7 @@ function uebersUpdate() {
   p.hidden = !S.zeigeDe;
   p.textContent = t || (j === null ? tr("Übersetzung wird geladen …", "Loading the translation …") : tr("Für diesen Abschnitt gibt es noch keine Übersetzung.", "There is no translation for this passage yet."));
 }
+if (S.zeigeDe === undefined) S.zeigeDe = !EN;              // erste Nutzung: bei deutscher Bedienung Übersetzung an
 function zeigeDeUmschalten() { S.zeigeDe = !S.zeigeDe; saveStore(); uebersUpdate(); }
 function szeneUpdate() {
   const el = $("#szene"); if (!el) return;
@@ -3345,6 +3369,8 @@ document.addEventListener("click", (e) => {
 $("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
 $("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
 $("#btnDe").addEventListener("click", (e) => { zeigeDeUmschalten(); e.currentTarget.blur(); });
+$("#fxTon").checked = S.fxTon !== false;
+$("#fxTon").addEventListener("change", (e) => { S.fxTon = e.target.checked; saveStore(); e.target.blur(); });
 $("#autoNeu").checked = S.autoNeu !== false;
 $("#autoNeu").addEventListener("change", (e) => { S.autoNeu = e.target.checked; saveStore(); e.target.blur(); });
 $("#voiceName").addEventListener("change", (e) => { S.voice.names[voiceLang()] = e.target.value; saveStore(); speakCurrent(); e.target.blur(); });
