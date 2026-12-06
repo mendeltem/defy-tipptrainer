@@ -335,6 +335,12 @@ body.help-aus .kb { opacity: .28; }
 .settings-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px;
   background: transparent; color: var(--ink); cursor: pointer; opacity: .8; }
 .settings-btn[aria-expanded="true"] { opacity: 1; background: var(--ink); color: var(--bg); }
+/* Szenenbild aus der Zeit, gedämpft hinter allem (buecher/bilder, gemeinfrei) */
+.szene { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; opacity: 0; transition: opacity .9s ease; pointer-events: none;
+  filter: sepia(.35) saturate(.8); }
+.szene.an { opacity: .22; }
+@media (prefers-reduced-motion: reduce) { .szene { transition: none; } }
+.story-only .panel { background-color: color-mix(in srgb, var(--panel, #fbf6ea) 95%, transparent); }
 .reset-note { margin: 4px 0 0 34px; }
 .reset-note button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .reset-note button:hover, .reset-note button:focus-visible { color: var(--ink); border-color: var(--ink); }
@@ -430,6 +436,7 @@ body:not(.in-book) .live .book-only { display: none; }
 <body>
 
 
+<div class="szene" id="szene" aria-hidden="true"></div>
 <div class="app">
  <div class="work">
   <header class="top">
@@ -1921,6 +1928,7 @@ function newRound(restore) {
   renderLevelInfo();
   renderVoice();
   voiceRoundStart();
+  szeneUpdate();
 }
 function markCurrent() {
   R.spans.forEach((s) => s.classList.remove("cur"));
@@ -2674,8 +2682,8 @@ function openBooks() {
   $("#bookInfo").textContent = BK.list ? "" : tr("Bücherliste wird geladen …", "Loading the book list …");
   loadBookList().then(() => {
     renderBooks();
-    $("#bookInfo").innerHTML = tr(`Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`,
-      `All books are in the public domain. Source and licence of each book: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typographic characters are replaced by the characters of your keyboard.`);
+    $("#bookInfo").innerHTML = tr(`Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>, Bilder: <a href="${BOOK_DIR}bilder/QUELLEN.md" target="_blank" rel="noopener">buecher/bilder/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`,
+      `All books are in the public domain. Source and licence of each book: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>; pictures: <a href="${BOOK_DIR}bilder/QUELLEN.md" target="_blank" rel="noopener">buecher/bilder/QUELLEN.md</a>. Typographic characters are replaced by the characters of your keyboard.`);
   }, () => { renderBooks(); $("#bookInfo").textContent = tr("Die Bücherliste konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite. Eigene Texte gehen trotzdem.", "The book list could not be loaded. The books need a web server: python3 start.py or the online page. Your own texts still work."); });
 }
 function closeBooks(quiet) {
@@ -2685,6 +2693,25 @@ function closeBooks(quiet) {
   if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
   syncFull();
   if (!quiet) jump(".stage");
+}
+// Szenenbild je Kapitel: buecher/bilder/index.json {buch: [{ab: kapitel, bild}]}
+const BILDER = { liste: null };
+function szeneUpdate() {
+  const el = $("#szene"); if (!el) return;
+  if (!inBook() || !BK.at) { el.classList.remove("an"); return; }
+  if (BILDER.liste === null) {
+    BILDER.liste = {};
+    fetch(BOOK_DIR + "bilder/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { BILDER.liste = j || {}; szeneUpdate(); }, () => {});
+    return;
+  }
+  const l = BILDER.liste[BK.cur.id]; let bild = null;
+  for (const e of l || []) if (e.ab <= BK.at.k) bild = e.bild;
+  if (!bild) { el.classList.remove("an"); return; }
+  const url = `${BOOK_DIR}bilder/${BK.cur.id}/${bild}`;
+  if (el.dataset.bild === url) { el.classList.add("an"); return; }
+  const img = new Image();
+  img.onload = () => { el.dataset.bild = url; el.style.backgroundImage = `url("${url}")`; el.classList.add("an"); };
+  img.src = url;
 }
 function setTheme(id) {
   document.body.className = document.body.className.replace(/\btheme-\S+/g, "").trim();
