@@ -85,3 +85,4 @@ Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-d
 - `austen-pride/gasthof.jpg`
 - `austen-pride/london-stadthaus.jpg`
 - `austen-pride/landstrasse.jpg`
+- `doyle-sherlock/baker-street.jpg`

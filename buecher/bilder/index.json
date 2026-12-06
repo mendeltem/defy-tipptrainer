@@ -220,14 +220,32 @@
   },
   {
    "ab": 0,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 0,
    "a": 245,
    "bild": "strand-night-1899.jpg"
+  },
+  {
+   "ab": 0,
+   "a": 492,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 1,
    "a": 0,
    "bild": "pocket-watch-1900.jpg",
    "art": "objekt"
+  },
+  {
+   "ab": 1,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 1,
@@ -242,8 +260,20 @@
   },
   {
    "ab": 2,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 2,
    "a": 160,
    "bild": "blackman-street-night.jpg"
+  },
+  {
+   "ab": 2,
+   "a": 321,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 3,
@@ -264,8 +294,20 @@
   },
   {
    "ab": 4,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 4,
    "a": 177,
    "bild": "london-bridge-moonlight.jpg"
+  },
+  {
+   "ab": 4,
+   "a": 178,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 5,
@@ -286,14 +328,32 @@
   },
   {
    "ab": 6,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 6,
    "a": 206,
    "bild": "thames-westminster-1880.jpg"
+  },
+  {
+   "ab": 6,
+   "a": 414,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 7,
    "a": 0,
    "bild": "pipe-and-newspaper-1888.jpg",
    "art": "objekt"
+  },
+  {
+   "ab": 7,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 7,
@@ -319,14 +379,32 @@
   },
   {
    "ab": 9,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 9,
    "a": 205,
    "bild": "parliament-fog-1900.jpg"
+  },
+  {
+   "ab": 9,
+   "a": 411,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 10,
    "a": 0,
    "bild": "pocket-watch-1900.jpg",
    "art": "objekt"
+  },
+  {
+   "ab": 10,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 10,
@@ -338,6 +416,12 @@
    "a": 0,
    "bild": "teapot-1879.jpg",
    "art": "objekt"
+  },
+  {
+   "ab": 11,
+   "a": 0,
+   "bild": "baker-street.jpg",
+   "art": "raum"
   },
   {
    "ab": 11,
