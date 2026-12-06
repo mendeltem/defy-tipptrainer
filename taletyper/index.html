@@ -2054,6 +2054,8 @@ function handleChar(ch) {
   addPracticeTime(Math.min(now - R.lastAny, 3000));
   R.lastAny = now;
   const target = R.text[R.pos];
+  // Nach einem Neustart zählen Fehler erst wieder ab dem ersten richtigen Zeichen (Schwung-Tasten werden ignoriert)
+  if (R.wartet) { if (ch !== target) return; R.wartet = false; }
   const pressed = keysForChar(ch);
   if (ch === target) {
     if (pressed) pressed.ids.forEach((id) => flash(id, "hit"));
@@ -2706,7 +2708,7 @@ function kapitelHoeren(k) {
 function neustartAbschnitt(still) {
   fxTon("verloren");
   if (!inBook() || !R) return;
-  BK.neustart = true; stopAudio(); newRound();
+  BK.neustart = true; stopAudio(); newRound(); R.wartet = true;
   if (!still) toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
 }
 function bookReset(id) {
@@ -2744,7 +2746,7 @@ function finishPassage(now) {
   BK.last = { apm: Math.round(R.text.length / (ms / 60000)), acc, wrong: R.wrong, perfect: R.perfect, saetze: R.sents.length, erlaubt, nochmal: R.wrong > erlaubt };
   if (BK.last.nochmal) {                 // zu viele Fehler: derselbe Abschnitt noch einmal, der Stand bleibt
     S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
-    saveStore(); renderWeak(); renderToday(); newRound();
+    saveStore(); renderWeak(); renderToday(); newRound(); R.wartet = true;
     $("#satzInfo").innerHTML = tr(`<b class="retry">Voriger Versuch: ${BK.last.wrong} Fehler (erlaubt ${erlaubt}).</b> Noch einmal, die Zählung beginnt neu.`, `<b class="retry">Last try: ${BK.last.wrong} errors (allowed ${erlaubt}).</b> Once more; counting starts fresh.`);
     return;
   }
