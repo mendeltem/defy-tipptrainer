@@ -318,6 +318,9 @@ body.help-aus .kb { opacity: .28; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .seg.seg4 { grid-template-columns: repeat(5, 1fr); }
+.story-only .seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
+.story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
 .seg.seg4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
 .text .c.reading { background: rgba(201, 162, 39, .18); }
 .vrow { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -568,7 +571,7 @@ body:not(.in-book) .live .book-only { display: none; }
         <button type="button" data-voice="wort">Wort</button>
       </div>
       <label class="vrow">Tempo <input type="range" id="voiceRate" min="0.6" max="1.6" step="0.1" value="1"></label>
-      <label class="vrow">Stimme <select id="voiceName"></select></label>
+      <label class="vrow vrow-voice">Stimme <select id="voiceName"></select></label>
       <label class="vcheck"><input type="checkbox" id="atmoOn"> Atmosphäre und Geräusche (R)</label>
       <p class="side-note" id="voiceNote"></p>
     </section>
@@ -668,6 +671,10 @@ body:not(.in-book) .live .book-only { display: none; }
 (function () {
 "use strict";
 const $ = (s) => document.querySelector(s);
+// TaleTyper zeigt nur Geschichten: keine Übungsstufen, keine Browserstimme. Vorerst nur diese Bücher (britisch eingesprochen).
+const STORY = true;
+const STORY_BOOKS = ["austen-pride", "doyle-sherlock"];
+if (STORY) document.body.classList.add("story-only");
 // Sprache der Bedienung: Deutsch oder Englisch (Umschalter oben, Taste D im Menü). Sie gilt auch für die Übungstexte
 // der Stufen; die Bücher behalten ihre eigene Sprache.
 const UI_KEY = "taleTyper.ui";
@@ -789,6 +796,12 @@ function translateStatic() {
     for (const at of ["aria-label", "placeholder", "title"]) { const v = el.getAttribute(at); if (v && STATIC_EN[v]) el.setAttribute(at, STATIC_EN[v]); }
 }
 translateStatic();
+if (STORY) {                                           // Menüzeilen der Stufen und des Verlaufs ausblenden
+  for (const dt of document.querySelectorAll("#menu dt")) {
+    const k = dt.textContent.replace(/\s+/g, "");
+    if (/^(N|1–23|Z|G|E|B|V|F|K|S|L|O|Bild↑Bild↓|Page↑Page↓)$/.test(k)) { dt.classList.add("menu-level"); dt.nextElementSibling && dt.nextElementSibling.classList.add("menu-level"); }
+  }
+}
 // Dieselbe Datei läuft unter /klassisch/ als Trainer für eine normale Tastatur (gleiche Stufen und Regeln, eigener Speicher).
 const CLASSIC = true;                       // TaleTyper: nur die normale Tastatur (die Defy-Fassung ist defy-tipptrainer)
 const STORE_KEY = "taleTyper.v1";
@@ -2556,7 +2569,7 @@ function openBook(id) {
   });
 }
 // Bücher der gewählten Sprache, danach die eigenen Texte; die Ziffern 1 bis 9 folgen dieser Reihenfolge
-const bookEntries = () => (BK.list || []).filter((b) => b.sprache === S.lang).concat(BK.own || []);
+const bookEntries = () => (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)).concat(BK.own || []);
 function renderBooks() {
   for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
   const entry = (b, i) => {
@@ -2572,11 +2585,12 @@ function renderBooks() {
       <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
       isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
   };
-  const books = (BK.list || []).filter((b) => b.sprache === S.lang), own = BK.own || [];
+  const books = (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)), own = BK.own || [];
   $("#bookList").innerHTML = books.map(entry).join("");
   $("#ownList").innerHTML = own.map((b, i) => entry(b, books.length + i)).join("");
   $("#ownEmpty").hidden = own.length > 0;
   $("#btnLeaveBook").hidden = !inBook();
+  const zu = document.querySelector('[data-act="books-close"]'); if (zu) zu.hidden = STORY && !inBook();
 }
 function setBookLang(lang) { S.lang = lang; saveStore(); renderBooks(); }
 function openBooks() {
@@ -2593,6 +2607,7 @@ function openBooks() {
 }
 function closeBooks(quiet) {
   if (!BK.open) return;
+  if (STORY && !inBook()) return;                     // nur Geschichten: ohne gewähltes Buch bleibt die Auswahl offen
   BK.open = false; $("#books").hidden = true;
   if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
   syncFull();
@@ -2612,8 +2627,8 @@ function booksKey(e) {
   if (k === "Tab") return;
   e.preventDefault();
   if (k === "Escape") closeBooks();
-  else if (k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
-  else if (k === "0" && inBook()) leaveBook();
+  else if (!STORY && k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
+  else if (!STORY && k === "0" && inBook()) leaveBook();
   else if (/^[1-9]$/.test(k) && bookEntries()[+k - 1]) openBook(bookEntries()[+k - 1].id);
 }
 $("#books").addEventListener("click", (e) => {
@@ -2846,6 +2861,7 @@ function digitCommand(d) {
   digitTimer = setTimeout(() => { digitBuf = null; goLevel(d); }, 700);
 }
 function sharedCommand(k) {
+  if (STORY && (/^[0-9]$/.test(k) || "vslfkzgeb".includes(k.toLowerCase()) || k === "ArrowLeft" || k === "ArrowRight")) return null;
   if (/^[0-9]$/.test(k)) return () => digitCommand(+k);
   switch (k.toLowerCase()) {
     case "arrowright": return () => goLevel(S.level + 1);
@@ -2919,7 +2935,8 @@ window.addEventListener("storage", (e) => {
 // Abschnitt: jeder neue Buchabschnitt wird zuerst ganz vorgelesen (Hörspiel, wo eingesprochen), dann tippst du ihn;
 // wer ihn schafft, hört als Nächstes den neuen Abschnitt. Standard bei Büchern.
 const VOICE_MODES = EN ? { aus: "Off", abschnitt: "Passage", nach: "After", vor: "Before", wort: "Word" } : { aus: "Aus", abschnitt: "Abschnitt", nach: "Danach", vor: "Vorher", wort: "Wort" };
-const TTS = window.speechSynthesis || null;
+if (STORY) delete VOICE_MODES.wort;                    // Wort für Wort ginge nur mit der Browserstimme
+const TTS = STORY ? null : (window.speechSynthesis || null);     // TaleTyper: nur eingesprochene Aufnahmen, keine Browserstimme
 let voiceQueue = 0;
 if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "abschnitt", rate: 1, names: {}, atmo: true, v: 2 };
 if (!S.voice.v) { if (S.voice.mode === "nach") S.voice.mode = "abschnitt"; S.voice.v = 2; }   // einmalig: alter Standard "Danach" wird "Abschnitt"
@@ -3049,10 +3066,10 @@ function satzFertig() {
   }
   $("#satzInfo").innerHTML = EN
     ? (st === "gold" ? `<b class="gold">Error-free.</b> ${hs ? "The sentence plays as an audio drama." : "The sentence is read aloud."}`
-      : st === "ok" ? `<b class="ok">1 error.</b> The sentence is only read plainly${hs ? ", without the audio drama" : ""}.`
+      : st === "ok" && !STORY ? `<b class="ok">1 error.</b> The sentence is only read plainly${hs ? ", without the audio drama" : ""}.`
       : `<b class="still">${w} errors.</b> This sentence stays silent. Error-free earns ${hs ? "the audio drama" : "the voice"}.`)
     : st === "gold" ? `<b class="gold">Fehlerfrei.</b> ${hs ? "Der Satz kommt als Hörspiel." : "Der Satz wird vorgelesen."}`
-    : st === "ok" ? `<b class="ok">1 Fehler.</b> Der Satz wird nur schlicht vorgelesen${hs ? ", ohne Hörspiel" : ""}.`
+    : st === "ok" && !STORY ? `<b class="ok">1 Fehler.</b> Der Satz wird nur schlicht vorgelesen${hs ? ", ohne Hörspiel" : ""}.`
     : `<b class="still">${w} Fehler.</b> Dieser Satz bleibt still. Fehlerfrei gibt es ${hs ? "das Hörspiel" : "die Stimme"}.`;
 }
 function belohnen(i) {
@@ -3102,7 +3119,7 @@ function voiceAfterChar() {
 }
 function speakCurrent() {
   if (!R || !R.sents.length) return;
-  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast(tr("Dieser Browser kann nicht vorlesen.", "This browser cannot read aloud.")); return; }
+  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast(STORY ? tr("Dieser Text ist nicht eingesprochen.", "This text is not narrated.") : tr("Dieser Browser kann nicht vorlesen.", "This browser cannot read aloud.")); return; }
   speakSentence(Math.max(0, sentIndexAt(Math.min(R.pos, R.text.length - 1))), { cut: true });
 }
 function setVoiceMode(mode) {
@@ -3126,6 +3143,16 @@ function renderVoice() {
     list.map((v) => `<option value="${escH(v.name)}">${escH(v.name)}</option>`).join("");
   sel.value = list.some((v) => v.name === S.voice.names[lang]) ? S.voice.names[lang] : "";
   const m = S.voice.mode;
+  if (STORY) {
+    const t = inBook() && TON[BK.cur.id], n = t ? Object.keys(t.saetze || {}).length : 0;
+    $("#voiceNote").textContent = (m === "abschnitt" ? tr("Jeder neue Abschnitt wird zuerst vorgelesen, dann tippst du ihn. Schaffst du ihn, hörst du den nächsten. Tab liest den aktuellen Satz.", "Each new passage is read aloud first, then you type it. Pass it and you hear the next one. Tab reads the current sentence.")
+      : m === "nach" ? tr("Jeder fehlerfrei getippte Satz kommt als Hörspiel.", "Every sentence typed without errors plays as an audio drama.")
+      : m === "vor" ? tr("Der nächste Satz wird vorgelesen, bevor du ihn tippst.", "The next sentence is read aloud before you type it.")
+      : tr("Kein Vorlesen. Tab liest trotzdem den aktuellen Satz vor.", "No reading aloud. Tab still reads the current sentence.")) +
+      (n ? tr(` Eingesprochen: ${fmt(n)} Sätze, Erzählerin und Figuren mit eigenen britischen Stimmen.`, ` Narrated: ${fmt(n)} sentences, narrator and characters with their own British voices.`)
+         : inBook() && isOwn(BK.cur.id) ? tr(" Eigene Texte sind nicht eingesprochen und bleiben still.", " Your own texts are not narrated and stay silent.") : "");
+    return;
+  }
   if (EN) { $("#voiceNote").textContent = !TTS ? "This browser cannot read aloud."
     : (m === "abschnitt" ? "Each new book passage is read aloud first, then you type it. Pass it and you hear the next one. Tab reads the current sentence."
       : m === "aus" ? "No reading aloud. Tab still reads the current sentence."

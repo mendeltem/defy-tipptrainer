@@ -76,22 +76,48 @@ VERBEN = {
 }
 STANDARD = {"de": "mann", "en": "mann"}
 # Bücher mit eigener Besetzung: Austen erzählt mit einer Frauenstimme, es gibt keinen Holmes
-BESETZUNG = {"austen-pride": {"erzaehler": ("bf_isabella", 1.00, 1.00), "holmes": ("bm_george", 1.00, 1.00),
-                              "mann": ("bm_george", 1.00, 1.00), "frau": ("bf_emma", 1.00, 1.00)}}
+# Austen: nur die acht britischen Kokoro-Stimmen, Isabella erzählt; jede Hauptfigur hat ihre feste Stimme (Nutzerwahl 06.12.)
+BESETZUNG = {"austen-pride": {"erzaehler": ("bf_isabella", 1.00, 0.98), "holmes": ("bm_george", 1.00, 1.00),
+                              "mann": ("bm_george", 1.00, 1.00), "frau": ("bf_emma", 0.97, 1.00),
+                              "elizabeth": ("bf_lily", 1.00, 1.02), "jane": ("bf_alice", 0.98, 0.98),
+                              "mrsbennet": ("bf_emma", 1.05, 1.06), "lydia": ("bf_alice", 1.12, 1.08),
+                              "mary": ("bf_alice", 0.95, 0.94), "charlotte": ("bf_lily", 0.96, 0.98),
+                              "missbingley": ("bf_emma", 1.02, 1.00), "ladycatherine": ("bf_emma", 0.9, 0.9),
+                              "mrbennet": ("bm_george", 0.95, 0.92), "darcy": ("bm_daniel", 0.92, 0.9),
+                              "bingley": ("bm_lewis", 1.03, 1.08), "collins": ("bm_fable", 1.05, 1.06),
+                              "wickham": ("bm_fable", 0.97, 1.0), "gardiner": ("bm_lewis", 0.94, 0.96)}}
+# Namen je Buch (Wortpaare vorher zusammengezogen, z. B. "mrs. bennet" -> "mrsbennet")
+NAMEN = {"austen-pride": {
+    "paare": [("mrs. bennet", "mrsbennet"), ("mr. bennet", "mrbennet"), ("miss bingley", "missbingley"), ("lady catherine", "ladycatherine"),
+              ("miss bennet", "jane"), ("mr. darcy", "darcy"), ("mr. bingley", "bingley"), ("mr. collins", "collins"), ("mr. wickham", "wickham"),
+              ("mr. gardiner", "gardiner"), ("mrs. gardiner", "frau"), ("miss lucas", "charlotte"), ("sir william", "mann"), ("her mother", "mrsbennet"),
+              ("her father", "mrbennet"), ("his wife", "mrsbennet")],
+    "woerter": {"elizabeth": "elizabeth lizzy eliza", "jane": "jane", "mrsbennet": "mrsbennet", "lydia": "lydia kitty",
+                "mary": "mary", "charlotte": "charlotte", "missbingley": "missbingley caroline", "ladycatherine": "ladycatherine",
+                "mrbennet": "mrbennet", "darcy": "darcy", "bingley": "bingley", "collins": "collins", "wickham": "wickham",
+                "gardiner": "gardiner"},
+    "maennlich": {"mrbennet", "darcy", "bingley", "collins", "wickham", "gardiner"}}}
+PAARE = []
+ICH_ERZAEHLER = [True]                # Sherlock: Watson erzählt und redet mit
 
 MAENNLICH = {"mann", "tief", "kobold", "holmes"}
 PRONOMEN = {"de": {"er": "m", "sie": "f"}, "en": {"he": "m", "she": "f", "i": "ich"}}
 
+def klein(text):
+    t = text.lower()
+    for a, b in PAARE: t = t.replace(a, b)
+    return t
+
 def erwaehnt(text, lang, zustand):
     """Merkt die zuletzt im Erzähltext genannte männliche und weibliche Figur (für "sprach er", "said he")."""
-    for w in re.findall(r"[\wäöüß]+", text.lower()):
+    for w in re.findall(r"[\wäöüß]+", klein(text)):
         r = LEX[lang].get(w)
         if r and r != "erzaehler" and w not in PRONOMEN[lang]:
             zustand["m" if r in MAENNLICH else "f"] = r
 
 def sprecher_in(text, lang, nach, zustand):
     """Rolle aus Erzähltext neben der Rede; nach=True: Text steht nach der Rede (Hinweis vorn), sonst vor ihr (Hinweis hinten)."""
-    t = text.lower()
+    t = klein(text)
     vb = list(re.finditer(rf"\b(?:{VERBEN[lang]})\b", t))
     if not vb: return None
     v = vb[0] if nach else vb[-1]
@@ -136,6 +162,7 @@ def rollen_fuer(text, lang, zustand):
             if len(letzte) >= 2: r = letzte[-2]
             elif letzte: r = "erzaehler" if lang == "en" and letzte[-1] != "erzaehler" else letzte[-1]
             else: r = STANDARD[lang]
+        if r == "erzaehler" and not ICH_ERZAEHLER[0]: r = "frau"     # Er-/Sie-Erzählung (Austen): die Erzählerin spricht keine Rede
         rollen[j] = r
         if not letzte or letzte[-1] != r: letzte.append(r)
         del letzte[:-4]
@@ -205,6 +232,9 @@ def main():
     buch = json.loads((ORDNER / f"{bid}.json").read_text(encoding="utf-8"))
     lang = buch["sprache"]
     ROLLEN[lang] = {**ROLLEN[lang], **BESETZUNG.get(bid, {})}
+    if bid in NAMEN:
+        PAARE[:] = NAMEN[bid]["paare"]; MAENNLICH.update(NAMEN[bid]["maennlich"]); ICH_ERZAEHLER[0] = False
+        LEX[lang].update({w: r for r, ws in NAMEN[bid]["woerter"].items() for w in ws.split()})
     nur_kap = {int(x) for x in opt("--kapitel").split(",")} if opt("--kapitel") else None
     probe = int(opt("--probe", 0))
     ff = None if "--nur-index" in arg else ffmpeg_pfad(opt("--ffmpeg"))
@@ -246,10 +276,10 @@ def main():
             dateien[key] = datei.name; neu += 1
             if neu % 50 == 0:
                 print(f"{neu} neu gesprochen ({n} Sätze gesehen)", flush=True)
-                idx_datei.write_text(json.dumps({"saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")
+                idx_datei.write_text(json.dumps({**idx, "saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")   # Hörspiel-Angaben (atmo) bleiben
         if probe and n > probe: break
     stimmen = {r: v[0] for r, v in ROLLEN[lang].items()}
-    idx_datei.write_text(json.dumps({"stimmen": stimmen, "saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")
+    idx_datei.write_text(json.dumps({**idx, "stimmen": {**idx.get("stimmen", {}), **stimmen}, "saetze": dateien}, ensure_ascii=False) + "\n", encoding="utf-8")
     liste = ORDNER / "index.json"                                 # Bücherliste: dieses Buch hat Ton
     eintraege = json.loads(liste.read_text(encoding="utf-8"))
     for e in eintraege:

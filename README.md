@@ -121,7 +121,7 @@ Getestet mit öffentlichen Backups aus github.com/M-thias/DygmaDefy und github.c
 
 ## Test: TaleTyper (Zehn-Finger-Hörspiel)
 
-Unter [`taletyper/`](https://mendeltem.github.io/defy-tipptrainer/taletyper/) liegt eine Testfassung: normale
+Unter [`taletyper/`](https://mendeltem.github.io/defy-tipptrainer/taletyper/) liegt eine Testfassung, die nur Geschichten zeigt (vorerst Pride and Prejudice und Sherlock Holmes, britisch eingesprochen mit Kokoro: Isabella erzählt, jede Hauptfigur hat ihre eigene Stimme; keine Browserstimme, keine Übungsstufen). Dazu: normale
 Länder-Tastaturen (DE, UK, US, FR, ES), Start mit der Bücherwahl, Buch-Themen, Pride and Prejudice Kapitel 1 bis 3
 als Hörspiel mit Figurenstimmen und CC0-Geräuschen. Fehler statt Tempo: Ein fehlerfreier Satz kommt als Hörspiel,
 mit einem Fehler schlicht vorgelesen, mit mehr Fehlern gar nicht; ein Abschnitt mit zu vielen Fehlern kommt noch
