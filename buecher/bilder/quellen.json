@@ -1,76 +1,6 @@
 [
  {
   "book": "austen-pride",
-  "file": "austen-pride/ballroom-netherfield.jpg",
-  "title": "\"Such very superior dancing is not often seen\" (Pride and Prejudice, ch. 18)",
-  "author": "Hugh Thomson (1860-1920)",
-  "date": "1894",
-  "licence": "PD-old",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_805.94.8320_-_Pride_and_Prejudice,_1894,_Hugh_Thomson_-_superior_dancing.jpg",
-  "scene": "Netherfield ball (ch. 18): Sir William Lucas praises Darcy's dancing"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/assembly-meryton.jpg",
-  "title": "\"She is tolerable; but not handsome enough to tempt me\" (ch. 3)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_She_is_tolerable;_but_not_handsome_enough_to_tempt_me.jpg",
-  "scene": "Meryton assembly ballroom (ch. 3): Darcy slights Elizabeth"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/drawing-room-letter-writing.jpg",
-  "title": "\"You write uncommonly fast\" (ch. 10)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_You_write_uncommonly_fast.jpg",
-  "scene": "Netherfield drawing room (ch. 10): Darcy writing a letter"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/darcy-proposal-hunsford.jpg",
-  "title": "\"You must allow me to tell you how ardently I admire and love you\" (ch. 34)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_You_must_allow_me_to_tell_you_how_ardently_I_admire_and_love_you.jpg",
-  "scene": "Darcy's first proposal at Hunsford parsonage (ch. 34)"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/darcy-letter-grove.jpg",
-  "title": "\"Will you do me the honour of reading that letter?\" (ch. 35)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_Will_you_do_me_the_honour_of_reading_that_letter.jpg",
-  "scene": "Darcy hands Elizabeth his letter in the grove (ch. 35)"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/pemberley-portrait-gallery.jpg",
-  "title": "\"She stood several minutes before the picture, in earnest contemplation\" (ch. 43)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_She_stood_several_minutes_before_the_picture,_in_earnest_contemplation.jpg",
-  "scene": "Pemberley picture gallery (ch. 43)"
- },
- {
-  "book": "austen-pride",
-  "file": "austen-pride/country-ride-rain.jpg",
-  "title": "\"Jane had not been gone long before it rained hard\" (ch. 7)",
-  "author": "Charles Edmund Brock (1870-1938)",
-  "date": "1895",
-  "licence": "PD-old-auto-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Illustration_by_C_E_Brock_for_Pride_and_Prejudice_-_Jane_had_not_been_gone_long_before_it_rained_hard.jpg",
-  "scene": "Country road in the rain: Jane rides to Netherfield (ch. 7)"
- },
- {
-  "book": "austen-pride",
   "file": "austen-pride/country-house-welbeck.jpg",
   "title": "View of Welbeck Abbey (Red Book print)",
   "author": "Humphry Repton (1752-1818)",
@@ -108,56 +38,6 @@
   "licence": "PD-scan (PD-old-100)",
   "commons_url": "https://commons.wikimedia.org/wiki/File:Carlton_House,_Conservatory,_from_Ackermann%27s_Repository_of_Arts,_1811.jpg",
   "scene": "Regency interior: Carlton House conservatory"
- },
- {
-  "book": "doyle-sherlock",
-  "file": "doyle-sherlock/baker-street-a-man-entered.jpg",
-  "title": "\"A man entered\" (A Scandal in Bohemia)",
-  "author": "Sidney Paget (1860-1908)",
-  "date": "1891 (Strand Magazine; Commons gives 1892)",
-  "licence": "PD-old-70-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Sidney_Paget_-_A_Scandal_in_Bohemia_01.jpg",
-  "scene": "Baker Street sitting room: the King of Bohemia enters (A Scandal in Bohemia)"
- },
- {
-  "book": "doyle-sherlock",
-  "file": "doyle-sherlock/red-headed-league-locked-door.jpg",
-  "title": "\"The door was shut and locked\" (The Red-Headed League)",
-  "author": "Sidney Paget (1860-1908)",
-  "date": "1891 (Strand Magazine; Commons gives 1892)",
-  "licence": "PD-old-70-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Sidney_Paget_-_The_Red-Headed_League_01.jpg",
-  "scene": "The Red-Headed League office door, shut and locked"
- },
- {
-  "book": "doyle-sherlock",
-  "file": "doyle-sherlock/red-headed-league-st-james-hall.jpg",
-  "title": "\"All afternoon he sat in the stalls\" (The Red-Headed League)",
-  "author": "Sidney Paget (1860-1908)",
-  "date": "1891 (Strand Magazine; Commons gives 1892)",
-  "licence": "PD-old-70-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Sidney_Paget_-_The_Red-Headed_League_02.jpg",
-  "scene": "St James's Hall concert: Holmes in the stalls (The Red-Headed League)"
- },
- {
-  "book": "doyle-sherlock",
-  "file": "doyle-sherlock/speckled-band-good-bye.jpg",
-  "title": "\"Good-bye, and be brave\" (The Speckled Band)",
-  "author": "Sidney Paget (1860-1908)",
-  "date": "1892",
-  "licence": "PD-old-70-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Sidney_Paget_-_The_Adventure_of_the_Speckled_Band_01.jpg",
-  "scene": "Holmes and Helen Stoner (The Speckled Band)"
- },
- {
-  "book": "doyle-sherlock",
-  "file": "doyle-sherlock/baker-street-blue-carbuncle.jpg",
-  "title": "Sherlock Holmes in The Adventure of the Blue Carbuncle",
-  "author": "Sidney Paget (1860-1908)",
-  "date": "1892",
-  "licence": "PD-old-70-expired",
-  "commons_url": "https://commons.wikimedia.org/wiki/File:Sidney_Paget_-_The_Adventure_of_the_Blue_Carbunkle_01.jpg",
-  "scene": "Victorian interior: Holmes and Watson in the Baker Street sitting room (The Blue Carbuncle)"
  },
  {
   "book": "doyle-sherlock",
