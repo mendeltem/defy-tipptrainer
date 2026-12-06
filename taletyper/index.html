@@ -601,6 +601,7 @@ body:not(.in-book) .live .book-only { display: none; }
         <button type="button" id="helpAus" data-help="aus">Aus</button>
       </div>
       <p class="side-note" id="helpNote"></p>
+      <label class="vcheck"><input type="checkbox" id="autoNeu"> Bei zu vielen Fehlern sofort von vorn</label>
     </section>
     <section class="panel" id="voicePanel">
       <h2>Vorlesen</h2>
@@ -728,7 +729,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
@@ -2056,6 +2057,13 @@ function handleChar(ch) {
     if (!R.err.has(R.pos)) { R.err.add(R.pos); recordResult(target, true); }
     R.spans[R.pos].classList.add("err");
     textBox.classList.remove("shake"); void textBox.offsetWidth; textBox.classList.add("shake");
+    // Zu viele Fehler: Standard ist sofort von vorn (abschaltbar in den Einstellungen)
+    if (inBook() && S.autoNeu !== false && R.wrong > erlaubtFuer(R.text.length)) {
+      const w = R.wrong, e = erlaubtFuer(R.text.length);
+      neustartAbschnitt(true);
+      $("#satzInfo").innerHTML = tr(`<b class="retry">${w} Fehler, erlaubt ${e}.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">${w} errors, allowed ${e}.</b> The passage starts over.`);
+      return;
+    }
   }
   updateLive(now);
   renderToday();
@@ -2592,10 +2600,10 @@ function bookText() {
 }
 // Geschichte von vorn: zweimal klicken; der neue Stand bekommt die jüngste Zeit, damit er beim Zusammenführen gewinnt
 // Mitten im Häppchen neu anfangen, ohne es zu Ende zu tippen; es wird nicht noch einmal vorgelesen
-function neustartAbschnitt() {
+function neustartAbschnitt(still) {
   if (!inBook() || !R) return;
   BK.neustart = true; stopAudio(); newRound();
-  toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
+  if (!still) toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
 }
 function bookReset(id) {
   if (BK.resetArm !== id) { BK.resetArm = id; renderBooks(); return; }
@@ -3311,6 +3319,8 @@ document.addEventListener("click", (e) => {
 });
 $("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
 $("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
+$("#autoNeu").checked = S.autoNeu !== false;
+$("#autoNeu").addEventListener("change", (e) => { S.autoNeu = e.target.checked; saveStore(); e.target.blur(); });
 $("#voiceName").addEventListener("change", (e) => { S.voice.names[voiceLang()] = e.target.value; saveStore(); speakCurrent(); e.target.blur(); });
 if (TTS) TTS.addEventListener?.("voiceschanged", renderVoice);
 
