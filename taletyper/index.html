@@ -471,6 +471,7 @@ body:not(.in-book) .live .book-only { display: none; }
         <span class="speed">Anschläge pro Minute <b id="liveApm">0</b></span>
         <span class="speed">WPM <b id="liveWpm">0</b></span>
         <span>Fortschritt <b id="liveProg">0 %</b></span>
+        <span class="book-only">Enter: Abschnitt neu</span>
         <span>Esc: Menü und Pause</span>
       </div>
       <div class="overlay" id="focusOverlay" hidden>
@@ -730,7 +731,7 @@ const STATIC_EN = {
   "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
-  "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause",
+  "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
   "Einmal hier klicken oder mit Tab hineinspringen, dann tippen": "Click here once or jump in with Tab, then type",
   "Danach geht alles über die Tastatur. Esc öffnet das Menü.": "After that everything works from the keyboard. Esc opens the menu.",
   "Menü": "Menu", "Zu lang gehalten kommt das Sonderzeichen, dann landet die Taste bei den schwachen Tasten.": "Held too long, the special character comes and the key lands among the weak keys.", "Pause · alles über die Tastatur": "Pause · everything from the keyboard",
@@ -2570,6 +2571,12 @@ function bookText() {
   return b.kapitel[k].abschnitte[a];
 }
 // Geschichte von vorn: zweimal klicken; der neue Stand bekommt die jüngste Zeit, damit er beim Zusammenführen gewinnt
+// Mitten im Häppchen neu anfangen, ohne es zu Ende zu tippen; es wird nicht noch einmal vorgelesen
+function neustartAbschnitt() {
+  if (!inBook() || !R) return;
+  BK.neustart = true; stopAudio(); newRound();
+  toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
+}
 function bookReset(id) {
   if (BK.resetArm !== id) { BK.resetArm = id; renderBooks(); return; }
   BK.resetArm = null;
@@ -3000,6 +3007,7 @@ window.addEventListener("keydown", (e) => {
   if (mode === "results" && R && R.endAt && performance.now() - R.endAt < 800 && k !== "Shift") { e.preventDefault(); return; }
   if (mode === "type") {
     if (k === "Escape") cmd = openMenu;
+    else if (k === "Enter" && inBook() && !inControl) cmd = neustartAbschnitt;   // Häppchen sofort von vorn, Fehler auf null
     else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
     else if (k.length === 1) { e.preventDefault(); handleChar(k); return; }
   } else if (mode === "menu") {
@@ -3191,6 +3199,7 @@ function voiceRoundStart() {
   atmoUpdate();
   if (S.voice.mode === "abschnitt") {
     if (!inBook() || !R || !R.sents.length) { stopAudio(); return; }
+    if (BK.neustart) { BK.neustart = false; return; }               // Enter: neu anfangen, schon gehört
     if (BK.last && BK.last.nochmal) { stopAudio(); return; }      // Wiederholung: schon gehört, Tab liest den Satz
     const e = (BK.list || []).find((b) => b.id === BK.cur.id);
     if (e && e.ton && !TON[BK.cur.id] && !isOwn(BK.cur.id)) { stopAudio(); R.passageWait = true; tonLaden(BK.cur.id); return; }
