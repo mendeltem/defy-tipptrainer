@@ -76,3 +76,4 @@ Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-d
 - `austen-pride/meryton-ballsaal.jpg`
 - `austen-pride/meryton-strasse.jpg`
 - `austen-pride/netherfield-salon.jpg`
+- `austen-pride/netherfield-ballsaal.jpg`
