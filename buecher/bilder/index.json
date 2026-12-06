@@ -19,15 +19,21 @@
    "art": "raum"
   },
   {
+   "ab": 5,
+   "a": 0,
+   "bild": "netherfield-salon.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 6,
    "a": 0,
    "bild": "flower-garden-1815.jpg"
   },
   {
-   "ab": 9,
+   "ab": 7,
    "a": 0,
-   "bild": "inkstand-1802.jpg",
-   "art": "objekt"
+   "bild": "netherfield-salon.jpg",
+   "art": "raum"
   },
   {
    "ab": 12,
