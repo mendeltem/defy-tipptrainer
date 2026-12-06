@@ -1942,8 +1942,10 @@ function flash(id, cls) {
 let R = null;
 const textBox = $("#text");
 function newRound(restore) {
-  const text = restore ? restore.text : inBook() ? bookText() : makeText(S.level);
-  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0 };
+  // Bücher in TaleTyper: ohne Anführungszeichen tippen (die Stimmen zeigen, wer spricht); die Aufnahmen bleiben den Originalsätzen zugeordnet
+  const ohne = !restore && inBook() && STORY ? ohneAnfuehrung(bookText()) : null;
+  const text = ohne ? ohne.text : restore ? restore.text : inBook() ? bookText() : makeText(S.level);
+  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: ohne ? ohne.sents : splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0, origSents: ohne ? ohne.keys : null };
   textBox.innerHTML = "";
   const words = text.split(" ");
   words.forEach((w, wi) => {
@@ -2613,6 +2615,14 @@ function bookPercent(b, k, a) {
   return (n / b.total) * 100;
 }
 const pct = (p) => fmt(p, p > 0 && p < 10 ? 1 : 0);
+function ohneAnfuehrung(orig) {
+  const map = []; let t = "";
+  for (let i = 0; i < orig.length; i++) { map.push(t.length); if (orig[i] !== '"') t += orig[i]; }
+  map.push(t.length);
+  const sents = [], keys = [];
+  for (const [a, b] of splitSentences(orig)) { const x = map[a], y = map[b]; if (y > x) { sents.push([x, y]); keys.push(orig.slice(a, b)); } }
+  return { text: t, sents, keys };
+}
 function bookText() {
   const b = BK.cur, pos = bookPos(b.id);
   const k = Math.min(pos.k, b.kapitel.length - 1), a = Math.min(pos.a, b.kapitel[k].abschnitte.length - 1);   // auch nach neu gebautem Buch gültig
@@ -3294,7 +3304,7 @@ function nextAudio() {
 }
 function speakSentence(i, opts = {}) {
   if (!R || i < 0 || i >= R.sents.length) return;
-  const [a, b] = R.sents[i], txt = R.text.slice(a, b), url = tonDatei(txt);
+  const [a, b] = R.sents[i], txt = R.text.slice(a, b), url = tonDatei(R.origSents ? R.origSents[i] : txt);
   if (!url) { speak(txt, opts); return; }
   if (opts.cut) { stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; } }
   AUD.q.push({ url, txt });
@@ -3353,7 +3363,7 @@ function belohnen(i) {
 function speakPassage() {
   if (!R || !R.sents.length) return;
   stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; }
-  AUD.q = R.sents.map(([a, b], i) => { const txt = R.text.slice(a, b); return { url: tonDatei(txt), txt, i }; });
+  AUD.q = R.sents.map(([a, b], i) => { const txt = R.text.slice(a, b); return { url: tonDatei(R.origSents ? R.origSents[i] : txt), txt, i }; });
   nextAudio();
 }
 function voiceRoundStart() {
