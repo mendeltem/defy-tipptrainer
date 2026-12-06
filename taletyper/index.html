@@ -348,6 +348,13 @@ body.help-aus .kb { opacity: .28; }
 .de-row button { font: inherit; font-size: 12px; font-weight: 600; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .de-row button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
 .uebers { flex: 1 1 100%; margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted); font-style: italic; min-width: 0; }
+.erfolge { margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.erfolge > span { color: var(--muted); margin-left: 6px; }
+.erfolge ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.erfolge li { color: var(--muted); opacity: .55; }
+.erfolge li.hat { color: var(--ink); opacity: 1; font-weight: 600; }
+.kap-hoeren, .kap-stop { font: inherit; font-size: 14px; font-weight: 600; padding: 4px 14px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+.kap-laeuft { font-weight: 600; }
 .reset-note { margin: 4px 0 0 34px; }
 .reset-note button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .reset-note button:hover, .reset-note button:focus-visible { color: var(--ink); border-color: var(--ink); }
@@ -521,6 +528,7 @@ body:not(.in-book) .live .book-only { display: none; }
           </div>
         </div>
         <ol class="book-list" id="bookList"></ol>
+        <div id="erfolgeBox"></div>
         <div class="btns"><button type="button" id="btnLeaveBook" data-act="books-leave">Zurück zu den Stufen (0)</button></div>
         <p class="le-info" id="bookInfo"></p>
         <h3 class="sub own-part">Eigener Text</h3>
@@ -2060,7 +2068,7 @@ function handleChar(ch) {
   } else {
     if (pressed) pressed.ids.forEach((id) => flash(id, "miss"));
     R.wrong += 1;
-    if (inBook()) fxTon("fehler");
+    if (inBook()) { fxTon("fehler"); erfolgFehler(); }
     const si = sentIndexAt(R.pos); if (si >= 0) R.sentWrong[si] = (R.sentWrong[si] || 0) + 1;
     const cat = classifyError(target, ch, R.text[R.pos + 1]);
     R.errs.push({ pos: R.pos, exp: target, got: ch, cat });
@@ -2627,8 +2635,73 @@ function fxTon(art) {
       o.connect(g).connect(c.destination); o.start(t0 + start); o.stop(t0 + start + dauer + 0.02);
     };
     if (art === "fehler") note(190, 140, 0, 0.09, 0.07, "triangle");                 // leises "tock"
+    else if (art === "erfolg") { note(523, 523, 0, 0.18, 0.06); note(659, 659, 0.12, 0.18, 0.06); note(784, 784, 0.24, 0.35, 0.06); }   // drei Töne aufwärts
     else { note(330, 300, 0, 0.22, 0.06); note(262, 235, 0.22, 0.22, 0.06); note(196, 150, 0.44, 0.55, 0.06); }   // "verloren": drei Töne abwärts
   } catch (e) { /* ohne Ton weiter */ }
+}
+// ---------- Kleine Erfolge (Abzeichen) ----------
+// S.erfolge = { serie, beste, abz: {schlüssel: Zeit}, kap: {buch: {kapitel: {f: Fehler, voll: von Anfang an getippt}}}, fehlerfrei: {buch: Anzahl} }
+const ABZ = [
+  ["erstes-kapitel", "Erstes Kapitel geschafft", "First chapter done"],
+  ["kapitel-fehlerfrei", "Ein Kapitel ganz ohne Fehler", "A whole chapter without errors"],
+  ["serie-10", "10 Abschnitte in Folge fehlerfrei", "10 error-free passages in a row"],
+  ["serie-25", "25 Abschnitte in Folge fehlerfrei", "25 error-free passages in a row"],
+  ["serie-50", "50 Abschnitte in Folge fehlerfrei", "50 error-free passages in a row"],
+  ["serie-100", "100 Abschnitte in Folge fehlerfrei", "100 error-free passages in a row"],
+  ["tage-3", "3 Tage hintereinander geübt", "Practised 3 days in a row"],
+  ["tage-7", "7 Tage hintereinander geübt", "Practised 7 days in a row"],
+  ["tage-30", "30 Tage hintereinander geübt", "Practised 30 days in a row"],
+  ["buch-zu-ende", "Ein ganzes Buch zu Ende getippt", "Typed a whole book to the end"],
+];
+const erf = () => (S.erfolge = S.erfolge || { serie: 0, beste: 0, abz: {}, kap: {}, fehlerfrei: {} });
+function erfolgGeben(key) {
+  const e = erf(); if (e.abz[key]) return;
+  e.abz[key] = Date.now(); saveStore();
+  const z = ABZ.find((x) => x[0] === key);
+  toast("🏅 " + tr(z[1], z[2])); fxTon("erfolg");
+}
+function tageInFolge() {
+  let n = 0; const d = new Date();
+  for (;;) { const key = d.toISOString().slice(0, 10); if (!S.days[key]) break; n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function kapZaehler(id, k) { const e = erf(); const b = (e.kap[id] = e.kap[id] || {}); return (b[k] = b[k] || { f: 0, voll: BK.at && BK.at.a === 0 }); }
+function erfolgFehler() { const e = erf(); e.serie = 0; if (BK.at) kapZaehler(BK.cur.id, BK.at.k).f += 1; }
+function erfolgAbschnitt(fehlerfrei) {
+  const e = erf(); kapZaehler(BK.cur.id, BK.at.k);
+  if (fehlerfrei) { e.serie += 1; e.beste = Math.max(e.beste, e.serie); }
+  for (const n of [10, 25, 50, 100]) if (e.serie >= n) erfolgGeben("serie-" + n);
+  const t = tageInFolge(); for (const n of [3, 7, 30]) if (t >= n) erfolgGeben("tage-" + n);
+  saveStore();
+}
+function erfolgKapitel(b, k, buchEnde) {
+  const e = erf(), z = kapZaehler(b.id, k);
+  erfolgGeben("erstes-kapitel");
+  if (z.voll && z.f === 0) { e.fehlerfrei[b.id] = (e.fehlerfrei[b.id] || 0) + 1; z.ok = true; erfolgGeben("kapitel-fehlerfrei"); toast(tr(`Kapitel ${k + 1} ganz ohne Fehler!`, `Chapter ${k + 1} without a single error!`)); }
+  if (buchEnde) erfolgGeben("buch-zu-ende");
+  saveStore();
+}
+function erfolgeHtml() {
+  const e = erf(), hat = ABZ.filter((x) => e.abz[x[0]]);
+  const serie = tr(`Fehlerfrei in Folge: ${e.serie} (beste Serie ${e.beste})`, `Error-free in a row: ${e.serie} (best ${e.beste})`);
+  const tage = tr(`Tage in Folge geübt: ${tageInFolge()}`, `Days practised in a row: ${tageInFolge()}`);
+  return `<div class="erfolge"><b>${tr("Deine Erfolge", "Your achievements")}</b> <span>${serie} · ${tage}</span>` +
+    `<ul>${ABZ.map((x) => `<li class="${e.abz[x[0]] ? "hat" : ""}" title="${escH(tr(x[1], x[2]))}">${e.abz[x[0]] ? "🏅" : "○"} ${escH(tr(x[1], x[2]))}</li>`).join("")}</ul>` +
+    (hat.length ? "" : `<span>${tr("Noch keine Abzeichen: tippe fehlerfreie Abschnitte!", "No badges yet: type error-free passages!")}</span>`) + `</div>`;
+}
+// ---------- Kapitel als Hörspiel nachhören ----------
+function kapitelAngebot(k) {
+  if (!TON[BK.cur.id]) return;
+  $("#satzInfo").innerHTML = `<button type="button" class="kap-hoeren" data-kap="${k}">▶ ${tr(`Kapitel ${k + 1} als Hörspiel anhören`, `Listen to chapter ${k + 1} as an audio drama`)}</button>`;
+}
+function kapitelHoeren(k) {
+  const b = BK.cur; if (!b || !b.kapitel[k]) return;
+  stopAudio();
+  const q = [];
+  for (const t of b.kapitel[k].abschnitte) for (const [x, y] of splitSentences(t)) { const s = t.slice(x, y), url = tonDatei(s); if (url) q.push({ url, txt: s }); }
+  if (!q.length) { toast(tr("Für dieses Kapitel gibt es noch keine Aufnahmen.", "This chapter has no recordings yet.")); return; }
+  AUD.q = q; AUD.kapitel = k; nextAudio();
+  $("#satzInfo").innerHTML = `<span class="kap-laeuft">♪ ${tr(`Kapitel ${k + 1} läuft (${q.length} Sätze).`, `Chapter ${k + 1} is playing (${q.length} sentences).`)}</span> <button type="button" class="kap-stop">■ ${tr("Anhalten", "Stop")}</button> <span>${tr("Weitertippen hält es auch an.", "Typing again also stops it.")}</span>`;
 }
 function neustartAbschnitt(still) {
   fxTon("verloren");
@@ -2676,11 +2749,14 @@ function finishPassage(now) {
     return;
   }
   let k = BK.at.k, a = BK.at.a + 1;
-  if (a >= b.kapitel[k].abschnitte.length) { k += 1; a = 0; }
+  const kapFertig = a >= b.kapitel[k].abschnitte.length, kapAlt = k;
+  erfolgAbschnitt(R.wrong === 0);
+  if (kapFertig) { k += 1; a = 0; }
   const mk0 = st.mk ?? st.k ?? 0, ma0 = st.ma ?? st.a ?? 0;
   const weiter = (k > mk0 || (k === mk0 && a > ma0)) ? { mk: k, ma: a } : {};   // weitester geschaffter Stand
   setBookPos(k, a, { n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, ...weiter });
   renderWeak(); renderToday();
+  if (kapFertig) erfolgKapitel(b, kapAlt, k >= b.kapitel.length);
   if (k >= b.kapitel.length) {            // letzte Seite: zurück zu den Stufen, die Auswahl zeigt das Buch als gelesen
     R.done = true;
     S.mode = "stufe"; saveStore(); renderLevels(); newRound(); openBooks();
@@ -2688,6 +2764,7 @@ function finishPassage(now) {
     return;
   }
   newRound();
+  if (kapFertig) kapitelAngebot(kapAlt);
 }
 function bookStep(d, chapter) {
   const b = BK.cur; let { k, a } = BK.at;
@@ -2728,12 +2805,13 @@ function renderBooks() {
         (b.hoerspiel ? tr(` · Hörspiel`, ` · audio drama`) : b.ton ? tr(` · eingesprochen`, ` · narrated`) : "") + (missingChars(b.sprache).length ? tr(` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>`, ` · <b>missing on this layout: ${missingChars(b.sprache).join(" ")}</b>`) : "");
     return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
       <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
-      <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
+      <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}${STORY && erf().fehlerfrei[b.id] ? ` · 🏅 ${tr(`${erf().fehlerfrei[b.id]} Kapitel fehlerfrei`, `${erf().fehlerfrei[b.id]} chapters error-free`)}` : ""}</small></button>${
       st && !isOwn(b.id) ? `<p class="reset-note"><button type="button" data-reset="${escH(b.id)}">${BK.resetArm === b.id ? tr("Wirklich von vorn? Noch einmal klicken", "Really start over? Click again") : tr("Von vorn beginnen", "Start over")}</button></p>` : ""}${
       isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
   };
   const books = (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)), own = BK.own || [];
   $("#bookList").innerHTML = books.map(entry).join("");
+  const ef = $("#erfolgeBox"); if (ef) ef.innerHTML = STORY ? erfolgeHtml() : "";
   $("#ownList").innerHTML = own.map((b, i) => entry(b, books.length + i)).join("");
   $("#ownEmpty").hidden = own.length > 0;
   $("#btnLeaveBook").hidden = !inBook();
@@ -3087,7 +3165,8 @@ window.addEventListener("keydown", (e) => {
   if (mode === "type") {
     if (k === "Escape") cmd = openMenu;
     else if (k === "Enter" && inBook() && !inControl) cmd = neustartAbschnitt;   // Häppchen sofort von vorn, Fehler auf null
-    else if (k === "ArrowDown" && inBook()) cmd = zeigeDeUmschalten;              // deutsche Übersetzung ein/aus
+    else if (k === "ArrowDown" && inBook()) cmd = zeigeDeUmschalten;
+    else if (k === "Escape" && AUD.kapitel !== undefined) cmd = () => { stopAudio(); $("#satzInfo").innerHTML = ""; };              // deutsche Übersetzung ein/aus
     else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
     else if (k.length === 1) { e.preventDefault(); handleChar(zeichenAusCode(e) || k); return; }
   } else if (mode === "menu") {
@@ -3196,7 +3275,7 @@ function markReading(i) {
   const [a, b] = R.sents[i]; for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("reading");
 }
 function stopAudio() {
-  AUD.q = [];
+  AUD.q = []; AUD.kapitel = undefined;
   if (AUD.el) { if (AUD.el.pause) { AUD.el.onended = AUD.el.onerror = null; AUD.el.pause(); } else if (TTS) { TTS.cancel(); voiceQueue = 0; } AUD.el = null; }
   markReading();
 }
@@ -3292,6 +3371,7 @@ function voiceRoundStart() {
 }
 function voiceAfterChar() {
   const m = S.voice.mode;
+  if (R.pos === 1 && AUD.kapitel !== undefined) { AUD.kapitel = undefined; stopAudio(); }   // Kapitel-Hörspiel endet beim Weitertippen
   if (R.pos === 1) { atmoUpdate(); if (inBook() && $("#satzInfo").querySelector(".retry")) $("#satzInfo").innerHTML = ""; }   // Hinweis zum vorigen Versuch weg, sobald neu getippt wird                       // erster Tastendruck: jetzt darf der Browser Ton abspielen
   if (m === "aus" || !TTS) return;
   const p = R.pos, t = R.text;
@@ -3372,6 +3452,11 @@ document.addEventListener("click", (e) => {
 $("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
 $("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
 $("#btnDe").addEventListener("click", (e) => { zeigeDeUmschalten(); e.currentTarget.blur(); });
+$("#satzInfo").addEventListener("click", (e) => {
+  const h = e.target.closest(".kap-hoeren"), s = e.target.closest(".kap-stop");
+  if (h) { kapitelHoeren(+h.dataset.kap); h.blur(); }
+  else if (s) { stopAudio(); $("#satzInfo").innerHTML = ""; }
+});
 $("#fxTon").checked = S.fxTon !== false;
 $("#fxTon").addEventListener("change", (e) => { S.fxTon = e.target.checked; saveStore(); e.target.blur(); });
 $("#autoNeu").checked = S.autoNeu !== false;
