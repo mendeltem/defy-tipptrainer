@@ -72,3 +72,4 @@ Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-d
 
 - `austen-pride/longbourn-wohnzimmer.jpg`
 - `austen-pride/longbourn-fruehstueck.jpg`
+- `austen-pride/longbourn-garten.jpg`

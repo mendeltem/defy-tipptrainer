@@ -110,6 +110,12 @@
    "art": "raum"
   },
   {
+   "ab": 48,
+   "a": 0,
+   "bild": "longbourn-garten.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 49,
    "a": 0,
    "bild": "longbourn-wohnzimmer.jpg",
@@ -124,7 +130,8 @@
   {
    "ab": 55,
    "a": 0,
-   "bild": "wivenhoe-park-1816.jpg"
+   "bild": "longbourn-garten.jpg",
+   "art": "raum"
   },
   {
    "ab": 56,
