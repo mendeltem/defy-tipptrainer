@@ -38,6 +38,7 @@
   "kapitel": 18,
   "abschnitte": 704,
   "zeichen": 168642,
+  "thema": "maerchen",
   "ton": 1241
  },
  {
@@ -48,7 +49,8 @@
   "jahr": 1865,
   "kapitel": 13,
   "abschnitte": 623,
-  "zeichen": 142855
+  "zeichen": 142855,
+  "thema": "maerchen"
  },
  {
   "id": "wells-time-machine",
@@ -58,7 +60,8 @@
   "jahr": 1895,
   "kapitel": 13,
   "abschnitte": 720,
-  "zeichen": 177735
+  "zeichen": 177735,
+  "thema": "viktorianisch"
  },
  {
   "id": "jerome-three-men",
@@ -68,7 +71,8 @@
   "jahr": 1889,
   "kapitel": 20,
   "abschnitte": 1507,
-  "zeichen": 354302
+  "zeichen": 354302,
+  "thema": "viktorianisch"
  },
  {
   "id": "doyle-sherlock",
@@ -79,6 +83,7 @@
   "kapitel": 12,
   "abschnitte": 2445,
   "zeichen": 556317,
+  "thema": "viktorianisch",
   "ton": 30
  },
  {
@@ -89,6 +94,9 @@
   "jahr": 1813,
   "kapitel": 61,
   "abschnitte": 2845,
-  "zeichen": 679252
+  "zeichen": 679252,
+  "thema": "regency",
+  "ton": 188,
+  "hoerspiel": true
  }
 ]

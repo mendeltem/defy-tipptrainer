@@ -75,7 +75,8 @@
    "Die Sternthaler (1857)"
   ],
   "url": "https://de.wikisource.org/wiki/Kinder-_und_Hausm%C3%A4rchen",
-  "lizenz": "Werk gemeinfrei (Autoren seit mehr als 70 Jahren tot). Abschrift von Wikisource, Texte dort unter CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.de); Bearbeiter siehe Versionsgeschichte der Seiten."
+  "lizenz": "Werk gemeinfrei (Autoren seit mehr als 70 Jahren tot). Abschrift von Wikisource, Texte dort unter CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.de); Bearbeiter siehe Versionsgeschichte der Seiten.",
+  "thema": "maerchen"
  },
  {
   "id": "carroll-alice",
@@ -89,7 +90,8 @@
   "seite": "lewis-carroll_alices-adventures-in-wonderland_john-tenniel",
   "url": "https://standardebooks.org/ebooks/lewis-carroll/alices-adventures-in-wonderland/john-tenniel",
   "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
-  "stand": "22e95777836f210049106f953983af7fc13cf40a"
+  "stand": "22e95777836f210049106f953983af7fc13cf40a",
+  "thema": "maerchen"
  },
  {
   "id": "wells-time-machine",
@@ -103,7 +105,8 @@
   "seite": "h-g-wells_the-time-machine",
   "url": "https://standardebooks.org/ebooks/h-g-wells/the-time-machine",
   "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
-  "stand": "fbd98543d4195ffdd8dbb90facb4309223bcb147"
+  "stand": "fbd98543d4195ffdd8dbb90facb4309223bcb147",
+  "thema": "viktorianisch"
  },
  {
   "id": "jerome-three-men",
@@ -117,7 +120,8 @@
   "seite": "jerome-k-jerome_three-men-in-a-boat",
   "url": "https://standardebooks.org/ebooks/jerome-k-jerome/three-men-in-a-boat",
   "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
-  "stand": "b6d7f980ce18165be6a40fce2803da23449e0834"
+  "stand": "b6d7f980ce18165be6a40fce2803da23449e0834",
+  "thema": "viktorianisch"
  },
  {
   "id": "doyle-sherlock",
@@ -130,7 +134,8 @@
   "quelle_name": "Standard Ebooks",
   "seite": "arthur-conan-doyle_the-adventures-of-sherlock-holmes",
   "url": "https://standardebooks.org/ebooks/arthur-conan-doyle/the-adventures-of-sherlock-holmes",
-  "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/)."
+  "lizenz": "Werk gemeinfrei (Autor seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
+  "thema": "viktorianisch"
  },
  {
   "id": "austen-pride",
@@ -143,6 +148,7 @@
   "quelle_name": "Standard Ebooks",
   "seite": "jane-austen_pride-and-prejudice",
   "url": "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
-  "lizenz": "Werk gemeinfrei (Autorin seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/)."
+  "lizenz": "Werk gemeinfrei (Autorin seit mehr als 70 Jahren tot). Ausgabe von Standard Ebooks, deren Beiträge unter CC0 1.0 stehen (https://creativecommons.org/publicdomain/zero/1.0/).",
+  "thema": "regency"
  }
 ]

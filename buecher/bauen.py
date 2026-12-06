@@ -313,6 +313,7 @@ def bauen(buch, roh_ordner, neu):
     ueber = [a for a in alle if len(a) > MAX]
     info = {"id": buch["id"], "titel": buch["titel"], "autor": buch["autor"], "sprache": buch["sprache"], "jahr": buch["erschienen"],
             "kapitel": len(aus["kapitel"]), "abschnitte": len(alle), "zeichen": sum(len(a) for a in alle)}
+    if buch.get("thema"): info["thema"] = buch["thema"]                 # Aussehen der Seite beim Lesen (regency, maerchen, viktorianisch)
     ton = ORDNER / "ton" / buch["id"] / "index.json"            # eingesprochene Sätze (buecher/vertonen.py)
     if ton.exists(): info["ton"] = len(json.loads(ton.read_text(encoding="utf-8")).get("saetze", {}))
     print(f"{buch['id']}: {info['kapitel']} Kapitel, {info['abschnitte']} Abschnitte, {info['zeichen']} Zeichen, "

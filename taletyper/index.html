@@ -1,0 +1,2800 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>TaleTyper · Zehn-Finger-Hörspiel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: eine Werkbank. Links oben der Übungstext, darunter die Defy als Werkzeug,
+   rechts Stufe, Hilfe und schwache Tasten. Schmal: alles untereinander. */
+:root {
+  --bg: #e9edf2;
+  --panel: #ffffff;
+  --ink: #14181e;
+  --muted: #586273;
+  --line: #d2d9e2;
+  --cap: #f6f8fa;
+  --cap-ink: #262c35;
+  --ok: #19864a;
+  --bad: #cc3a2e;
+  --on-finger: #ffffff;
+  --f-pinky: #8650d4;
+  --f-ring: #2b7bcc;
+  --f-middle: #12977a;
+  --f-index: #d96c1c;
+  --f-thumb: #77808e;
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #171b21; --ink: #e6e9ee; --muted: #98a2b1; --line: #2a3039;
+    --cap: #20252d; --cap-ink: #dde2ea; --ok: #3cc47a; --bad: #ff6b5e; --on-finger: #10131a;
+    --f-pinky: #ae86ff; --f-ring: #5ea9ff; --f-middle: #3fd1a6; --f-index: #ffa35c; --f-thumb: #9aa4b2;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #e6e9ee; --muted: #98a2b1; --line: #2a3039;
+  --cap: #20252d; --cap-ink: #dde2ea; --ok: #3cc47a; --bad: #ff6b5e; --on-finger: #10131a;
+  --f-pinky: #ae86ff; --f-ring: #5ea9ff; --f-middle: #3fd1a6; --f-index: #ffa35c; --f-thumb: #9aa4b2;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.app { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+.work { display: grid; gap: 14px; min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 270px; grid-template-areas: "top top" "main side"; }
+.top { grid-area: top; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+main { grid-area: main; display: grid; gap: 16px; min-width: 0; }
+aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-width: 0; }
+
+@media (max-width: 900px) {
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "side"; }
+}
+
+
+.brand { display: grid; gap: 2px; }
+.brand .name { font: 800 34px/1 var(--font-display); font-stretch: 78%; letter-spacing: .01em; text-wrap: balance; }
+.brand .switch { justify-self: start; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
+  border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; opacity: .8; }
+.brand .switch:hover, .brand .switch:focus-visible { opacity: 1; }
+.brand .sub { color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.today { display: grid; gap: 6px; min-width: 220px; }
+.today .lbl { font-size: 13px; color: var(--muted); }
+.today .lbl b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--ink); border-radius: 3px; transition: width .3s; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.panel h2 { margin: 0 0 10px; font: 700 13px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Stufenleiste */
+.levels { display: flex; flex-wrap: wrap; gap: 5px; }
+.lvl { font: 600 12.5px/1 var(--font-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 999px; padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.lvl[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lvl[disabled] { opacity: .4; cursor: not-allowed; border-style: dotted; }
+.lvl .ok { color: var(--ok); }
+.lvl.grp { border-style: dashed; color: var(--muted); }
+.lvl .n { opacity: .6; font-variant-numeric: tabular-nums; }
+.grp-name { align-self: center; font: 700 11.5px/1 var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 2px 0 6px; }
+.grp-name:first-child { margin-left: 0; }
+.lvl[aria-current="true"] .ok { color: inherit; }
+.lvl:focus-visible, button:focus-visible { outline: 3px solid var(--f-ring); outline-offset: 2px; }
+
+/* Übungsfeld */
+.stage { position: relative; display: grid; gap: 12px; }
+.stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.stage-head h1 { margin: 0; font: 750 24px/1.15 var(--font-display); font-stretch: 85%; text-wrap: balance; }
+.stage-head .goal { color: var(--muted); font-size: 13px; }
+.note { margin: 0; color: var(--muted); max-width: 70ch; }
+/* Buch-Themen: das gewählte Buch färbt die Seite (index.json: thema) */
+body.theme-regency {
+  --bg: #ece2cc; --panel: #fbf6ea; --ink: #2b2118; --muted: #7c6a52; --line: #d8c8a6; --cap: #f3ead6; --cap-ink: #3a2c1e;
+  --font-display: "Cormorant Garamond", "EB Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "EB Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+  background-image: radial-gradient(ellipse at top, rgba(255,255,255,.55), transparent 60%);
+}
+body.theme-maerchen {
+  --bg: #e3e9dc; --panel: #f8fbf3; --ink: #1f2a1c; --muted: #5d6c55; --line: #c6d3b9; --cap: #eef3e6; --cap-ink: #26331f;
+  --font-display: "Palatino Linotype", Palatino, Georgia, serif; --font-body: Georgia, "Palatino Linotype", serif;
+}
+body.theme-viktorianisch {
+  --bg: #dfe3dc; --panel: #f7f6f0; --ink: #1b2420; --muted: #5a665f; --line: #c5ccc3; --cap: #eef0ea; --cap-ink: #222b26;
+  --font-display: "Baskerville", "Libre Baskerville", Georgia, serif; --font-body: Georgia, "Baskerville", serif;
+}
+@media (prefers-color-scheme: dark) {
+  body.theme-regency { --bg: #1d1812; --panel: #27201a; --ink: #efe4cf; --muted: #b4a284; --line: #43382b; --cap: #2f271f; --cap-ink: #eadcc3;
+    background-image: radial-gradient(ellipse at top, rgba(255,214,150,.07), transparent 60%); }
+  body.theme-maerchen { --bg: #131a12; --panel: #1b2419; --ink: #e3ecd9; --muted: #9fb093; --line: #2f3c2b; --cap: #222c1f; --cap-ink: #dfe8d4; }
+  body.theme-viktorianisch { --bg: #121614; --panel: #1a201d; --ink: #e2e7e1; --muted: #9aa69f; --line: #2c3530; --cap: #212824; --cap-ink: #dde3dc; }
+}
+body[class*="theme-"] .text { font-family: var(--font-body); letter-spacing: .01em; }
+body[class*="theme-"] .brand .name::after { content: " ❦"; color: var(--muted); font-weight: 400; }
+body.theme-regency .panel, body.theme-regency .stage { border: 1px solid var(--line); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); }
+.text {
+  --fc: var(--ink);
+  position: relative; font: 400 clamp(18px, min(2.4vw, 3.1dvh), 28px)/1.7 var(--font-mono);
+  height: calc(3 * 1.7em + 16px); overflow: hidden; padding: 8px 4px; border-radius: 8px;
+  overflow-wrap: anywhere; scroll-behavior: smooth; outline: none; color: var(--ink);
+}
+.text .w { white-space: nowrap; }
+.text span.c { color: var(--muted); opacity: .9; border-bottom: 3px solid transparent; transition: color .08s; }
+.text span.c.todo { color: var(--ink); }
+.text span.c.done { color: var(--muted); opacity: .55; }
+.text span.c.err { color: var(--bad); opacity: 1; text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.text span.c.err.done { opacity: .85; }
+.text span.c.cur { color: var(--ink); opacity: 1; border-bottom-color: var(--fc);
+  background: color-mix(in srgb, var(--fc) 16%, transparent); border-radius: 3px 3px 0 0; }
+.text span.c.sp.cur::after { content: ""; }
+.text.shake { animation: shake .18s; }
+@keyframes shake { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+.hint { min-height: 1.6em; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.hint kbd { font: 600 14px/1 var(--font-mono); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+  border-bottom-width: 3px; background: var(--cap); color: var(--cap-ink); }
+.hint .fdot { width: 10px; height: 10px; border-radius: 50%; background: var(--fc, var(--ink)); display: inline-block; }
+.live { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 13px; }
+.live b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; }
+
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(2px); cursor: pointer; text-align: center; padding: 16px; }
+.overlay p { margin: 0; font: 650 18px/1.4 var(--font-body); }
+.overlay small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; margin-top: 4px; }
+
+/* Ergebnis */
+.stage { min-height: 560px; }
+.menu { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 18px; overflow: auto;
+  display: grid; align-content: start; gap: 14px; border: 2px solid var(--ink); }
+.menu h2 { margin: 0; }
+dl.keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; align-items: center; }
+dl.keys dt { display: flex; gap: 4px; flex-wrap: wrap; }
+dl.keys dd { margin: 0; }
+dl.keys kbd, .keyline kbd { font: 600 13px/1 var(--font-mono); padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line);
+  border-bottom-width: 3px; background: var(--cap); color: var(--cap-ink); }
+.keyline { margin: 0; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.rstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.rstats div { display: grid; gap: 2px; min-width: 0; }
+.rstats div.wide { grid-column: 1 / -1; }
+.rstats .k { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.rstats b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.rstats span { color: var(--muted); font-size: 13px; }
+.ladder { width: 100%; height: auto; display: block; max-width: 100%; }
+.ladder .axis { stroke: var(--line); stroke-width: 6; stroke-linecap: round; }
+.ladder .ref { stroke: var(--muted); stroke-width: 2; }
+.ladder .you { fill: var(--ink); }
+.ladder text { fill: var(--muted); font: 11px var(--font-body); }
+.ladder text.youtxt { fill: var(--ink); font-weight: 700; font-size: 12px; }
+.results { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 16px 18px;
+  overflow: auto; container-type: inline-size; }
+.res-grid { display: grid; gap: 14px; }
+.res-main, .res-detail { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@container (min-width: 820px) {
+  .res-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 28px; }
+  .res-detail > .rating { border-top: 0; padding-top: 0; }
+}
+.res-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.cmp { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+.cmp .k { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.cmp-text { margin: 0; font-size: 14px; }
+.cmp-text span { color: var(--muted); }
+.cmp-text .good { color: var(--ok); }
+.ladder .tgt { stroke: var(--ok); stroke-width: 4; stroke-linecap: round; }
+.ladder text.tgttxt { fill: var(--ok); font-weight: 700; }
+.ladder .round { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.rating { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; line-height: 1.45; }
+.rating .row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.rating .k { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.rating .v { min-width: 0; }
+.rating .v b { font-weight: 650; }
+.rating .v span { color: var(--muted); }
+.rating .good { color: var(--ok); } .rating .bad { color: var(--bad); }
+@media (max-width: 560px) { .rating .row { grid-template-columns: minmax(0, 1fr); } }
+.history { display: grid; gap: 12px; }
+.history h3.sub { margin: 8px 0 0; font: 700 13px/1.2 var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.rec { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 14px; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--cap); }
+.rec.next { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); background: color-mix(in srgb, var(--ok) 9%, var(--panel)); }
+.rec.back { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--panel)); }
+.rec .k { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.rec span { color: var(--muted); }
+@media (max-width: 560px) { .rec { grid-template-columns: minmax(0, 1fr); } }
+.history .tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.history .tools h2 { margin: 0; }
+.history select { font: 500 14px var(--font-body); padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--cap); color: var(--ink); }
+.spark { width: 100%; height: auto; display: block; max-width: 100%; }
+.spark .axis { stroke: var(--line); stroke-width: 1; }
+.spark .goal { stroke: var(--muted); stroke-dasharray: 5 5; stroke-width: 1; }
+.spark polyline { fill: none; stroke: var(--ink); stroke-width: 2; opacity: .55; }
+.spark circle { stroke: var(--panel); stroke-width: 1.5; }
+.spark circle.ok { fill: var(--ok); } .spark circle.bad { fill: var(--bad); }
+.spark text { fill: var(--muted); font: 12px var(--font-body); }
+.tbl-wrap { overflow-x: auto; }
+table.hist, table.scale { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.hist th, table.hist td, table.scale th, table.scale td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.hist th, table.scale th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+table.scale td { white-space: normal; }
+table.hist td.good { color: var(--ok); } table.hist td.bad { color: var(--bad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.scale-wrap { margin-top: 18px; display: grid; gap: 12px; }
+.scale-wrap h3 { margin: 0; font: 700 15px/1.3 var(--font-body); }
+.res-nums { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.res-nums div { display: grid; }
+.res-nums b { font: 800 36px/1 var(--font-display); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.res-nums span { color: var(--muted); font-size: 13px; }
+.verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; border: 1px solid currentColor; }
+.pill.good { color: var(--ok); }
+.pill.bad { color: var(--bad); }
+.res-text { margin: 0; max-width: 70ch; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: 600 14px/1 var(--font-body); padding: 10px 14px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--cap); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Tastatur */
+.board { display: grid; gap: 10px; }
+.kb { width: 100%; height: auto; display: block; max-width: 100%; }
+.key rect { fill: color-mix(in srgb, var(--fc) 13%, var(--cap)); stroke: color-mix(in srgb, var(--fc) 45%, var(--line)); stroke-width: 1.2;
+  transition: fill .12s, stroke .12s; }
+.key text { fill: var(--cap-ink); font: 600 15px var(--font-body); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.key text.small { font-size: 10px; font-weight: 500; fill: var(--muted); text-anchor: end; }
+.key text.tiny { font-size: 10.5px; }
+.key .bump { stroke: var(--cap-ink); stroke-width: 2; stroke-linecap: round; opacity: .6; }
+.key .sk { fill: var(--muted); opacity: .7; }
+.key.next rect { fill: var(--fc); stroke: var(--fc); }
+.key.sel rect { fill: var(--fc); stroke: var(--ink); stroke-width: 3; }
+.key.sel text, .key.sel text.small { fill: var(--on-finger); }
+.work.editing .key { cursor: pointer; }
+.layout-ed { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; overflow: auto;
+  display: grid; align-content: start; gap: 10px; border: 2px solid var(--ink); }
+/* Bücher: Auswahl liegt wie das Menü über der Übung */
+.books { position: absolute; inset: 0; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; overflow: auto;
+  display: grid; align-content: start; gap: 10px; border: 2px solid var(--ink); }
+.book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.book { width: 100%; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; text-align: left; }
+.book .n { font: 600 14px/1.5 var(--font-mono); color: var(--muted); grid-row: span 3; }
+.book b { display: block; font: 700 16px/1.25 var(--font-display); }
+.book .meta { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.book small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.book[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.book-lang { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.book-lang .seg { grid-template-columns: repeat(2, 1fr); min-width: 200px; }
+.book-lang [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.book-list li { display: grid; gap: 4px; align-content: start; }
+.own-note { margin: 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; }
+.own-note button { font-size: 12.5px; padding: 3px 10px; }
+.own-form { display: grid; gap: 8px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: end; }
+.own-form label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); min-width: 0; }
+.own-form .wide { grid-column: 1 / -1; }
+.own-form input, .own-form textarea { font: 15px/1.4 var(--font-body); color: var(--ink); background: var(--cap); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; width: 100%; min-width: 0; }
+.books h3.sub { margin: 6px 0 0; }
+.le-info.bad { color: var(--bad); }
+.lvl.buch { border-style: double; border-width: 3px; padding-block: 5px; }
+.le-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.le-head h2 { margin: 0; }
+.le-help { margin: 0; font-size: 14px; }
+.le-key { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: stretch; }
+.le-keyhead { display: grid; align-content: center; min-width: 120px; }
+.le-keyhead b { font: 800 22px/1.1 var(--font-display); }
+.le-keyhead span { color: var(--muted); font-size: 12.5px; }
+.le-field { display: grid; gap: 4px; text-align: left; min-width: 112px; }
+.le-field span { font: 600 11.5px/1 var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.le-field b { font: 600 20px/1 var(--font-mono); }
+.le-field.on { outline: 3px solid var(--f-index); outline-offset: 1px; }
+.le-info { margin: 0; font-size: 13px; color: var(--muted); }
+.le-info .bad { color: var(--bad); }
+.key.next text, .key.next text.small { fill: var(--on-finger); }
+.key.next .bump { stroke: var(--on-finger); }
+.key.hit rect { fill: var(--ok); stroke: var(--ok); }
+.key.miss rect { fill: var(--bad); stroke: var(--bad); }
+.key.hit text, .key.miss text { fill: var(--on-finger); }
+body.help-aus .kb { opacity: .28; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* Seitenleiste */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: var(--cap); padding: 10px 6px; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.vrow { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+/* Fehler statt Tempo: im Buch zählt, wie sauber getippt wird */
+body.in-book .live .speed { display: none; }
+body:not(.in-book) .live .book-only { display: none; }
+.live .err-first b { font-size: 1.15em; }
+.satz-info { min-height: 1.4em; font-size: 14px; color: var(--muted); }
+.satz-info b.gold { color: #b8860b; } .satz-info b.ok { color: var(--ink); } .satz-info b.still { color: var(--bad); }
+.satz-info b.retry { color: var(--bad); }
+.text .c.s-gold { text-decoration: underline 2px #c9a227; text-underline-offset: 6px; }
+.text .c.s-ok { text-decoration: underline 2px var(--muted); text-underline-offset: 6px; }
+.text .c.s-still { text-decoration: underline dotted 2px var(--bad); text-underline-offset: 6px; }
+.vcheck { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.vrow select, .vrow input { width: 100%; min-width: 0; font: inherit; color: var(--ink); }
+.text .c.spoken { text-decoration: underline 2px var(--muted); text-underline-offset: 6px; }
+.side-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.weak { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.weak li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.weak kbd { font: 600 15px/1 var(--font-mono); text-align: center; padding: 5px 0; border-radius: 6px; background: var(--cap);
+  border: 1px solid var(--line); border-bottom-width: 3px; }
+.weak .bar > i { background: var(--bad); }
+.weak small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); font-size: 13px; margin: 0; }
+.weak li.none { display: block; }
+.dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-block; }
+.dots i.on { background: var(--ok); border-color: var(--ok); }
+
+/* Lernhinweise */
+.guide .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 24px; }
+.guide h3 { margin: 0 0 4px; font: 700 15px/1.3 var(--font-body); }
+.guide p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.sources { margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; }
+.sources a { color: inherit; }
+
+/* Ein Bildschirm: Kopf, Übung und Tastatur passen ohne Scrollen ins Fenster.
+   Im Ergebnis und im Menü verschwinden Tastatur und Seitenleiste, das Ergebnis bekommt die ganze Fläche. */
+@media (min-width: 901px) and (min-height: 520px) {
+  body { padding-block: 10px 32px; }
+  .work { height: calc(100dvh - 20px); grid-template-rows: auto minmax(0, 1fr); }
+  main { grid-template-rows: auto minmax(0, 1fr); min-height: 0; gap: 12px; }
+  .work .stage { min-height: 0; }
+  .board { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; padding: 12px 16px; gap: 6px; }
+  .board .kb { height: 100%; min-height: 0; }
+  aside { min-height: 0; overflow: auto; gap: 12px; }
+  aside .panel { padding: 14px 16px; }
+  .work.full { grid-template-areas: "top top" "main main"; }
+  .work.full main { grid-template-rows: minmax(0, 1fr); }
+  .work.full aside { display: none; }
+  .brand .name { font-size: 28px; }
+}
+.work.full .board { display: none; }
+/* Niedrige Fenster: Kopf, Übungsfeld und Ergebnis verdichten, damit die Tastatur groß bleibt */
+@media (min-width: 901px) and (min-height: 520px) and (max-height: 820px) {
+  .brand .sub { display: none; }
+  .brand .name { font-size: 24px; }
+  .top { gap: 8px 20px; }
+  .lvl { padding: 6px 10px; font-size: 12.5px; }
+  .work { gap: 10px; }
+  main { gap: 10px; }
+  .work .stage { padding: 12px 16px; gap: 8px; }
+  .stage-head h1 { font-size: 20px; }
+  .stage .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; font-size: 13.5px; }
+  .hint { font-size: 14px; }
+  .legend { font-size: 12px; gap: 4px 12px; }
+  .results { padding: 12px 16px; }
+  .res-main, .res-detail { gap: 9px; }
+  .res-nums b { font-size: 30px; }
+  .rating { font-size: 13px; line-height: 1.35; gap: 4px; }
+  .res-nums b { font-size: 28px; }
+  .rstats .k { font-size: 11px; }
+  .rec { padding: 8px 12px; }
+  .rstats { gap: 4px 14px; padding-top: 6px; }
+  .rstats span { font-size: 12px; }
+  .cmp-text { font-size: 13px; }
+  button { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+
+<div class="app">
+ <div class="work">
+  <header class="top">
+    <div class="brand">
+      <span class="name">TaleTyper</span>
+      <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
+      <a class="switch" id="btnBooksTop" href="#" data-buch>Bücher wählen (Esc, dann U)</a>
+    </div>
+    <div class="today">
+      <span class="lbl" id="todayLbl">Heute geübt: <b>0</b> von 15 Minuten</span>
+      <div class="bar"><i id="todayBar"></i></div>
+    </div>
+    <nav class="levels" id="levels" aria-label="Stufen"></nav>
+  </header>
+
+  <main>
+    <section class="panel stage" aria-label="Übung">
+      <div class="stage-head">
+        <h1 id="lvlTitle">Stufe 1 · Grundreihe</h1>
+        <span class="goal" id="lvlGoal"></span>
+      </div>
+      <p class="note" id="lvlNote"></p>
+      <div class="text" id="text" aria-label="Übungstext"></div>
+      <div class="hint" id="hint"></div>
+      <div class="satz-info" id="satzInfo" aria-live="polite"></div>
+      <div class="live">
+        <span class="err-first">Fehler <b id="liveErr">0</b></span>
+        <span>Genauigkeit <b id="liveAcc">100 %</b></span>
+        <span class="book-only">Fehlerfreie Sätze <b id="livePerfect">0 von 0</b></span>
+        <span class="speed">Anschläge pro Minute <b id="liveApm">0</b></span>
+        <span class="speed">WPM <b id="liveWpm">0</b></span>
+        <span>Fortschritt <b id="liveProg">0 %</b></span>
+        <span>Esc: Menü und Pause</span>
+      </div>
+      <div class="overlay" id="focusOverlay" hidden>
+        <p>Einmal hier klicken oder mit Tab hineinspringen, dann tippen<small>Danach geht alles über die Tastatur. Esc öffnet das Menü.</small></p>
+      </div>
+      <div class="menu" id="menu" hidden aria-label="Menü">
+        <h2>Pause · alles über die Tastatur</h2>
+        <dl class="keys">
+          <dt><kbd>Enter</kbd><kbd>Esc</kbd></dt><dd>Weiter tippen, die Zeit läuft dann weiter</dd>
+          <dt><kbd>N</kbd></dt><dd>Neue Runde auf dieser Stufe</dd>
+          <dt><kbd>1</kbd>–<kbd>23</kbd></dt><dd>Stufe wählen, ab 10 zwei Ziffern hintereinander (1 dann 4 für Stufe 14)</dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd id="menuArrows">Stufe zurück oder vor</dd>
+          <dt><kbd>U</kbd></dt><dd>Bücher: ein echtes Buch lesen und dabei tippen</dd>
+          <dt><kbd>H</kbd></dt><dd id="menuHelp">Hilfe umschalten</dd>
+          <dt><kbd>A</kbd></dt><dd id="menuVoice">Vorlesen umschalten</dd>
+          <dt><kbd>R</kbd></dt><dd id="menuAtmo">Atmosphäre und Geräusche an oder aus</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Beim Tippen: den aktuellen Satz vorlesen</dd>
+          <dt><kbd>Z</kbd></dt><dd id="menuTarget">Ziel ändern</dd>
+          <dt><kbd>G</kbd></dt><dd id="menuFocus">Schwerpunkt umschalten</dd>
+          <dt><kbd>E</kbd></dt><dd id="menuUnit">Einheit umschalten</dd>
+          <dt><kbd>B</kbd></dt><dd>Tastenbelegung ändern</dd>
+          <dt><kbd>V</kbd></dt><dd>Zum Verlauf springen</dd>
+          <dt><kbd>F</kbd></dt><dd>Verlauf nach Stufe filtern (nächster Filter)</dd>
+          <dt><kbd>K</kbd></dt><dd>Verlauf als Tabelle kopieren</dd>
+          <dt><kbd>S</kbd></dt><dd>Zu „Wo stehst du?“ springen</dd>
+          <dt><kbd>L</kbd></dt><dd>Zu „So übst du richtig“ springen</dd>
+          <dt><kbd>O</kbd></dt><dd>Nach oben zum Üben</dd>
+          <dt><kbd>Bild ↑</kbd><kbd>Bild ↓</kbd></dt><dd>Seite blättern</dd>
+        </dl>
+      </div>
+      <div class="books" id="books" hidden aria-label="Bücher">
+        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" data-act="books-close">Schließen (Esc)</button></div>
+        <p class="le-help">Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.</p>
+        <div class="book-lang"><span>Sprache der Texte (S)</span>
+          <div class="seg" role="group" aria-label="Sprache der Texte" id="bookLang">
+            <button type="button" data-lang="de">Deutsch</button>
+            <button type="button" data-lang="en">Englisch</button>
+          </div>
+        </div>
+        <ol class="book-list" id="bookList"></ol>
+        <div class="btns"><button type="button" id="btnLeaveBook" data-act="books-leave">Zurück zu den Stufen (0)</button></div>
+        <p class="le-info" id="bookInfo"></p>
+        <h3 class="sub">Eigener Text</h3>
+        <p class="le-info" id="ownEmpty">Noch kein eigener Text. Lade unten eine .txt-Datei oder füge Text ein.</p>
+        <ol class="book-list" id="ownList"></ol>
+        <div class="own-form">
+          <label>Titel <input type="text" id="ownTitle" maxlength="80" placeholder="zum Beispiel der Buchtitel"></label>
+          <label>Textdatei (.txt) <input type="file" id="ownFile" accept=".txt,text/plain"></label>
+          <label class="wide">oder Text einfügen <textarea id="ownText" rows="3" placeholder="Text hier einfügen"></textarea></label>
+          <div class="btns"><button type="button" class="primary" data-act="own-add">Text übernehmen</button></div>
+        </div>
+        <p class="le-info">Der eigene Text bleibt in diesem Browser gespeichert und wird nirgendwohin hochgeladen. Er wird wie die Bücher in Abschnitte geteilt, mit den Satzregeln der oben gewählten Sprache. Höchstens 3.000.000 Zeichen je Text.</p>
+        <p class="le-info" id="ownInfo" role="status"></p>
+      </div>
+      <div class="layout-ed" id="layoutEd" hidden aria-label="Tastenbelegung anpassen">
+        <div class="le-head"><h2>Tastenbelegung anpassen</h2><button type="button" data-act="close">Fertig (Esc)</button></div>
+        <p class="le-help" id="leHelp"></p>
+        <div class="le-key" id="leKey"></div>
+        <div class="btns">
+          <button type="button" class="primary" data-act="wiz-b">Assistent: alle Tasten (1)</button>
+          <button type="button" data-act="wiz-s">Shift-Zeichen (2)</button>
+          <button type="button" data-act="wiz-hc">Superkeys halten (3)</button>
+          <button type="button" data-act="import">Bazecor-Datei laden (L)</button>
+          <button type="button" data-act="reset">Standard (R)</button>
+        </div>
+        <input type="file" id="bzFile" accept=".json,application/json" hidden>
+        <p class="le-info" id="leInfo"></p>
+      </div>
+      <div class="results" id="results" hidden>
+       <div class="res-grid">
+        <div class="res-main">
+        <div class="res-top">
+          <div class="res-nums">
+            <div><b id="resAcc">0 %</b><span>Genauigkeit</span></div>
+            <div><b id="resApm">0</b><span>Anschläge pro Minute</span></div>
+            <div><b id="resWpm">0</b><span>WPM (Wörter/min)</span></div>
+            <div><b id="resTime">0 s</b><span>Zeit</span></div>
+          </div>
+          <div class="verdict" id="resVerdict"></div>
+        </div>
+        <p class="res-text" id="resText"></p>
+        <div class="rec" id="resRec"></div>
+        <div class="btns">
+          <button class="primary" id="btnRec" type="button">Empfehlung annehmen (Enter)</button>
+          <button id="btnAgain" type="button">Wiederholen (W oder Esc)</button>
+          <button id="btnPrevLvl" type="button">Vorherige Stufe (←)</button>
+          <button id="btnNextLvl" type="button">Nächste Stufe (→)</button>
+          <button id="btnHelpRec" type="button" hidden></button>
+        </div>
+        <p class="keyline"><span><kbd>1</kbd>–<kbd>23</kbd> Stufe</span><span><kbd>Z</kbd> Ziel</span><span><kbd>G</kbd> Schwerpunkt</span><span><kbd>E</kbd> WPM</span><span><kbd>H</kbd> Hilfe</span><span><kbd>M</kbd> Menü und mehr</span></p>
+        <div class="cmp">
+          <span class="k">Im Vergleich mit anderen</span>
+          <svg class="ladder" id="resLadder" viewBox="0 0 520 100" role="img" aria-label="Dein Tempo im Vergleich mit anderen"></svg>
+          <p class="cmp-text" id="resCmp"></p>
+        </div>
+        </div>
+        <div class="res-detail">
+          <div class="rating" id="resRating"></div>
+          <div class="rstats" id="resStats"></div>
+        </div>
+       </div>
+      </div>
+    </section>
+
+    <section class="panel board" aria-label="Deine Defy, Ebene 1">
+      <svg class="kb" id="kb" viewBox="392 176 944 462" role="img" aria-label="Dygma Defy, Ebene 1 mit Fingerfarben"></svg>
+      <div class="legend" id="legend"></div>
+    </section>
+  </main>
+
+  <aside>
+    <section class="panel">
+      <h2>Hilfe</h2>
+      <div class="seg" role="group" aria-label="Hilfe">
+        <button type="button" id="helpVoll" data-help="voll">Taste zeigen</button>
+        <button type="button" id="helpFinger" data-help="finger">Nur Finger</button>
+        <button type="button" id="helpAus" data-help="aus">Aus</button>
+      </div>
+      <p class="side-note" id="helpNote"></p>
+    </section>
+    <section class="panel" id="voicePanel">
+      <h2>Vorlesen</h2>
+      <div class="seg seg4" role="group" aria-label="Vorlesen">
+        <button type="button" data-voice="aus">Aus</button>
+        <button type="button" data-voice="nach">Danach</button>
+        <button type="button" data-voice="vor">Vorher</button>
+        <button type="button" data-voice="wort">Wort</button>
+      </div>
+      <label class="vrow">Tempo <input type="range" id="voiceRate" min="0.6" max="1.6" step="0.1" value="1"></label>
+      <label class="vrow">Stimme <select id="voiceName"></select></label>
+      <label class="vcheck"><input type="checkbox" id="atmoOn"> Atmosphäre und Geräusche (R)</label>
+      <p class="side-note" id="voiceNote"></p>
+    </section>
+    <section class="panel">
+      <h2>Schwache Tasten</h2>
+      <ul class="weak" id="weak"></ul>
+      <p class="side-note">Diese Tasten kommen in den nächsten Runden öfter dran.</p>
+    </section>
+    <section class="panel">
+      <h2>Tastatur</h2>
+      <label class="vrow">Layout <select id="layoutSel"></select></label>
+      <button type="button" id="btnLayout" hidden>Tastenbelegung ändern (B)</button>
+      <p class="side-note" style="margin:0" id="layoutNote">Wähle das Layout deiner Tastatur. Die Stufen üben auf jedem Layout dieselben Finger, die Bücher brauchen die Buchstaben ihrer Sprache.</p><p hidden> Zu lang gehalten kommt das Sonderzeichen, dann landet die Taste bei den schwachen Tasten.</p>
+    </section>
+  </aside>
+ </div>
+
+  <section class="panel history" aria-label="Verlauf">
+    <div class="tools">
+      <h2>Verlauf</h2>
+      <div class="btns">
+        <label class="sr" for="histFilter">Stufe auswählen</label>
+        <select id="histFilter"></select>
+        <button type="button" id="btnCsv">Als Tabelle kopieren</button>
+      </div>
+    </div>
+    <svg class="spark" id="spark" viewBox="0 0 640 150" role="img" aria-label="Anschläge pro Minute je Runde"></svg>
+    <p class="side-note" id="histSummary" style="margin:0"></p>
+    <h3 class="sub" id="standHead">Wo stehst du?</h3>
+    <p class="side-note" id="standNote" style="margin:0"></p>
+    <svg class="ladder" id="ladder" viewBox="0 0 640 100" role="img" aria-label="Dein Tempo im Vergleich mit anderen"></svg>
+    <div class="tbl-wrap">
+      <table class="hist">
+        <thead><tr><th>Vergleich</th><th>Anschläge/min</th><th>Wörter/min</th><th>Dein Abstand</th><th>Quelle</th></tr></thead>
+        <tbody id="standBody"></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Fortschritt je Stufe</h3>
+    <div class="tbl-wrap">
+      <table class="hist">
+        <thead><tr><th>Stufe</th><th>Runden</th><th>Anfang Ø</th><th>Jetzt Ø</th><th>Tempo</th><th>Genauigkeit</th><th>Trend je Runde</th><th>Stand</th></tr></thead>
+        <tbody id="progBody"></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Alle Runden</h3>
+    <div class="tbl-wrap">
+      <table class="hist">
+        <thead><tr><th>Datum</th><th>Stufe</th><th>Anschläge/min</th><th>Wörter/min</th><th>Genauigkeit</th><th>Tempo</th><th>Bestanden</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel guide" aria-label="So übst du richtig">
+    <h2>So übst du richtig</h2>
+    <div class="grid">
+      <div><h3>Kurz und oft</h3><p>Zehn bis fünfzehn Minuten, ein- bis zweimal am Tag. Verteilte kurze Einheiten bringen pro Übungsstunde mehr als lange Blöcke.</p></div>
+      <div><h3>Immer derselbe Finger</h3><p>Jede Taste gehört zu genau einem Finger, die Farben zeigen welcher. Eine feste Zuordnung und ruhige Hände sagen das Tempo besser voraus als die Zahl der Finger.</p></div>
+      <div><h3>Genau vor schnell</h3><p>Im Schwerpunkt „Genauigkeit zuerst“ gilt eine Stufe ab 98 % Genauigkeit, das Tempo muss nur 60 % des Stufenziels erreichen. Mit G schaltest du auf „ausgewogen“ (95 % und volles Tempo). Beides sind Regeln dieses Trainers, keine Normen.</p></div>
+      <div><h3>Nicht hinschauen</h3><p>Schalte die Hilfe schrittweise ab: erst „Nur Finger“, dann „Aus“. Wer sich beim Üben auf eine Hilfe stützt, kann es ohne sie oft schlechter.</p></div>
+      <div><h3>Vorauslesen</h3><p>Lies das nächste Wort, während du das aktuelle tippst. Schnelle Schreiber bereiten den nächsten Anschlag schon vor.</p></div>
+      <div><h3>International vergleichen</h3><p>WPM sind Anschläge pro Minute geteilt durch 5. Online-Tests wie Monkeytype oder 10fastfingers nutzen meist häufige Wörter in Kleinschreibung ohne Satzzeichen, dazu passt Stufe 13. Studien wie die von Aalto nutzen ganze Sätze, dazu passen die Stufen 16, 17 und 22. Mit E schaltest du den Vergleich auf WPM.</p></div>
+      <div><h3>Eigene Tastenbelegung</h3><p>Hast du in Bazecor Tasten anders belegt, öffne mit B die Tastenbelegung. Der Assistent markiert jede Taste, du drückst sie einfach auf der Defy. Die Stufen richten sich nach der Position: Stufe 1 bleibt die Grundreihe.</p></div>
+      <div><h3>Ohne Maus</h3><p>Esc öffnet ein Menü mit allen Befehlen. Im Ergebnis: Enter nimmt die Empfehlung an, W wiederholt, Pfeile oder Ziffern wählen die Stufe.</p></div>
+      <div><h3>Bücher tippen</h3><p>Mit U oder dem Knopf „Bücher“ wählst du ein gemeinfreies Buch, deutsch oder englisch (Sprache in der Auswahl umschalten), oder lädst einen eigenen Text als .txt-Datei; der bleibt in deinem Browser. Nach jedem Abschnitt kommt sofort der nächste, und beim nächsten Mal geht es dort weiter, wo du aufgehört hast. Diese Runden zählen zur Übungszeit und zu den schwachen Tasten, aber nicht zum Verlauf der Stufen.</p></div>
+      <div><h3>Schwächen gezielt</h3><p>Der Trainer merkt sich, bei welchen Tasten du zögerst oder dich vertippst, und baut sie häufiger ein.</p></div>
+    </div>
+    <div class="scale-wrap">
+      <h3>Was die Zahlen bedeuten</h3>
+      <p class="side-note" style="margin:0">Wörter pro Minute sind Anschläge pro Minute geteilt durch 5. Mit der Allgemeinheit vergleichbar sind nur die Stufen 16, 17 und 22 (Groß und klein, Sätze, Ausdauer), denn nur dort tippst du echten Text mit Großschreibung. Die übrigen Stufen vergleichst du am besten mit deinen eigenen Runden.</p>
+      <div class="tbl-wrap">
+        <table class="scale">
+          <thead><tr><th>Anschläge/min</th><th>Wörter/min</th><th>Tempo</th><th>Bedeutung</th></tr></thead>
+          <tbody id="scaleBody"></tbody>
+        </table>
+      </div>
+      <div class="tbl-wrap">
+        <table class="scale">
+          <thead><tr><th>Genauigkeit</th><th>Bewertung</th><th>Bedeutung</th></tr></thead>
+          <tbody id="accBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sources">
+      <span>Aalto-Universität (2018), Mitteilung zur Studie von Dhakal, Feit, Kristensson &amp; Oulasvirta mit 168 000 Teilnehmenden: <a href="https://www.aalto.fi/en/news/the-traits-of-fast-typists-discovered-by-analysing-136-million-keystrokes" target="_blank" rel="noopener">die meisten tippen 30 bis 60 Wörter pro Minute, manche über 120</a>. Die Abstufungen innerhalb dieses Bereichs und die Genauigkeitsstufen sind Trainingsregeln dieses Trainers, keine gemessenen Normen.</span>
+      <span>Durchschnitt 52 Wörter/min und Schnellste etwa 120 Wörter/min: <a href="https://www.eng.cam.ac.uk/node/4574" target="_blank" rel="noopener">Universität Cambridge (2018)</a>, Zusammenfassung derselben Studie.</span>
+      <span>Bürokräfte: keine einheitliche Norm. Ratgeber nennen 200 bis 400 Anschläge/min, Stellenanzeigen oft mindestens 250; im öffentlichen Dienst galten früher mindestens 270 (<a href="https://www.uni-trier.de/fileadmin/organisation/SNW/ueber_uns/Aktivitaeten/DieSchreibkraft.pdf" target="_blank" rel="noopener">Uni Trier, historisch</a>).</span>
+      <span>Wettbewerb: 734 Anschläge/min nahezu fehlerfrei beim Intersteno-Kongress 2011 laut Bericht, nicht offiziell geprüft (Überblick: <a href="https://en.wikipedia.org/wiki/Speed_typing_contest" target="_blank" rel="noopener">Wikipedia</a>).</span>
+      <span>Baddeley &amp; Longman (1978), Ergonomics 21(8): Tastaturtraining bei Postangestellten, kürzere verteilte Einheiten lernten pro Stunde schneller.</span>
+      <span>Salmoni, Schmidt &amp; Walter (1984), Psychological Bulletin 95(3), <a href="https://pubmed.ncbi.nlm.nih.gov/6399752/" target="_blank" rel="noopener">PubMed 6399752</a>: zu viel Rückmeldung beim Üben verschlechtert das Behalten.</span>
+      <span>Feit, Weir &amp; Oulasvirta (2016), CHI ’16, <a href="https://userinterfaces.aalto.fi/how-we-type/" target="_blank" rel="noopener">How We Type</a>: feste Finger-Tasten-Zuordnung, Vorbereitung und wenig Handbewegung sagen das Tempo voraus.</span>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+"use strict";
+const $ = (s) => document.querySelector(s);
+// Dieselbe Datei läuft unter /klassisch/ als Trainer für eine normale Tastatur (gleiche Stufen und Regeln, eigener Speicher).
+const CLASSIC = true;                       // TaleTyper: nur die normale Tastatur (die Defy-Fassung ist defy-tipptrainer)
+const STORE_KEY = "taleTyper.v1";
+const DAILY_GOAL_MIN = 15;
+// Schwerpunkt: "genau" (Standard) verlangt 98 % und nur eine niedrige Tempo-Untergrenze,
+// "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
+const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
+const speedGoal = (L) => (S.focus === "ausgewogen" ? L.goal : Math.round((L.goal * 0.6) / 5) * 5);
+const focusName = () => (S.focus === "ausgewogen" ? "Ausgewogen" : "Genauigkeit zuerst");
+const PASS_ROUNDS = 2;
+
+// ---------- Finger ----------
+const FINGERS = {
+  lp: { name: "kleiner Finger links", v: "--f-pinky" },
+  lr: { name: "Ringfinger links", v: "--f-ring" },
+  lm: { name: "Mittelfinger links", v: "--f-middle" },
+  li: { name: "Zeigefinger links", v: "--f-index" },
+  th: { name: "Daumen", v: "--f-thumb" },
+  ri: { name: "Zeigefinger rechts", v: "--f-index" },
+  rm: { name: "Mittelfinger rechts", v: "--f-middle" },
+  rr: { name: "Ringfinger rechts", v: "--f-ring" },
+  rp: { name: "kleiner Finger rechts", v: "--f-pinky" },
+};
+
+// ---------- Deine Defy, Ebene 1 (aus dem Bazecor-Screenshot) ----------
+// k(Beschriftung, Grundzeichen, Shift-Zeichen, Superkey, id)
+const k = (l, b, s, sk, id, h) => ({ l, b: b || null, s: s || null, sk: !!sk, id: id || null, hc: sk ? (h || s || null) : null });
+const DEFY_COLS = [
+  // linke Hälfte
+  { x: 428, ys: [242, 298, 355, 411], f: "lp", keys: [k("Esc"), k("Tab"), k("Shift", 0, 0, 0, "LS"), k("Shift", 0, 0, 0, "LS2")] },
+  { x: 485, ys: [242, 298, 355, 411], f: "lp", keys: [k("1", "1", "!", 1), k("Q", "q", "Q", 1, 0, "@"), k("A", "a", "A"), k("Y", "y", "Y")] },
+  { x: 541, ys: [221, 278, 334, 391], f: "lr", keys: [k("2", "2", "\"", 1), k("W", "w", "W"), k("S", "s", "S"), k("X", "x", "X", 1, 0, "Strg")] },
+  { x: 597, ys: [207, 264, 322, 378], f: "lm", keys: [k("3", "3", "§", 1), k("E", "e", "E", 1, 0, "€"), k("D", "d", "D"), k("C", "c", "C", 1, 0, "Strg")] },
+  { x: 655, ys: [221, 278, 334, 391], f: "li", keys: [k("4", "4", "$", 1), k("R", "r", "R"), k("F", "f", "F"), k("V", "v", "V", 1, 0, "Strg")] },
+  { x: 711, ys: [221, 278, 334, 391], f: "li", keys: [k("5", "5", "%", 1), k("T", "t", "T"), k("G", "g", "G"), k("B", "b", "B")] },
+  { x: 768, ys: [250, 307, 364], f: "li", keys: [k("⌫"), k("Entf"), k("<", "<", ">", 1)] },
+  // rechte Hälfte
+  { x: 960, ys: [250, 307, 364], f: "ri", keys: [k("´"), k("+", "+", "*", 1), k("#", "#", "'", 1)] },
+  { x: 1017, ys: [221, 278, 334, 391], f: "ri", keys: [k("6", "6", "&", 1), k("Z", "z", "Z"), k("H", "h", "H"), k("N", "n", "N")] },
+  { x: 1073, ys: [221, 278, 334, 391], f: "ri", keys: [k("7", "7", "/", 1), k("U", "u", "U"), k("J", "j", "J"), k("M", "m", "M")] },
+  { x: 1131, ys: [207, 264, 322, 378], f: "rm", keys: [k("8", "8", "(", 1), k("I", "i", "I"), k("K", "k", "K"), k(",", ",", ";", 1)] },
+  { x: 1187, ys: [221, 278, 334, 391], f: "rr", keys: [k("9", "9", ")", 1), k("O", "o", "O"), k("L", "l", "L"), k(".", ".", ":", 1)] },
+  { x: 1243, ys: [242, 298, 355, 411], f: "rp", keys: [k("0", "0", "=", 1), k("P", "p", "P"), k("Ö", "ö", "Ö"), k("-", "-", "_")] },
+  { x: 1300, ys: [242, 298, 355, 411], f: "rp", keys: [k("ß", "ß", "?", 1), k("Ü", "ü", "Ü"), k("Ä", "ä", "Ä"), k("Shift", 0, 0, 0, "RS")] },
+];
+const THUMBS_L = [
+  { id: "tL1", l: "L1", cx: 608, cy: 451, w: 68, h: 44, r: 0 },
+  { id: "tS3", l: "S3", cx: 676, cy: 451, w: 52, h: 44, r: 0 },
+  { id: "tS2", l: "S2", cx: 734, cy: 458, w: 52, h: 44, r: 12 },
+  { id: "tEnL", l: "Enter", cx: 783, cy: 483, w: 54, h: 44, r: 38 },
+  { id: "tCtrl", l: "Strg", cx: 610, cy: 505, w: 62, h: 44, r: 0 },
+  { id: "tSupL", l: "Super", cx: 669, cy: 505, w: 50, h: 44, r: 0 },
+  { id: "tAltL", l: "Alt", cx: 724, cy: 517, w: 50, h: 44, r: 25 },
+  { id: "tSpL", l: "Leertaste", cx: 808, cy: 572, w: 88, h: 54, r: 58, space: true },
+];
+const RIGHT_NAMES = { tL1: ["tL6", "L6"], tS3: ["tS5", "S5"], tS2: ["tS4", "S4"], tEnL: ["tEnR", "Enter"], tCtrl: ["tBT", "BT"],
+  tSupL: ["tSupR", "Super"], tAltL: ["tAltR", "Alt Gr"], tSpL: ["tSpR", "Leertaste"] };
+// ---------- Normale Tastatur (ISO, deutsches QWERTZ), Fingerzuordnung nach dem klassischen Zehnfingersystem ----------
+// jede Taste eine eigene "Spalte": x, y, Breite in Einheiten; ka(...) = Taste mit Zeichen über Alt Gr
+const ka = (l, b, s, ag, id) => ({ ...k(l, b, s, 0, id), ag: ag || null });
+const U = 56;
+// Länder-Layouts auf derselben ISO-Tastenform: je Reihe die Zeichentasten als "grund umschalt altgr" (Leerzeichen trennt,
+// "_" = leer, ¦ trennt die Tasten). Reihe 1: 13 Tasten vor ⌫, Reihe 2: 12 nach Tab, Reihe 3: 12 nach Feststell, Reihe 4: ISO-Taste + 10.
+// Die Stufen hängen an den Tastenpositionen: Stufe 1 ist auf jedem Layout die Grundreihe.
+const LAYOUTS = {
+  de: { name: "Deutsch (QWERTZ)", dead: "^´`", rows: [
+    "^ ° _¦1 ! _¦2 \" ²¦3 § ³¦4 $ _¦5 % _¦6 & _¦7 / {¦8 ( [¦9 ) ]¦0 = }¦ß ? \\¦´ ` _",
+    "q Q @¦w W _¦e E €¦r R _¦t T _¦z Z _¦u U _¦i I _¦o O _¦p P _¦ü Ü _¦+ * ~",
+    "a A _¦s S _¦d D _¦f F _¦g G _¦h H _¦j J _¦k K _¦l L _¦ö Ö _¦ä Ä _¦# ' _",
+    "< > |¦y Y _¦x X _¦c C _¦v V _¦b B _¦n N _¦m M µ¦, ; _¦. : _¦- _ _"] },
+  uk: { name: "English UK (QWERTY)", rows: [
+    "` ¬ _¦1 ! _¦2 \" _¦3 £ _¦4 $ €¦5 % _¦6 ^ _¦7 & _¦8 * _¦9 ( _¦0 ) _¦- _ _¦= + _",
+    "q Q _¦w W _¦e E é¦r R _¦t T _¦y Y _¦u U ú¦i I í¦o O ó¦p P _¦[ { _¦] } _",
+    "a A á¦s S _¦d D _¦f F _¦g G _¦h H _¦j J _¦k K _¦l L _¦; : _¦' @ _¦# ~ _",
+    "\\ | _¦z Z _¦x X _¦c C _¦v V _¦b B _¦n N _¦m M _¦, < _¦. > _¦/ ? _"] },
+  us: { name: "English US (QWERTY)", rows: [
+    "` ~ _¦1 ! _¦2 @ _¦3 # _¦4 $ _¦5 % _¦6 ^ _¦7 & _¦8 * _¦9 ( _¦0 ) _¦- _ _¦= + _",
+    "q Q _¦w W _¦e E _¦r R _¦t T _¦y Y _¦u U _¦i I _¦o O _¦p P _¦[ { _¦] } _",
+    "a A _¦s S _¦d D _¦f F _¦g G _¦h H _¦j J _¦k K _¦l L _¦; : _¦' \" _¦\\ | _",
+    "_ _ _¦z Z _¦x X _¦c C _¦v V _¦b B _¦n N _¦m M _¦, < _¦. > _¦/ ? _"] },
+  fr: { name: "Français (AZERTY)", dead: "^¨", rows: [
+    "² _ _¦& 1 _¦é 2 ~¦\" 3 #¦' 4 {¦( 5 [¦- 6 |¦è 7 `¦_ 8 \\¦ç 9 ^¦à 0 @¦) ° ]¦= + }",
+    "a A _¦z Z _¦e E €¦r R _¦t T _¦y Y _¦u U _¦i I _¦o O _¦p P _¦^ ¨ _¦$ £ ¤",
+    "q Q _¦s S _¦d D _¦f F _¦g G _¦h H _¦j J _¦k K _¦l L _¦m M _¦ù % _¦* µ _",
+    "< > _¦w W _¦x X _¦c C _¦v V _¦b B _¦n N _¦, ? _¦; . _¦: / _¦! § _"] },
+  es: { name: "Español (QWERTY)", dead: "`´^¨", rows: [
+    "º ª \\¦1 ! |¦2 \" @¦3 · #¦4 $ ~¦5 % €¦6 & ¬¦7 / _¦8 ( _¦9 ) _¦0 = _¦' ? _¦¡ ¿ _",
+    "q Q _¦w W _¦e E €¦r R _¦t T _¦y Y _¦u U _¦i I _¦o O _¦p P _¦` ^ [¦+ * ]",
+    "a A _¦s S _¦d D _¦f F _¦g G _¦h H _¦j J _¦k K _¦l L _¦ñ Ñ _¦´ ¨ {¦ç Ç }",
+    "< > _¦z Z _¦x X _¦c C _¦v V _¦b B _¦n N _¦m M _¦, ; _¦. : _¦- _ _"] },
+};
+const LAYOUT_KEY = "taleTyper.layout";
+const layoutGuess = () => { const l = (navigator.language || "de").toLowerCase();
+  return l.startsWith("fr") ? "fr" : l.startsWith("es") ? "es" : l === "en-gb" ? "uk" : l.startsWith("en") ? "us" : "de"; };
+let LAYOUT_ID = (() => { try { return localStorage.getItem(LAYOUT_KEY); } catch (e) { return null; } })();
+if (!LAYOUTS[LAYOUT_ID]) LAYOUT_ID = layoutGuess();
+const FINGER_ROWS = [
+  ["lp", "lp", "lr", "lm", "li", "li", "ri", "ri", "rm", "rr", "rp", "rp", "rp"],
+  ["lp", "lr", "lm", "li", "li", "ri", "ri", "rm", "rr", "rp", "rp", "rp"],
+  ["lp", "lr", "lm", "li", "li", "ri", "ri", "rm", "rr", "rp", "rp", "rp"],
+  ["lp", "lp", "lr", "lm", "li", "li", "ri", "ri", "rm", "rr", "rp"]];
+function layoutRows(id) {
+  const L = LAYOUTS[id].rows.map((r, ri) => r.split("¦").map((t, i) => {
+    const dead = LAYOUTS[id].dead || "";        // Tottasten geben allein kein Zeichen: nur beschriften
+    const [b, sh, ag] = t.split(" ").map((x) => (x === "_" || x === undefined || dead.includes(x) ? null : x));
+    const raw = t.split(" ")[0], label = b && /^\p{Ll}$/u.test(b) && sh === b.toUpperCase() ? sh : (raw === "_" ? " " : raw);
+    return [FINGER_ROWS[ri][i], 1, b || sh ? ka(label, b, sh, ag) : ka(label)];
+  }));
+  return [
+    { y: 216, x: 400, keys: [...L[0], ["rp", 2, ka("⌫")]] },
+    { y: 273, x: 400, keys: [["lp", 1.5, ka("Tab")], ...L[1], ["rp", 1.5, ka("Enter")]] },
+    { y: 330, x: 400, keys: [["lp", 1.75, ka("Feststell")], ...L[2]] },
+    { y: 387, x: 400, keys: [["lp", 1.25, ka("Shift", 0, 0, 0, "LS")], ...L[3], ["rp", 2.75, ka("Shift", 0, 0, 0, "RS")]] },
+  ];
+}
+// Position (Spalte) jedes Zeichens auf dem deutschen Layout: daran hängen die Stufen (chars in LEVELS sind deutsch)
+const DE_POS = {};
+layoutRows("de").flatMap((r) => r.keys).forEach(([, , key], ci) => { if (key.b) DE_POS[key.b] = ci; });
+const CLASSIC_ROWS = layoutRows(LAYOUT_ID);
+const CLASSIC_COLS = [];
+for (const row of CLASSIC_ROWS) {
+  let x = row.x;
+  for (const [f, w, key] of row.keys) {
+    const tall = key.l === "Enter", sx = tall ? x + 0.25 * U : x, sw = tall ? w - 0.25 : w;   // ISO-Enter: über zwei Reihen, rechts vom #
+    CLASSIC_COLS.push({ x: sx + (sw * U - 6) / 2, ys: [tall ? row.y + 28 : row.y], f, w: sw * U - 6, h: tall ? 107 : 50, keys: [key] });
+    x += w * U;
+  }
+}
+const CLASSIC_THUMBS = (() => {
+  const y = 444, out = []; let x = 400;
+  for (const [id, l, w] of [["tCtrlL", "Strg", 1.25], ["tWinL", "Win", 1.25], ["tAlt", "Alt", 1.25], ["tSp", "Leertaste", 6.25],
+                            ["AGR", "Alt Gr", 1.25], ["tWinR", "Win", 1.25], ["tMenu", "Menü", 1.25], ["tCtrlR", "Strg", 1.25]]) {
+    out.push({ id, l, cx: x + (w * U - 6) / 2, cy: y, w: w * U - 6, h: 50, r: 0, space: id === "tSp" });
+    x += w * U;
+  }
+  return out;
+})();
+const COLS = CLASSIC ? CLASSIC_COLS : DEFY_COLS;
+const THUMBS = CLASSIC ? CLASSIC_THUMBS : THUMBS_L.concat(THUMBS_L.map((t) => ({ ...t, id: RIGHT_NAMES[t.id][0], l: RIGHT_NAMES[t.id][1], cx: 1728 - t.cx, r: -t.r })));
+
+const KEYS = [];      // alle Tasten mit Geometrie
+const CHARMAP = {};   // Zeichen -> { key, shift }
+COLS.forEach((col, ci) => col.keys.forEach((key, ri) => {
+  const id = key.id || ("k" + ci + "_" + ri);
+  const rec = { id, l: key.l, b: key.b, s: key.s, hc: key.hc, sk: key.sk, ag: key.ag || null, f: col.f, cx: col.x, cy: col.ys[ri],
+    w: col.w || 50, h: col.h || 50, r: 0, left: CLASSIC ? col.f[0] === "l" : col.x < 864, home: key.l === "F" || key.l === "J" };
+  KEYS.push(rec);
+  if (key.b) CHARMAP[key.b] = { key: rec, shift: false };
+  if (key.s) CHARMAP[key.s] = { key: rec, shift: true, hold: key.hc === key.s };
+  if (key.hc && key.hc.length === 1 && !CHARMAP[key.hc]) CHARMAP[key.hc] = { key: rec, shift: false, hold: true };
+  if (key.ag && !CHARMAP[key.ag]) CHARMAP[key.ag] = { key: rec, shift: false, altgr: true };
+}));
+THUMBS.forEach((t) => KEYS.push({ ...t, f: "th", left: t.cx < 864 }));
+const SPACE_IDS = CLASSIC ? ["tSp"] : ["tSpL", "tSpR"];
+// Standard-Belegung merken, damit eigene Änderungen jederzeit zurückgesetzt werden können
+const DEFAULT_KEYDEF = {};
+for (const k of KEYS) if (k.f !== "th") DEFAULT_KEYDEF[k.id] = { b: k.b || null, s: k.s || null, hc: k.hc || null, l: k.l };
+// Reihenfolge für den Assistenten: Reihe für Reihe, von links nach rechts
+const KEY_ORDER = [];
+for (let ri = 0; ri < 4; ri++) COLS.forEach((col, ci) => {
+  const key = col.keys[ri]; if (!key) return;
+  const id = key.id || ("k" + ci + "_" + ri);
+  if (DEFAULT_KEYDEF[id] && DEFAULT_KEYDEF[id].b) KEY_ORDER.push(id);
+});
+const keyById = (id) => KEYS.find((k) => k.id === id);
+const upper1 = (c) => { const u = c.toUpperCase(); return u.length === 1 ? u : c; };   // ß bleibt ß
+const hasCase = (c) => !!c && upper1(c) !== c;
+function rebuildCharmap() {
+  for (const c in CHARMAP) delete CHARMAP[c];
+  const recs = Object.keys(DEFAULT_KEYDEF).map(keyById);
+  for (const r of recs) if (r.b && !CHARMAP[r.b]) CHARMAP[r.b] = { key: r, shift: false };
+  for (const r of recs) if (r.s && !CHARMAP[r.s]) CHARMAP[r.s] = { key: r, shift: true, hold: r.hc === r.s };
+  for (const r of recs) if (r.hc && r.hc.length === 1 && !CHARMAP[r.hc]) CHARMAP[r.hc] = { key: r, shift: false, hold: true };
+  for (const r of recs) if (r.ag && !CHARMAP[r.ag]) CHARMAP[r.ag] = { key: r, shift: false, altgr: true };
+}
+function applyLayout() {
+  const lay = (typeof S !== "undefined" && S && S.layout) || {};
+  for (const id in DEFAULT_KEYDEF) {
+    const rec = keyById(id), d = DEFAULT_KEYDEF[id], o = lay[id] || {};
+    rec.b = "b" in o ? o.b : d.b;
+    rec.s = "s" in o ? o.s : d.s;
+    rec.hc = "hc" in o ? o.hc : d.hc;
+    rec.sk = !!rec.hc;
+    rec.l = "l" in o ? o.l : "b" in o ? (o.b ? upper1(o.b) : "") : d.l;
+  }
+  rebuildCharmap();
+  const sub = document.querySelector(".brand .sub");
+  if (sub) sub.textContent = CLASSIC ? `Zehn-Finger-Hörspiel · ${LAYOUTS[LAYOUT_ID].name}`
+    : Object.keys(lay).length ? "Ebene 1 · eigene Belegung · zehn Finger" : "Ebene 1 · QWERTZ · zehn Finger";
+}
+
+// ---------- Stufen ----------
+const GROUPS = [
+  { id: "A", name: "Buchstaben", short: "Buchstaben", from: 1, to: 12 },
+  { id: "B", name: "Wörter und Shift", short: "Wörter", from: 13, to: 16 },
+  { id: "C", name: "Sätze und Zeichen", short: "Zeichen", from: 17, to: 21 },
+  { id: "D", name: "Meisterschaft", short: "Meister", from: 22, to: 23 },
+];
+// kind: letters (Buchstaben kommen schrittweise dazu), words, caps, sentences, punct, numbers, numtext, symbols, mixed
+// pub: echter Text, mit dem Alltagstempo anderer vergleichbar
+const LEVELS = [
+  { id: 1, kind: "letters", short: "Grundreihe", name: "Grundreihe", chars: "asdfjklö", goal: 60, diff: "sehr leicht", cmp: "Nur acht Tasten und kurze Kunstwörter. Die Werte liegen höher als bei echtem Text.", note: "Finger auf A S D F und J K L Ö, die Daumen auf der Leertaste. F und J haben kleine Erhebungen zum Ertasten." },
+  { id: 2, kind: "letters", short: "GH", name: "G und H", chars: "gh", goal: 70, diff: "leicht", cmp: "Zehn Tasten, kurze Wörter. Die Werte liegen höher als bei echtem Text.", note: "Die Zeigefinger greifen nach innen und kehren sofort auf F und J zurück." },
+  { id: 3, kind: "letters", short: "EI", name: "E und I", chars: "ei", goal: 75, diff: "leicht", cmp: "Die ersten Tasten der oberen Reihe, die Wörter werden länger.", note: "Die Mittelfinger gehen gerade nach oben: E links, I rechts. E ist ein Superkey, kurz antippen." },
+  { id: 4, kind: "letters", short: "RU", name: "R und U", chars: "ru", goal: 80, diff: "leicht bis mittel", cmp: "Häufige Buchstaben, viele echte Wörter möglich.", note: "Die Zeigefinger gehen gerade nach oben und sofort zurück auf F und J." },
+  { id: 5, kind: "letters", short: "TZ", name: "T und Z", chars: "tz", goal: 85, diff: "mittel", cmp: "Der Zeigefinger muss schräg nach oben innen.", note: "T mit dem linken, Z mit dem rechten Zeigefinger, schräg nach oben innen." },
+  { id: 6, kind: "letters", short: "WO", name: "W und O", chars: "wo", goal: 85, diff: "mittel", cmp: "Die Ringfinger arbeiten in der oberen Reihe.", note: "W mit dem linken, O mit dem rechten Ringfinger. Die anderen Finger bleiben liegen." },
+  { id: 7, kind: "letters", short: "QPÜ", name: "Q, P und Ü", chars: "qpü", goal: 90, diff: "mittel", cmp: "Die kleinen Finger in der oberen Reihe, damit ist die Reihe komplett.", note: "Kleine Finger nach oben. Q ist ein Superkey: kurz antippen, sonst kommt @." },
+  { id: 8, kind: "letters", short: "NM", name: "N und M", chars: "nm", goal: 90, diff: "mittel", cmp: "Die untere Reihe beginnt, sehr häufige Buchstaben.", note: "Der rechte Zeigefinger geht gerade nach unten: N innen, M darunter." },
+  { id: 9, kind: "letters", short: "VB", name: "V und B", chars: "vb", goal: 90, diff: "mittel", cmp: "Der linke Zeigefinger in der unteren Reihe.", note: "V und B mit dem linken Zeigefinger. V ist ein Superkey, gehalten kommt Strg." },
+  { id: 10, kind: "letters", short: "CXY", name: "C, X und Y", chars: "cxy", goal: 95, diff: "mittel bis schwer", cmp: "Seltene Buchstaben unten links.", note: "C Mittelfinger, X Ringfinger, Y kleiner Finger. C und X sind Superkeys: kurz antippen." },
+  { id: 11, kind: "letters", short: ",.", name: "Komma und Punkt", chars: ",.", goal: 95, diff: "mittel bis schwer", cmp: "Alle drei Reihen, dazu Komma und Punkt.", note: "Komma mit dem rechten Mittelfinger, Punkt mit dem Ringfinger. Beides Superkeys: kurz antippen." },
+  { id: 12, kind: "letters", short: "Äß-", name: "Ä, ß und Bindestrich", chars: "äß-", goal: 100, diff: "mittel bis schwer", cmp: "Alle Buchstaben inklusive der Randtasten des kleinen Fingers.", note: "Der kleine Finger rechts streckt sich nach außen." },
+  { id: 13, kind: "words", short: "Häufige Wörter", name: "Häufige Wörter", goal: 110, diff: "mittel", cmp: "Nur echte, häufige Wörter, klein geschrieben. Ähnlich wie viele Online-Tipptests, ohne Großschreibung aber schneller als echter Text.", note: "Wörter als Ganzes denken, nicht Buchstabe für Buchstabe." },
+  { id: 14, kind: "caps", side: "left", short: "Groß links", name: "Großbuchstaben links", goal: 90, diff: "mittel bis schwer", cmp: "Großer Anfangsbuchstabe auf der linken Hälfte.", note: "Buchstabe links, also Shift rechts mit dem kleinen Finger. Shift erst nach dem Buchstaben loslassen." },
+  { id: 15, kind: "caps", side: "right", short: "Groß rechts", name: "Großbuchstaben rechts", goal: 90, diff: "mittel bis schwer", cmp: "Großer Anfangsbuchstabe auf der rechten Hälfte.", note: "Buchstabe rechts, also Shift links mit dem kleinen Finger." },
+  { id: 16, kind: "caps", side: "mixed", pub: true, short: "Groß und klein", name: "Groß und klein", goal: 100, diff: "schwer", cmp: "Echte Wörter mit Shift. Gut mit dem Alltagstempo vergleichbar, durch Shift etwas langsamer.", note: "Shift immer mit der anderen Hand: Buchstaben links mit Shift rechts, Buchstaben rechts mit Shift links." },
+  { id: 17, kind: "sentences", pub: true, short: "Sätze", name: "Sätze", goal: 110, diff: "realistisch", cmp: "Ganze Sätze mit Satzzeichen. Am besten mit dem Alltagstempo anderer vergleichbar.", note: "Lies voraus, während du tippst." },
+  { id: 18, kind: "punct", short: "? ! : ;", name: "Satzzeichen", goal: 95, diff: "schwer", cmp: "Fragen, Ausrufe, Doppelpunkt, Semikolon und Anführungszeichen. Langsamer als normaler Text.", note: "Halten statt Shift: ? auf ß, ! auf 1, Anführungszeichen auf 2, Doppelpunkt auf Punkt, Semikolon auf Komma." },
+  { id: 19, kind: "numbers", short: "Zahlen", name: "Zahlen", goal: 80, diff: "schwer", cmp: "Zahlen tippt jeder langsamer als Text. Vergleiche nur mit deinen eigenen Zahlenrunden.", note: "Die Zahlenreihe liegt bei dir auf Superkeys. Kurz antippen, nicht halten." },
+  { id: 20, kind: "numtext", short: "Zahlen im Text", name: "Zahlen im Alltag", goal: 90, diff: "schwer", cmp: "Daten, Uhrzeiten, Preise und Telefonnummern in Sätzen.", note: "Zwischen Buchstaben und Zahlen wechseln, ohne hinzusehen. Doppelpunkt der Uhrzeit: Punkt halten." },
+  { id: 21, kind: "symbols", short: "@ € % /", name: "Sonderzeichen", goal: 70, diff: "sehr schwer", cmp: "E-Mail, Euro, Prozent, Klammern und Rechenzeichen. Hier zählt vor allem Genauigkeit.", note: "Die meisten Sonderzeichen sind Superkeys: halten statt Shift. @ auf Q, € auf E, % auf 5, / auf 7." },
+  { id: 22, kind: "sentences", len: 450, pub: true, short: "Ausdauer", name: "Ausdauer", goal: 110, diff: "realistisch, lang", cmp: "Dreimal so lang wie eine normale Runde. Zeigt, ob Genauigkeit und Tempo über die Zeit halten.", note: "Gleichmäßig bleiben. Lieber ein ruhiges Tempo, das du die ganze Runde hältst." },
+  { id: 23, kind: "mixed", short: "Alles", name: "Alles gemischt", goal: 100, diff: "sehr schwer", cmp: "Sätze, Zahlen, Satz- und Sonderzeichen durcheinander. Die Abschlussprüfung.", note: "Alles, was du gelernt hast. Genauigkeit vor Tempo." },
+];
+const PUB_TXT = "16, 17 und 22";
+// Auf der normalen Tastatur gibt es keine Superkeys: Sonderzeichen kommen mit Shift oder Alt Gr (rechter Daumen).
+const CLASSIC_NOTES = {
+  3: "Die Mittelfinger gehen nach oben: E links, I rechts.",
+  7: "Kleine Finger nach oben: Q links, P und Ü rechts. Die anderen Finger bleiben auf der Grundreihe.",
+  9: "V und B mit dem linken Zeigefinger, schräg nach unten.",
+  10: "C Mittelfinger, X Ringfinger, Y kleiner Finger, jeweils schräg nach unten.",
+  11: "Komma mit dem rechten Mittelfinger, Punkt mit dem Ringfinger.",
+  18: "Mit Shift: ? auf ß, ! auf 1, Anführungszeichen auf 2, Doppelpunkt auf Punkt, Semikolon auf Komma.",
+  19: "Die Zahlenreihe liegt über der oberen Reihe. Jeder Finger nimmt die Zahl schräg über seiner Taste und kehrt zur Grundreihe zurück.",
+  20: "Zwischen Buchstaben und Zahlen wechseln, ohne hinzusehen. Doppelpunkt der Uhrzeit: Shift und Punkt.",
+  21: "@ ist Alt Gr und Q, € ist Alt Gr und E (Alt Gr mit dem rechten Daumen). % ist Shift und 5, / ist Shift und 7.",
+};
+if (CLASSIC) for (const L of LEVELS) if (CLASSIC_NOTES[L.id]) L.note = CLASSIC_NOTES[L.id];
+// Buchstaben-Stufen hängen an Tastenpositionen, nicht an Zeichen: bei eigener Belegung bleibt Stufe 1 die Grundreihe
+for (const L of LEVELS) if (L.kind === "letters") L.keyIds = [...L.chars].map((c) => (c in DE_POS ? "k" + DE_POS[c] + "_0" : null)).filter((id) => id && keyById(id) && keyById(id).b);
+if (LAYOUT_ID !== "de") for (const L of LEVELS) if (L.kind === "letters") {     // Namen der Stufen nach den Zeichen dieses Layouts
+  const cs = L.keyIds.map(keyById).map((k) => k.b.toUpperCase());
+  if (L.id > 1) { L.short = cs.join(""); L.name = cs.length > 1 ? cs.slice(0, -1).join(", ") + " und " + cs[cs.length - 1] : cs[0]; }
+}
+const levelChars = (L) => (L.keyIds || []).map(keyById).filter((k) => k && k.b).map((k) => k.b);
+
+// ---------- Bewertung ----------
+const SPEED_BANDS = [
+  [0, 100, "Einstieg", "Die Finger lernen noch die Wege. In den ersten Wochen auf einer neuen Tastatur ist das normal."],
+  [100, 150, "Grundlagen", "Langsamer als die meisten Computernutzer, aber die Wege sitzen schon."],
+  [150, 225, "Alltag, untere Hälfte", "Im üblichen Bereich der meisten Computernutzer (30 bis 60 Wörter pro Minute), untere Hälfte."],
+  [225, 300, "Alltag, obere Hälfte", "Im üblichen Bereich der meisten Computernutzer, obere Hälfte."],
+  [300, 400, "Schnell", "Schneller als die meisten Computernutzer."],
+  [400, 600, "Sehr schnell", "Deutlich über dem üblichen Bereich."],
+  [600, Infinity, "Spitzenklasse", "Über 120 Wörter pro Minute schaffen nur wenige."],
+];
+const ACC_BANDS_BAL = [
+  [98, "Sehr sauber", "Kaum Fehlanschläge. So bleiben die richtigen Wege hängen.", "good"],
+  [95, "Gut", "Im Ziel. Ab hier darfst du etwas schneller werden.", "good"],
+  [90, "Etwas hastig", "Jeder zehnte bis zwanzigste Anschlag geht daneben. Etwas langsamer tippen.", "bad"],
+  [0, "Zu schnell", "Mehr als jeder zehnte Anschlag geht daneben. Deutlich langsamer, bis es sauber läuft.", "bad"],
+];
+const ACC_BANDS_ACC = [
+  [99, "Sehr sauber", "Höchstens 1 Fehler auf 100 Anschläge. Genau so soll es sitzen.", "good"],
+  [98, "Im Ziel", "Höchstens 2 Fehler auf 100 Anschläge. Das Tempo darf jetzt langsam steigen.", "good"],
+  [95, "Knapp daneben", "3 bis 5 Fehler auf 100 Anschläge. Ruhiger tippen, bis 98 % stabil sind.", "bad"],
+  [90, "Hastig", "5 bis 10 Fehler auf 100 Anschläge. Deutlich langsamer, jeder Anschlag bewusst.", "bad"],
+  [0, "Zu schnell", "Mehr als 10 Fehler auf 100 Anschläge. Tempo halbieren, bis es sauber läuft.", "bad"],
+];
+const accBands = () => (S.focus === "ausgewogen" ? ACC_BANDS_BAL : ACC_BANDS_ACC);
+const rateSpeed = (apm) => SPEED_BANDS.find(([lo, hi]) => apm >= lo && apm < hi);
+const rateAcc = (acc) => accBands().find(([lo]) => acc >= lo);
+const fmt = (x, d = 0) => x.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+function personalText(lvl, apm) {
+  const prev = S.history.filter((h) => h.lvl === lvl).slice(0, -1);
+  if (!prev.length) return "Deine erste Runde auf dieser Stufe. Ab jetzt siehst du hier, ob du besser wirst.";
+  const best = Math.max(...prev.map((h) => h.apm));
+  const last = prev.slice(-5);
+  const avg = last.reduce((a, h) => a + h.apm, 0) / last.length;
+  const lastTxt = last.length === 1 ? "deiner letzten Runde" : `der letzten ${last.length} Runden`;
+  if (apm > best) return `Neuer Bestwert auf dieser Stufe, vorher ${best}. Dein Schnitt ${lastTxt}: ${Math.round(avg)}.`;
+  const diff = Math.round(((apm - avg) / avg) * 100);
+  return `Bestwert ${best}, Schnitt ${lastTxt} ${Math.round(avg)}. Diese Runde liegt ${Math.abs(diff)} % ${diff >= 0 ? "darüber" : "darunter"}.`;
+}
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+function slope(ys) {                     // Steigung der Ausgleichsgeraden, Einheit je Runde
+  const n = ys.length, mx = (n - 1) / 2, my = mean(ys);
+  let num = 0, den = 0;
+  ys.forEach((y, i) => { num += (i - mx) * (y - my); den += (i - mx) ** 2; });
+  return den ? num / den : 0;
+}
+const roundsOf = (lvl) => S.history.filter((h) => h.lvl === lvl);
+function progressOf(lvl) {
+  const r = roundsOf(lvl), n = r.length;
+  if (n < 4) return { n, enough: false };
+  const k = Math.min(5, Math.floor(n / 2));
+  const first = r.slice(0, k), last = r.slice(-k);
+  const a0 = mean(first.map((h) => h.apm)), a1 = mean(last.map((h) => h.apm));
+  const c0 = mean(first.map((h) => h.acc)), c1 = mean(last.map((h) => h.acc));
+  const recent = r.slice(-10).map((h) => h.apm);
+  return { n, enough: true, k, a0, a1, c0, c1, pct: ((a1 - a0) / a0) * 100, sl: slope(recent), rn: recent.length };
+}
+const signed = (x, d = 0) => (x > 0 ? "+" : x < 0 ? "−" : "±") + fmt(Math.abs(x), d);
+function progressText(lvl) {
+  const p = progressOf(lvl);
+  if (!p.enough) return `Für eine Aussage über deine Entwicklung brauche ich mindestens 4 Runden auf dieser Stufe, bisher ${p.n}.`;
+  const dir = p.pct >= 5 ? "Du bist schneller geworden" : p.pct <= -5 ? "Du bist langsamer geworden" : "Dein Tempo ist etwa gleich geblieben";
+  let t = `${dir}: deine ersten ${p.k} Runden im Schnitt ${Math.round(p.a0)}, die letzten ${p.k} ${Math.round(p.a1)} Anschläge/min (${signed(p.pct)} %). ` +
+    `Genauigkeit ${fmt(p.c0, 1)} → ${fmt(p.c1, 1)} % (${signed(p.c1 - p.c0, 1)} Prozentpunkte). ` +
+    `Trend der letzten ${p.rn} Runden: ${signed(p.sl, 1)} Anschläge/min pro Runde.`;
+  if (p.n >= 8 && Math.abs(p.sl) < 0.5 && p.c1 >= ACC_GOAL()) t += " Die Kurve ist flach, ein typisches Plateau beim Lernen. Oft hilft ein Tag Pause oder eine Stufe weniger Hilfe.";
+  return t;
+}
+function recommend(lvl) {
+  const L = LEVELS[lvl - 1];
+  const r = roundsOf(lvl).slice(-3);
+  const acc = mean(r.map((h) => h.acc)), apm = mean(r.map((h) => h.apm));
+  const passes = S.passes[lvl] || 0;
+  const avgTxt = r.length === 1 ? "in dieser Runde" : `im Schnitt deiner letzten ${r.length} Runden`;
+  const backAt = S.focus === "ausgewogen" ? 90 : 93;
+  if (r.length >= 2 && acc < backAt && lvl > 1)
+    return { lvl: lvl - 1, kind: "back", why: `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %. Eine Stufe zurück festigt die Fingerwege, danach geht es hier leichter.` };
+  if (acc < ACC_GOAL())
+    return { lvl, kind: "repeat", why: apm >= L.goal
+      ? `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Tempo hast du genug (${Math.round(apm)}). Bewusst 10 bis 20 % langsamer, bis es sauber läuft.`
+      : `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Ruhig und gleichmäßig wiederholen.` };
+  if (passes >= PASS_ROUNDS && lvl === LEVELS.length)
+    return { lvl: 22, kind: "next", why: "Alle Stufen geschafft. Ausdauer mit ganzen Sätzen trainiert das Alltagstempo am besten." };
+  if (passes >= PASS_ROUNDS && S.unlocked > lvl)
+    return { lvl: lvl + 1, kind: "next", why: `Stufe ${lvl} sitzt: ${passes} Runden mit mindestens ${ACC_GOAL()} % und ${speedGoal(L)} Anschlägen/min.` };
+  if (apm < speedGoal(L))
+    return { lvl, kind: "repeat", why: `Genau genug, aber ${avgTxt} ${Math.round(apm)} von ${speedGoal(L)} Anschlägen/min. Wiederholen und vorauslesen.` };
+  return { lvl, kind: "repeat", why: `Noch ${PASS_ROUNDS - passes} Runde im Ziel, dann ist die nächste Stufe frei.` };
+}
+const HELP_NEXT = { voll: ["finger", "Nur Finger"], finger: ["aus", "Aus"] };
+function helpRec(lvl) {
+  const r = roundsOf(lvl).slice(-3);
+  if (r.length < 3 || !HELP_NEXT[S.help] || r.some((h) => h.acc < 97)) return null;
+  return HELP_NEXT[S.help];
+}
+// Referenzwerte (Anschläge pro Minute). Quellen stehen unten auf der Seite.
+const REFS = [
+  { apm: 150, name: "Untere Grenze des üblichen Bereichs", short: "Alltag unten", lane: 1, src: "Aalto 2018" },
+  { apm: 250, name: "Bürokraft, häufige Anforderung in Stellenanzeigen", short: "Büro", lane: 3, src: "Stellenanzeigen, Ratgeber" },
+  { apm: 260, name: "Durchschnitt der Studie mit 168 000 Teilnehmenden", short: "Ø Studie", lane: 0, src: "Cambridge 2018" },
+  { apm: 300, name: "Obere Grenze des üblichen Bereichs", short: "Alltag oben", lane: 4, src: "Aalto 2018" },
+  { apm: 600, name: "Die Schnellsten der Studie", short: "Schnellste", lane: 1, src: "Aalto, Cambridge 2018" },
+  { apm: 734, name: "Wettbewerbsniveau (Intersteno 2011, Bericht)", short: "Wettbewerb", lane: 3, src: "Bericht, ungeprüft" },
+];
+// Anzeige-Einheit: Anschläge pro Minute oder Wörter pro Minute (WPM, 1 Wort = 5 Zeichen inkl. Leerzeichen)
+const uVal = (apm) => (S.unit === "wpm" ? apm / 5 : apm);
+const uNum = (apm) => Math.round(uVal(apm));
+const uLbl = () => (S.unit === "wpm" ? "WPM" : "Anschläge/min");
+const u = (apm) => `${uNum(apm)} ${uLbl()}`;
+const targetRef = () => REFS.find((r) => r.apm === S.target) || REFS[2];
+// Leiste 0 bis 800 Anschläge/min. Beschriftungen auf vier Bahnen, damit nah beieinander liegende Werte lesbar bleiben.
+function ladderSvg(me, round, W = 640) {
+  const X0 = 30, X1 = W - 30, max = 800;
+  const x = (v) => X0 + (Math.min(v, max) / max) * (X1 - X0);
+  const laneY = [30, 44, 0, 76, 90];
+  const tgt = targetRef();
+  let g = `<line class="axis" x1="${X0}" x2="${X1}" y1="60" y2="60"/>`;
+  for (const r of REFS) {
+    const isT = r === tgt, y = laneY[r.lane], up = r.lane < 2;
+    g += `<line class="${isT ? "tgt" : "ref"}" x1="${x(r.apm)}" x2="${x(r.apm)}" y1="${up ? y + 4 : 64}" y2="${up ? 56 : Math.max(y - 12, 70)}"/>`;
+    const anchor = x(r.apm) > X1 - 50 ? "end" : "middle";
+    g += `<text class="${isT ? "tgttxt" : ""}" x="${x(r.apm)}" y="${y}" text-anchor="${anchor}">${isT ? "Ziel: " : ""}${r.short} ${uNum(r.apm)}</text>`;
+  }
+  g += `<text x="${X0}" y="76" text-anchor="middle">0</text><text x="${X1}" y="76" text-anchor="middle">${uNum(800)}${S.unit === "wpm" ? " WPM" : ""}</text>`;
+  if (round) g += `<circle class="round" cx="${x(round)}" cy="60" r="5"/>`;
+  if (me) g += `<circle class="you" cx="${x(me)}" cy="60" r="7"/><text class="youtxt" x="${Math.max(X0 + 20, Math.min(x(me), X1 - 20))}" y="13" text-anchor="middle">Du: ${uNum(me)}${S.unit === "wpm" ? " WPM" : ""}</text>`;
+  return g;
+}
+function cmpText(L) {
+  const me = myLevelNow();
+  const t = targetRef();
+  const head = `<b>Dein Ziel: ${t.short} ${S.unit === "wpm" ? `${t.apm / 5} WPM (${t.apm} Anschläge/min)` : `${t.apm} Anschläge/min (${t.apm / 5} WPM)`} bei mindestens ${ACC_GOAL()} % Genauigkeit.</b> `;
+  if (!me || !me.real) return head + `<span>Mit echtem Text hast du noch keine Runde. Ehrlich vergleichen lässt sich erst auf den Stufen ${PUB_TXT}, bis dahin zählt das Stufenziel (${speedGoal(L)}).</span>`;
+  const gap = Math.round(t.apm - me.apm);
+  let txt = `Dein Stand mit echtem Text, Schnitt der letzten ${me.n} Runden: ${u(me.apm)} bei ${fmt(me.acc, 1)} %. `;
+  if (gap <= 0 && me.acc >= ACC_GOAL()) txt += `</span><b class="good">Schnell genug für dein Ziel.</b><span> `;
+  else if (gap <= 0) txt += `Das Tempo reicht, die Genauigkeit liegt aber unter ${ACC_GOAL()} %. `;
+  else txt += `Bis zum Ziel fehlen ${u(gap)} (${signed((gap / me.apm) * 100)} %).${projection(L.pub ? L.id : 17, gap)} `;
+  const passed = REFS.filter((r) => me.apm >= r.apm);
+  txt += passed.length ? `Du liegst über „${passed[passed.length - 1].name}“.` : "Du liegst noch unter dem üblichen Bereich der meisten Computernutzer.";
+  return head + `<span>${txt}</span>`;
+}
+function toggleUnit() {
+  S.unit = S.unit === "wpm" ? "apm" : "wpm";
+  saveStore();
+  toast(S.unit === "wpm" ? "Vergleich in WPM (Wörter pro Minute, 1 Wort = 5 Zeichen)" : "Vergleich in Anschlägen pro Minute");
+  updateMenuHelp(); renderStanding();
+  if (R && R.done) renderCmp();
+}
+function toggleFocus() {
+  S.focus = S.focus === "ausgewogen" ? "genau" : "ausgewogen";
+  saveStore();
+  toast(S.focus === "ausgewogen" ? "Schwerpunkt: ausgewogen (95 % und volles Stufentempo)" : "Schwerpunkt: Genauigkeit zuerst (98 %, Tempo zweitrangig)");
+  renderLevels(); renderLevelInfo(); renderWeak(); renderScale(); renderHistory(); updateMenuHelp();
+}
+function cycleTarget() {
+  const i = REFS.indexOf(targetRef());
+  S.target = REFS[(i + 1) % REFS.length].apm;
+  saveStore();
+  const t = targetRef();
+  toast(`Ziel: ${t.short} ${t.apm} Anschläge/min`);
+  updateMenuHelp();
+  renderStanding();
+  if (R && R.done) renderCmp();
+}
+function renderCmp() {
+  const L = LEVELS[S.level - 1];
+  const me = myLevelNow();
+  const last = S.history[S.history.length - 1];
+  $("#resLadder").innerHTML = ladderSvg(me && me.real ? me.apm : null, last && LEVELS[last.lvl - 1].pub ? last.apm : null, 520);
+  $("#resCmp").innerHTML = cmpText(L);
+}
+function myLevelNow() {
+  // Dein Alltagswert: Schnitt der letzten 5 Runden mit echtem Text (Stufen mit pub)
+  const real = S.history.filter((h) => LEVELS[h.lvl - 1].pub).slice(-5);
+  if (real.length) return { apm: mean(real.map((h) => h.apm)), acc: mean(real.map((h) => h.acc)), real: true, n: real.length };
+  const any = S.history.slice(-5);
+  if (any.length) return { apm: mean(any.map((h) => h.apm)), acc: mean(any.map((h) => h.acc)), real: false, n: any.length };
+  return null;
+}
+function projection(lvl, gap) {
+  const p = progressOf(lvl);
+  if (!p.enough || p.sl < 0.5 || gap <= 0) return "";
+  const rounds = Math.ceil(gap / p.sl);
+  const days = new Set(S.history.map((h) => new Date(h.t).toDateString())).size || 1;
+  const perDay = S.history.length / days;
+  const d = Math.max(1, Math.round(rounds / perDay));
+  return ` Bei deinem Trend von ${signed(uVal(p.sl), 1)} ${uLbl()} pro Runde wären das rechnerisch etwa ${rounds} Runden, also rund ${d} Übungstag${d === 1 ? "" : "e"} bei deinem bisherigen Pensum. Lernkurven werden mit der Zeit flacher, real dauert es meist länger.`;
+}
+function renderStanding() {
+  const me = myLevelNow();
+  $("#ladder").innerHTML = ladderSvg(me ? me.apm : null, null);
+  $("#standNote").textContent = !me ? "Noch keine Runden. Nach deiner ersten Runde siehst du hier, wo du im Vergleich stehst."
+    : me.real ? `Dein Wert: Schnitt deiner letzten ${me.n} Runden mit echtem Text (Stufen ${PUB_TXT}), ${u(me.apm)} bei ${fmt(me.acc, 1)} % Genauigkeit. Die Vergleichswerte gelten für echten Text.`
+    : `Noch keine Runde mit echtem Text. Der Punkt zeigt den Schnitt deiner letzten ${me.n} Übungsrunden (${u(me.apm)}), der ist nur grob vergleichbar. Ehrlich wird der Vergleich auf den Stufen ${PUB_TXT}.`;
+  $("#standBody").innerHTML = REFS.map((r) => {
+    const gap = me ? r.apm - me.apm : null;
+    const gapTxt = gap === null ? "–" : gap <= 0 ? `erreicht (${signed(-gap)})` : `noch ${Math.round(gap)} (${signed((gap / me.apm) * 100)} %)`;
+    return `<tr><td>${r === targetRef() ? "<b>Ziel:</b> " : ""}${r.name}</td><td>${r.apm}</td><td>${Math.round(r.apm / 5)}</td><td class="${gap !== null && gap <= 0 ? "good" : ""}">${gapTxt}</td><td>${r.src}</td></tr>`;
+  }).join("");
+}
+function roundStatsHtml() {
+  const iv = R.iv.filter((v) => v.ms <= 3000);
+  if (iv.length < 10) return "";
+  const ms = iv.map((v) => v.ms);
+  const avg = mean(ms);
+  const sd = Math.sqrt(mean(ms.map((m) => (m - avg) ** 2)));
+  const cv = sd / avg;
+  const rhythm = cv < 0.35 ? "sehr gleichmäßig" : cv < 0.55 ? "gleichmäßig" : cv < 0.8 ? "wechselnd" : "stockend";
+  const byHand = { l: [], r: [] }, byFinger = {}, byPair = {};
+  for (const v of iv) {
+    const m = CHARMAP[v.ch];
+    if (m) {
+      byHand[m.key.left ? "l" : "r"].push(v.ms);
+      (byFinger[m.key.f] = byFinger[m.key.f] || []).push(v.ms);
+    }
+    if (v.ch !== " " && v.prev !== " ") (byPair[v.prev + v.ch] = byPair[v.prev + v.ch] || []).push(v.ms);
+  }
+  const hand = byHand.l.length >= 3 && byHand.r.length >= 3
+    ? `links Ø ${Math.round(mean(byHand.l))} ms, rechts Ø ${Math.round(mean(byHand.r))} ms` : "zu wenig Daten";
+  const fingers = Object.entries(byFinger).filter(([, a]) => a.length >= 3).map(([f, a]) => [f, mean(a)]).sort((a, b) => b[1] - a[1]);
+  const fingerTxt = fingers.length >= 2 ? `langsamster: ${FINGERS[fingers[0][0]].name} (${Math.round(fingers[0][1])} ms), schnellster: ${FINGERS[fingers[fingers.length - 1][0]].name} (${Math.round(fingers[fingers.length - 1][1])} ms)` : "zu wenig Daten";
+  const pairs = Object.entries(byPair).filter(([, a]) => a.length >= 2).map(([k, a]) => [k, mean(a)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const pairTxt = pairs.length ? pairs.map(([k, m]) => `${k} (${Math.round(m)} ms)`).join(", ") : "zu wenig Daten";
+  const errPer100 = (R.wrong / (R.text.length + R.wrong)) * 100;
+  // fehlerfreie Wörter und längste fehlerfreie Strecke
+  let words = 0, clean = 0, start = 0;
+  for (let i = 0; i <= R.text.length; i++) {
+    if (i === R.text.length || R.text[i] === " ") {
+      if (i > start) { words++; let ok = true; for (let j = start; j < i; j++) if (R.err.has(j)) { ok = false; break; } if (ok) clean++; }
+      start = i + 1;
+    }
+  }
+  const errPos = [...R.err].sort((a, b) => a - b);
+  let longest = 0, prev = -1;
+  for (const e of errPos.concat([R.text.length])) { longest = Math.max(longest, e - prev - 1); prev = e; }
+  const cats = {};
+  for (const e of R.errs) cats[e.cat] = (cats[e.cat] || 0) + 1;
+  const catList = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const catTxt = catList.length ? catList.map(([c, n]) => `${ERR_CATS[c][0]} ${n}`).join(", ") : "keine";
+  const tip = catList.length ? ERR_CATS[catList[0][0]][1] : "Fehlerfrei. Genau so weiter.";
+  const samples = R.errs.slice(0, 4).map((e) => `${e.exp === " " ? "␣" : e.exp}→${e.got === " " ? "␣" : e.got}`).join("  ");
+  return `<div><span class="k">Rhythmus</span><b>${rhythm}</b><span>Ø ${Math.round(avg)} ms zwischen zwei Anschlägen, Schwankung ${fmt(cv * 100)} %</span></div>
+    <div><span class="k">Hände</span><b>${hand}</b></div>
+    <div><span class="k">Finger</span><span>${fingerTxt}</span></div>
+    <div><span class="k">Langsamste Übergänge</span><b>${pairTxt}</b><span>Diese Buchstabenfolgen bremsen dich am meisten.</span></div>
+    <div><span class="k">Fehler</span><b>${fmt(errPer100, 1)} pro 100 Anschläge</b><span>${R.wrong} Fehlanschläge bei ${R.text.length} Zeichen${samples ? ", zum Beispiel " + samples : ""}</span></div>
+    <div><span class="k">Fehlerfreie Wörter</span><b>${clean} von ${words}</b><span>Längste fehlerfreie Strecke: ${longest} Zeichen</span></div>
+    <div class="wide"><span class="k">Fehlerursachen</span><b>${catTxt}</b><span>${tip}</span></div>`;
+}
+function ratingHtml(L, apm, acc) {
+  const sp = rateSpeed(apm), ac = rateAcc(acc);
+  const wpm = Math.round(apm / 5);
+  const goalDiff = Math.round(((apm - speedGoal(L)) / speedGoal(L)) * 100);
+  const tempo = L.pub
+    ? `<b>${sp[2]}</b> · ${apm} Anschläge/min, etwa ${wpm} Wörter/min<br><span>${sp[3]}</span>`
+    : `<b>${goalDiff >= 0 ? goalDiff + " % über" : Math.abs(goalDiff) + " % unter"} dem Stufenziel</b> (${speedGoal(L)}) · ${apm} Anschläge/min, etwa ${wpm} Wörter/min<br><span>Bei echtem Text entspräche das der Stufe „${sp[2]}“. Auf dieser Stufe ist der Vergleich aber nur grob, ehrlich wird er auf den Stufen ${PUB_TXT}.</span>`;
+  return `<div class="row"><span class="k">Tempo</span><div class="v">${tempo}</div></div>
+    <div class="row"><span class="k">Genauigkeit</span><div class="v"><b class="${ac[3]}">${ac[1]}</b> · ${fmt(acc, 1)} %<br><span>${ac[2]}</span></div></div>
+    <div class="row"><span class="k">Schwierigkeit</span><div class="v"><b>Stufe ${L.id}, ${L.diff}</b><br><span>${L.cmp}</span></div></div>
+    <div class="row"><span class="k">Dein Verlauf</span><div class="v"><span>${personalText(L.id, apm)}</span></div></div>
+    <div class="row"><span class="k">Entwicklung</span><div class="v"><span>${progressText(L.id)}</span></div></div>`;
+}
+
+// ---------- Wörter ----------
+const WORDS = ("da das dass als fall falls fass hals glas gas lag sag lass saal aal ja kahl hass jagd " +
+  "der die und ist in zu den von mit sich des auf für nicht ein eine als auch es an er hat aus bei sie nach wird im noch wie " +
+  "einem einer um über man so oder sind vor zur bis unter kann durch wenn nur war werden ihre seine aber jahr zwei hier gibt sehr " +
+  "schon dann ohne immer wieder gegen alle mehr diese dieser dieses ganz geht kein keine viel neue etwas heute damit also wir ich du " +
+  "ihr uns euch mich dich mir dir sein haben machen gehen sagen sehen kommen wollen sollen können müssen dürfen lassen finden " +
+  "halten geben nehmen stehen liegen denken heißen bleiben fahren laufen lesen schreiben spielen lernen arbeiten wissen glauben " +
+  "fragen suchen tragen zeigen fallen rufen bringen leben wohnen hören kaufen essen trinken schlafen fliegen sitzen legen setzen " +
+  "helfen zahlen sprechen öffnen schließen beginnen enden gut neu alt groß klein lang kurz hoch tief warm kalt hell dunkel schnell " +
+  "langsam leicht schwer früh spät gern oft nie bald jetzt dort morgen gestern links rechts oben unten innen außen wenig alles " +
+  "nichts jeder jede jedes welche dein mein unser weil denn doch fast genau wohl klar falsch richtig nein danke bitte hallo " +
+  "frei drei eis reis reise lies lied fliege ruhig grau frau sauer faul heiß fluss kurs luft liebe sieg sieger feder rad hier " +
+  "erde idee seele regel ufer feier reif ruf sage sagt lage klage fragt flug zug weg wald welt wort zeit ziel park post ruhe " +
+  "hund katze maus haus hand kopf auge ohr nase mund bein fuß herz blut haut zahn arm tag nacht abend woche monat jahr stunde " +
+  "minute licht luft wasser feuer erde stein sand gras baum blume blatt wurzel frucht apfel birne traube milch brot butter käse " +
+  "salz zucker tee kaffee suppe teller tasse glas gabel löffel messer tisch stuhl bett schrank tür fenster wand dach keller garten " +
+  "straße weg platz markt laden stadt dorf land meer see fluss berg tal insel wald feld wiese himmel sonne mond stern wolke regen " +
+  "schnee wind sturm kälte wärme farbe rot blau grün gelb weiß schwarz braun rosa lila grau hell dunkel laut leise süß sauer bitter " +
+  "taste finger daumen hände ebene reihe zeile wort satz text buch seite brief karte bild film musik lied spiel ball team sport " +
+  "lauf sprung kraft ausdauer pause übung geduld fehler erfolg ziel plan idee frage antwort grund sache stelle teil ende anfang " +
+  "gehirn neuron nerv zelle signal daten studie wissen forschung labor bild scan schicht maske läsion volumen rechner programm code " +
+  "jahre kinder eltern freunde leute frauen männer häuser städte länder wege tage nächte augen ohren hände füße zähne").split(/\s+/);
+
+const NOUNS = ("Haus Hand Kopf Auge Tag Jahr Zeit Welt Leben Mensch Frau Mann Kind Arbeit Stadt Land Weg Wasser Feuer Erde Luft " +
+  "Licht Nacht Morgen Abend Woche Monat Schule Buch Brief Wort Satz Frage Antwort Zahl Geld Spiel Musik Bild Film Farbe Tisch " +
+  "Stuhl Fenster Tür Garten Baum Blume Hund Katze Vogel Pferd Fisch Brot Kaffee Tee Milch Apfel Zucker Salz Glas Tasse Teller " +
+  "Gabel Messer Löffel Straße Auto Zug Bus Rad Schiff Bahnhof Gehirn Neuron Zelle Daten Wissen Forschung Studie Gruppe Klinik " +
+  "Ärztin Tastatur Taste Finger Daumen Ebene Rechner Programm Fehler Ziel Anfang Ende Freund Freundin Familie Vater Mutter " +
+  "Bruder Schwester Sommer Winter Frühling Herbst Regen Schnee Sonne Mond Stern Berg Meer Fluss See Insel Wald Feld Dorf Markt " +
+  "Laden Preis Ruhe Freude Glück Hoffnung Idee Grund Teil Seite Punkt Linie Kreis Form Raum Platz Höhe Länge Breite Kraft Wärme " +
+  "Übung Geduld Erfolg Pause Berlin Deutschland Europa Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag").split(/\s+/);
+
+const SENTENCES = [
+  "Übung macht den Meister.", "Die Finger bleiben auf der Grundreihe.", "Heute lerne ich, ohne hinzusehen zu tippen.",
+  "Der Daumen drückt die Leertaste, die Hände bleiben ruhig.", "Das Gehirn lernt Bewegungen am besten in kurzen Einheiten.",
+  "Wer langsam und sauber tippt, wird später schnell.", "Im Sommer fahren wir an den See.", "Kannst du mir bitte das Wasser geben?",
+  "Mein Hund schläft gern in der Sonne.", "Morgen früh beginnt der Kurs um neun Uhr.", "Die Studie zeigt, dass Übung wirkt.",
+  "Ein Neuron feuert, wenn genug Signale ankommen.", "Ich trinke Kaffee mit Milch und ohne Zucker.", "Der Zug kommt heute leider zu spät.",
+  "Wir treffen uns am Abend im Garten.", "Die Katze sitzt am warmen Fenster.", "Jeder Fehler zeigt dir, was du noch üben musst.",
+  "Bitte schließe die Tür, wenn du gehst.", "Das Wetter ist kalt, aber die Sonne scheint.", "Zwei Hände, zehn Finger, eine Tastatur.",
+  "Ruhig atmen, locker bleiben, weiter tippen.", "Lies das nächste Wort, während du dieses tippst.", "Das Buch liegt auf dem Tisch neben der Lampe.",
+  "Wir lernen jeden Tag ein wenig mehr.", "Die Forschung braucht Geduld und gute Daten.", "Am Wochenende spielen wir zusammen ein Spiel.",
+  "Der Wald ist still, nur ein Vogel singt.", "Schnell ist gut, genau ist besser.", "Heiße Suppe schmeckt im Winter am besten.",
+  "Ich öffne das Programm mit einer Taste.", "Kurze Pausen helfen dem Gedächtnis.", (CLASSIC ? "Die Tastatur liegt gerade vor mir, die Schultern sind locker." : "Die Defy liegt geteilt vor mir, die Schultern sind locker."),
+];
+
+// ---------- Speicher ----------
+const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {},
+  mode: "stufe", book: null, books: {}, lang: LAYOUT_ID === "de" ? "de" : "en", voice: { mode: "nach", rate: 1, names: {}, atmo: true } };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
+// Alte Stände mit 9 Stufen auf die 23 neuen Stufen übertragen
+function migrateStore(o) {
+  if (o.v >= 2) return o;
+  const H = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 11, 6: 12, 7: 16, 8: 17, 9: 19 };     // gleicher Zeichenvorrat
+  const FROM = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 8, 6: 12, 7: 14, 8: 17, 9: 19 };  // erste neue Stufe des alten Bereichs
+  for (const h of o.history || []) h.lvl = H[h.lvl] || h.lvl;
+  const np = {};
+  for (const [k, n] of Object.entries(o.passes || {})) {
+    if (!H[k]) continue;
+    if (n >= PASS_ROUNDS) for (let i = FROM[k]; i <= H[k]; i++) np[i] = Math.max(np[i] || 0, n);
+    else np[H[k]] = Math.max(np[H[k]] || 0, n);
+  }
+  o.passes = np;
+  o.unlocked = H[o.unlocked] || 1;
+  o.level = H[o.level] || 1;
+  if (o.histFilter && o.histFilter !== "all") o.histFilter = String(H[o.histFilter] || "all");
+  o.v = 2;
+  return o;
+}
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return Object.assign(structuredClone(DEFAULT), migrateStore(JSON.parse(raw)));
+  } catch (e) { /* kein Speicher, dann eben frisch */ }
+  return structuredClone(DEFAULT);
+}
+// Zwei offene Tabs (03.12.2026: Fortschritt verloren): vor dem Speichern wird mit dem Stand der anderen Tabs
+// zusammengeführt, statt ihn zu überschreiben. Runden (history) nach Zeitstempel vereinigt, Freischaltung und
+// geschaffte Runden je Stufe als Maximum, Übungszeit je Tag als Maximum, Tastenstatistik der Taste mit mehr Anschlägen.
+function mergeStore(mine, other) {
+  if (!other) return mine;
+  const seen = new Set(mine.history.map((h) => h.t + ":" + h.lvl));
+  for (const h of other.history || []) if (!seen.has(h.t + ":" + h.lvl)) mine.history.push(h);
+  mine.history.sort((a, b) => a.t - b.t);
+  mine.unlocked = Math.max(mine.unlocked || 1, other.unlocked || 1);
+  for (const [k, n] of Object.entries(other.passes || {})) mine.passes[k] = Math.max(mine.passes[k] || 0, n);
+  for (const [d, ms] of Object.entries(other.days || {})) mine.days[d] = Math.max(mine.days[d] || 0, ms);
+  for (const [c, st] of Object.entries(other.keys || {})) if (!mine.keys[c] || (st.n || 0) > (mine.keys[c].n || 0)) mine.keys[c] = st;
+  for (const [c, n] of Object.entries(other.errCats || {})) mine.errCats[c] = Math.max(mine.errCats[c] || 0, n);
+  for (const [id, st] of Object.entries(other.books || {})) if (!mine.books[id] || (st.t || 0) > (mine.books[id].t || 0)) mine.books[id] = st;   // Buchstand: der jüngere gilt
+  return mine;
+}
+function storedNow() {
+  try { const raw = localStorage.getItem(STORE_KEY); return raw ? migrateStore(JSON.parse(raw)) : null; } catch (e) { return null; }
+}
+function saveStore() { try { mergeStore(S, storedNow()); localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ } }
+let S = loadStore();
+// Alle Stufen sind von Anfang an frei, auf beiden Tastaturen (Nutzer 03.12.2026); die Empfehlung bleibt.
+S.unlocked = LEVELS.length;
+applyLayout();
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+// ---------- Tastenstatistik ----------
+function keyStat(ch) {
+  const c = ch.toLowerCase();
+  if (!S.keys[c]) S.keys[c] = { err: 0, lat: 0, n: 0 };
+  return S.keys[c];
+}
+function recordLatency(ch, ms) {
+  if (ch === " ") return;
+  const st = keyStat(ch);
+  const v = Math.min(ms, 2000);
+  st.lat = st.n ? st.lat * 0.85 + v * 0.15 : v;
+  st.n += 1;
+}
+function recordResult(ch, wrong) {
+  if (ch === " ") return;
+  const st = keyStat(ch);
+  st.err = st.err * 0.9 + (wrong ? 0.1 : 0);
+}
+function weaknessMap() {
+  const ents = Object.entries(S.keys).filter(([, v]) => v.n >= 3);
+  const lats = ents.map(([, v]) => v.lat).sort((a, b) => a - b);
+  const med = lats.length ? lats[Math.floor(lats.length / 2)] : 0;
+  const out = {};
+  for (const [c, v] of ents) {
+    const slow = med ? Math.max(0, v.lat / med - 1) : 0;
+    out[c] = Math.min(1, S.focus === "ausgewogen" ? v.err * 4 + slow * 0.8 : v.err * 6 + slow * 0.3);
+  }
+  return out;
+}
+
+// ---------- Texte erzeugen ----------
+const CORPUS = WORDS.concat(NOUNS.map((w) => w.toLowerCase()));
+const TRANS = {};
+for (const w of CORPUS) {
+  const s = "^" + w + "$";
+  for (let i = 0; i < s.length - 1; i++) {
+    const a = s[i], b = s[i + 1];
+    (TRANS[a] = TRANS[a] || {})[b] = (TRANS[a][b] || 0) + 1;
+  }
+}
+const rnd = (n) => Math.floor(Math.random() * n);
+function pickWeighted(items) {
+  let sum = 0; for (const [, w] of items) sum += w;
+  let r = Math.random() * sum;
+  for (const [x, w] of items) { r -= w; if (r <= 0) return x; }
+  return items[items.length - 1][0];
+}
+function allowedFor(lvl) {
+  const set = new Set();
+  for (const L of LEVELS) if (L.kind === "letters" && L.id <= lvl) for (const c of levelChars(L)) set.add(c);
+  return set;
+}
+const pick = (a) => a[rnd(a.length)];
+const two = (n) => String(n).padStart(2, "0");
+const isLeftChar = (c) => { const m = CHARMAP[c]; return m ? m.key.left : false; };
+function capWord(side) {
+  const pool = NOUNS.filter((w) => side === "mixed" || (side === "left") === isLeftChar(w[0].toLowerCase()));
+  return pick(pool);
+}
+function numToken() {
+  const kind = rnd(4);
+  return kind === 0 ? String(1900 + rnd(130)) : kind === 1 ? String(rnd(100)) :
+    kind === 2 ? (1 + rnd(28)) + "." + (1 + rnd(12)) + "." : rnd(10) + "," + rnd(100);
+}
+const PUNCT_SENT = [
+  "Kommst du morgen mit?", "Ja, sehr gern!", "Achtung: frisch gestrichen!", 'Er fragte: "Wo bist du?"',
+  "Es regnet; wir bleiben drinnen.", "Wie spät ist es?", "Halt! Nicht weitergehen.", "Wichtig: erst lesen, dann tippen.",
+  'Sie rief: "Komm schnell!"', "Warum nicht? Probier es aus!", "Drei Dinge zählen: Ruhe, Rhythmus, Genauigkeit.",
+  "Der Kurs ist voll; nächste Woche gibt es neue Plätze.", "Hast du das Buch gelesen?", "Super, das hat geklappt!",
+  "Merke: Shift immer mit der anderen Hand.", "Was meinst du dazu?", "Nein; das reicht noch nicht.", '"Fertig?", fragte sie.',
+  "Wer, wie, was: Fragen helfen beim Lernen.", "Los geht's!", "Darf ich kurz stören?", "Stopp: Erst die Hände auf die Grundreihe!",
+];
+const NUMTEXT = [
+  () => `Am ${1 + rnd(28)}.${1 + rnd(12)}. um ${7 + rnd(13)}:${two(rnd(12) * 5)} Uhr.`,
+  () => `Das kostet ${1 + rnd(99)},${two(rnd(100))} Euro.`,
+  () => `Wir treffen uns in Raum ${100 + rnd(400)}.`,
+  () => `Die Strecke ist ${2 + rnd(40)},${rnd(10)} km lang.`,
+  () => `Ruf mich unter 0${30 + rnd(60)} ${100000 + rnd(900000)} an.`,
+  () => `Im Jahr ${1950 + rnd(76)} lebten hier ${1000 + rnd(90000)} Menschen.`,
+  () => `Lies Seite ${1 + rnd(300)}, Absatz ${1 + rnd(9)}.`,
+  () => `${1 + rnd(9)} von ${10 + rnd(20)} Aufgaben sind fertig.`,
+  () => `Der Zug fährt um ${5 + rnd(18)}:${two(rnd(60))} von Gleis ${1 + rnd(12)}.`,
+  () => `Draußen sind es ${rnd(35) - 5} Grad.`,
+  () => `Die Bestellung ${10000 + rnd(90000)} kommt am ${1 + rnd(28)}.${1 + rnd(12)}.${2026 + rnd(2)}.`,
+];
+const SYMTEXT = [
+  () => `Schreib an ${pick(["anna", "tom", "lena", "max", "info", "kontakt"])}@${pick(["example", "firma", "schule", "verein"])}.de`,
+  () => `Das kostet ${1 + rnd(200)} €.`,
+  () => `Heute gibt es ${5 * (1 + rnd(14))} % Rabatt!`,
+  () => `${pick(["ja", "und", "Mo", "heute"])}/${pick(["nein", "oder", "Di", "morgen"])}`,
+  () => `(siehe Seite ${1 + rnd(99)})`,
+  () => { const a = 1 + rnd(20), b = 1 + rnd(20); return `${a} + ${b} = ${a + b}`; },
+  () => { const a = 2 + rnd(9), b = 2 + rnd(9); return `${a} * ${b} = ${a * b}`; },
+  () => `#${pick(["montag", "lernen", "defy", "tippen", "sommer"])}`,
+  () => `${pick(["Müller", "Schmidt", "Meyer", "Weber"])} & ${pick(["Söhne", "Partner", "Co."])}`,
+  () => `§ ${1 + rnd(300)} Absatz ${1 + rnd(5)}`,
+  () => `${1 + rnd(50)} < ${51 + rnd(50)}`,
+  () => `datei_${1 + rnd(99)}.txt`,
+  () => `Er sagte: "Bis gleich!"`,
+  () => `'${pick(["Hallo", "Danke", "Gern"])}'`,
+  () => `Preis: ${1 + rnd(90)} $`,
+];
+function pseudoWord(allowed, weak, minL, maxL) {
+  const letters = [...allowed].filter((c) => /\p{L}/u.test(c));
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const L = minL + rnd(maxL - minL + 1);
+    let w = "", prev = "^";
+    for (let g = 0; g < 14; g++) {
+      const opts = [];
+      for (const [c, n] of Object.entries(TRANS[prev] || {})) {
+        if (c === "$") { if (w.length >= minL) opts.push([c, n * (w.length >= L ? 8 : 0.3)]); }
+        else if (allowed.has(c) && /\p{L}/u.test(c)) opts.push([c, n * (1 + 2.5 * (weak[c] || 0))]);
+      }
+      let c;
+      if (!opts.length) { if (w.length >= minL) break; c = letters[rnd(letters.length)]; }
+      else c = pickWeighted(opts);
+      if (c === "$") break;
+      w += c; prev = c;
+      if (w.length >= maxL) break;
+    }
+    if (w.length >= minL && !/(.)\1\1/u.test(w)) return w;
+  }
+  return letters[rnd(letters.length)].repeat(2);
+}
+function fits(word, allowed) { for (const c of word) if (!allowed.has(c)) return false; return true; }
+function makeText(lvl) {
+  const L = LEVELS[lvl - 1];
+  const weak = weaknessMap();
+  const target = L.len || (L.kind === "letters" ? (lvl <= 4 ? 100 : 130) : 150);
+  const fill = (gen) => {
+    const out = []; let len = 0, last = "", guard = 0;
+    while (len < target && guard++ < 600) { const t = gen(); if (!t || t === last) continue; out.push(t); len += t.length + 1; last = t; }
+    return out.join(" ");
+  };
+  const shuffled = (arr) => { const a = arr.slice().sort(() => Math.random() - 0.5); let i = 0; return () => a[i++ % a.length]; };
+  if (L.kind === "sentences") return fill(shuffled(SENTENCES));
+  if (L.kind === "punct") return fill(shuffled(PUNCT_SENT));
+  if (L.kind === "numtext") return fill(() => pick(NUMTEXT)());
+  if (L.kind === "symbols") return fill(() => pick(SYMTEXT)());
+  if (L.kind === "mixed") {
+    const s1 = shuffled(SENTENCES), s2 = shuffled(PUNCT_SENT);
+    return fill(() => { const r = rnd(4); return r === 0 ? s1() : r === 1 ? s2() : r === 2 ? pick(NUMTEXT)() : pick(SYMTEXT)(); });
+  }
+  const allowed = allowedFor(lvl);
+  const fresh = L.kind === "letters" ? new Set(levelChars(L)) : new Set();
+  const words = [...new Set(WORDS)].filter((w) => fits(w, allowed));
+  const wWeight = (w) => {
+    let m = 0, hasNew = false;
+    for (const c of w) { m = Math.max(m, weak[c] || 0); if (fresh.has(c)) hasNew = true; }
+    return 1 + 3 * m + (hasNew ? 2 : 0);
+  };
+  const realShare = L.kind === "letters" ? (words.length >= 25 ? 0.65 : words.length >= 8 ? 0.4 : 0.15) : 1;
+  const boost = (c) => (fresh.has(c) ? 2.2 : 1);
+  let text = fill(() => {
+    let w;
+    if (L.kind === "numbers" && Math.random() < 0.5) w = numToken();
+    else if (L.kind === "caps" && Math.random() < (L.side === "mixed" ? 0.5 : 0.65)) w = capWord(L.side);
+    else if (words.length && Math.random() < realShare) w = pickWeighted(words.map((x) => [x, wWeight(x)]));
+    else w = pseudoWord(allowed, weak, lvl <= 2 ? 2 : 3, lvl <= 2 ? 5 : 7);
+    if (L.kind === "letters") {
+      if (allowed.has("-") && words.length && Math.random() < 0.05 * boost("-")) w += "-" + pickWeighted(words.map((x) => [x, wWeight(x)]));
+      if (allowed.has(",") && Math.random() < 0.09 * boost(",")) w += ",";
+      else if (allowed.has(".") && Math.random() < 0.06 * boost(".")) w += ".";
+    }
+    return w;
+  });
+  if (L.kind === "caps") text = text.charAt(0).toUpperCase() + text.slice(1);
+  return text;
+}
+
+// ---------- Tastatur zeichnen ----------
+const svg = $("#kb");
+const NS = "http://www.w3.org/2000/svg";
+const KEYEL = {};
+function el(name, attrs) { const e = document.createElementNS(NS, name); for (const a in attrs) e.setAttribute(a, attrs[a]); return e; }
+function drawKeyboard() {
+ svg.innerHTML = "";
+ for (const id in KEYEL) delete KEYEL[id];
+ for (const key of KEYS) {
+  const g = el("g", { class: "key", transform: `translate(${key.cx} ${key.cy}) rotate(${key.r || 0})` });
+  g.dataset.id = key.id;
+  g.style.setProperty("--fc", `var(${FINGERS[key.f].v})`);
+  g.append(el("rect", { x: -key.w / 2, y: -key.h / 2, width: key.w, height: key.h, rx: 8 }));
+  const t = el("text", { x: 0, y: key.s || key.hc ? 3 : 0, class: (key.l || "").length > 2 ? "tiny" : "" });
+  t.textContent = key.l || "";
+  g.append(t);
+  const small = key.hc && key.hc.length === 1 ? key.hc : (key.s && !/\p{L}/u.test(key.s) ? key.s : null);
+  if (small) {
+    const s = el("text", { x: key.w / 2 - 6, y: -key.h / 2 + 11, class: "small" });
+    s.textContent = small; g.append(s);
+  }
+  if (key.ag) {
+    const a = el("text", { x: key.w / 2 - 6, y: key.h / 2 - 5, class: "small" });
+    a.textContent = key.ag; g.append(a);
+  }
+  if (key.sk) g.append(el("circle", { cx: -key.w / 2 + 8, cy: -key.h / 2 + 8, r: 2.6, class: "sk" }));
+  if (key.home) g.append(el("line", { x1: -7, x2: 7, y1: key.h / 2 - 9, y2: key.h / 2 - 9, class: "bump" }));
+  svg.append(g);
+  KEYEL[key.id] = g;
+ }
+}
+drawKeyboard();
+$("#legend").innerHTML = [["--f-pinky", "kleiner Finger"], ["--f-ring", "Ringfinger"], ["--f-middle", "Mittelfinger"],
+  ["--f-index", "Zeigefinger"], ["--f-thumb", "Daumen"]].map(([v, n]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")
+  + (CLASSIC ? `<span>oben rechts: mit Shift · unten rechts: mit Alt Gr</span>` : `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`);
+if (CLASSIC) {
+  document.title = "Tipptrainer · normale Tastatur";
+
+  $(".board").setAttribute("aria-label", "Normale Tastatur");
+  const xs = KEYS.map((q) => [q.cx - q.w / 2, q.cx + q.w / 2]), ys = KEYS.map((q) => [q.cy - q.h / 2, q.cy + q.h / 2]);
+  const x0 = Math.min(...xs.map((v) => v[0])) - 12, x1 = Math.max(...xs.map((v) => v[1])) + 12;
+  const y0 = Math.min(...ys.map((v) => v[0])) - 12, y1 = Math.max(...ys.map((v) => v[1])) + 12;
+  svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+  svg.setAttribute("aria-label", "Normale Tastatur, deutsches QWERTZ, mit Fingerfarben");
+  $("#btnLayout").closest("section").hidden = true;
+  const dtB = [...document.querySelectorAll("#menu dt")].find((d) => d.textContent.trim() === "B");
+  if (dtB) { dtB.hidden = true; if (dtB.nextElementSibling) dtB.nextElementSibling.hidden = true; }
+  const own = [...document.querySelectorAll(".history h3")].find((h) => h.textContent === "Eigene Tastenbelegung");
+  if (own) own.parentElement.hidden = true;
+}
+
+function keysForChar(ch) {
+  if (ch === " ") return { ids: SPACE_IDS, finger: "th", shift: null, label: "Leertaste" };
+  const m = CHARMAP[ch];
+  if (!m) return null;
+  const shiftId = m.altgr ? "AGR" : m.shift ? (m.key.left ? "RS" : "LS") : null;
+  return { ids: [m.key.id], finger: m.key.f, shift: shiftId, hold: !!m.hold, altgr: !!m.altgr, label: m.key.l };
+}
+function flash(id, cls) {
+  const g = KEYEL[id]; if (!g) return;
+  g.classList.remove("hit", "miss"); void g.getBBox; g.classList.add(cls);
+  clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove(cls), 170);
+}
+
+// ---------- Runde ----------
+let R = null;
+const textBox = $("#text");
+function newRound(restore) {
+  const text = restore ? restore.text : inBook() ? bookText() : makeText(S.level);
+  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0 };
+  textBox.innerHTML = "";
+  const words = text.split(" ");
+  words.forEach((w, wi) => {
+    const ws = document.createElement("span"); ws.className = "w";
+    for (const ch of w) { const c = document.createElement("span"); c.className = "c todo"; c.textContent = ch; ws.append(c); R.spans.push(c); }
+    if (wi < words.length - 1) { const sp = document.createElement("span"); sp.className = "c todo sp"; sp.textContent = " "; ws.append(sp); R.spans.push(sp); }
+    textBox.append(ws, document.createTextNode("​"));
+  });
+  if (restore) {
+    for (let i = 0; i < restore.pos; i++) R.spans[i].classList.replace("todo", "done");
+    for (const i of restore.err || []) { R.err.add(i); R.spans[i] && R.spans[i].classList.add("err"); }
+    R.pos = restore.pos; R.wrong = restore.wrong || 0;
+  }
+  $("#results").hidden = true;
+  $("#menu").hidden = true;
+  $("#satzInfo").innerHTML = "";
+  syncFull();
+  textBox.scrollTop = 0;
+  markCurrent();
+  updateLive(performance.now());
+  renderLevelInfo();
+  renderVoice();
+  voiceRoundStart();
+}
+function markCurrent() {
+  R.spans.forEach((s) => s.classList.remove("cur"));
+  const span = R.spans[R.pos];
+  for (const id in KEYEL) KEYEL[id].classList.remove("next");
+  if (!span) { $("#hint").innerHTML = ""; return; }
+  span.classList.add("cur");
+  const info = keysForChar(R.text[R.pos]);
+  const fv = info ? FINGERS[info.finger].v : "--ink";
+  textBox.style.setProperty("--fc", `var(${fv})`);
+  const lineH = span.offsetHeight || 40;
+  const top = span.offsetTop - 8;
+  if (top > textBox.scrollTop + lineH * 0.5 || top < textBox.scrollTop) textBox.scrollTop = Math.max(0, top);
+  const hint = $("#hint");
+  hint.style.setProperty("--fc", `var(${fv})`);
+  if (!info || S.help === "aus") { hint.innerHTML = ""; return; }
+  const side = info.shift === "RS" ? "rechts" : "links";
+  const shiftTxt = info.altgr ? " + Alt Gr (rechter Daumen)" : info.hold && info.shift ? ` · halten oder Shift ${side}` : info.hold ? " · halten" : info.shift ? ` + Shift ${side}` : "";
+  if (S.help === "voll") {
+    info.ids.forEach((id) => KEYEL[id] && KEYEL[id].classList.add("next"));
+    if (info.shift && !info.hold) KEYEL[info.shift].classList.add("next");
+    hint.innerHTML = `<span class="fdot"></span><span>Nächste Taste</span><kbd>${info.label}</kbd><span>${FINGERS[info.finger].name}${shiftTxt}</span>`;
+  } else {
+    hint.innerHTML = `<span class="fdot"></span><span>${FINGERS[info.finger].name}${shiftTxt}</span>`;
+  }
+}
+function updateLive(now) {
+  const typed = R.pos;
+  const mins = R.start ? Math.max((now - R.start) / 60000, 1 / 600) : 0;
+  $("#liveApm").textContent = R.start ? Math.round(typed / mins) : 0;
+  $("#liveWpm").textContent = R.start ? Math.round(typed / mins / 5) : 0;
+  const acc = typed + R.wrong ? (typed / (typed + R.wrong)) * 100 : 100;
+  $("#liveAcc").textContent = (Math.floor(acc * 10) / 10).toLocaleString("de-DE") + " %";
+  $("#liveErr").textContent = R.wrong;
+  $("#liveProg").textContent = Math.round((R.pos / R.text.length) * 100) + " %";
+  $("#livePerfect").textContent = `${R.perfect} von ${R.sentsDone}`;
+  document.body.classList.toggle("in-book", inBook());
+}
+function addPracticeTime(ms) {
+  const d = todayKey();
+  S.days[d] = (S.days[d] || 0) + ms;
+}
+// Fehlerarten: aus erwarteter und getippter Taste abgeleitet
+const ERR_CATS = {
+  vor: ["Vorgegriffen", "Den nächsten Buchstaben zu früh getippt. Gleichmäßiger Takt statt Sprints."],
+  shift: ["Groß und klein", "Shift vergessen oder zu lang gehalten. Shift mit der anderen Hand, erst nach dem Buchstaben loslassen."],
+  hold: ["Superkey zu lang", "Taste zu lang gehalten, das Sonderzeichen kam. Kurz und federnd antippen."],
+  space: ["Leertaste", "Leertaste vergessen oder zu früh. Wortende bewusst abschließen."],
+  reach: ["Richtiger Finger, falsche Taste", "Der Finger trifft daneben. Weg von der Grundreihe und zurück langsam üben."],
+  finger: ["Falscher Finger", "Ein anderer Finger derselben Hand hat gedrückt. Die Zuordnung sitzt noch nicht."],
+  mirror: ["Hände vertauscht", "Derselbe Finger der anderen Hand hat gedrückt."],
+  hand: ["Andere Hand", "Die andere Hand hat gedrückt."],
+  other: ["Sonstige", "Taste ohne erkennbares Muster."],
+};
+function classifyError(target, ch, nextCh) {
+  if (ch === nextCh && ch !== target) return "vor";
+  if (target === " " || ch === " ") return "space";
+  if (ch.toLowerCase() === target.toLowerCase()) return "shift";
+  const mg = CHARMAP[ch], me = CHARMAP[target];
+  if (mg && mg.hold && !(me && me.hold)) return "hold";
+  if (!mg || !me) return "other";
+  const fg = mg.key.f, fe = me.key.f;
+  if (fg === fe) return "reach";
+  if (mg.key.left === me.key.left) return "finger";
+  if (fg.slice(1) === fe.slice(1)) return "mirror";
+  return "hand";
+}
+function handleChar(ch) {
+  if (!R || R.done) return;
+  const now = performance.now();
+  if (!R.start) { R.start = now; R.last = now; R.lastAny = now; }
+  addPracticeTime(Math.min(now - R.lastAny, 3000));
+  R.lastAny = now;
+  const target = R.text[R.pos];
+  const pressed = keysForChar(ch);
+  if (ch === target) {
+    if (pressed) pressed.ids.forEach((id) => flash(id, "hit"));
+    if (R.pos > 0) { recordLatency(target, now - R.last); R.iv.push({ ch: target, prev: R.text[R.pos - 1], ms: now - R.last }); }
+    recordResult(target, false);
+    R.spans[R.pos].classList.replace("todo", "done");
+    R.pos += 1; R.last = now;
+    satzFertig();
+    voiceAfterChar();
+    if (R.pos >= R.text.length) { finishRound(now); return; }
+    markCurrent();
+  } else {
+    if (pressed) pressed.ids.forEach((id) => flash(id, "miss"));
+    R.wrong += 1;
+    const si = sentIndexAt(R.pos); if (si >= 0) R.sentWrong[si] = (R.sentWrong[si] || 0) + 1;
+    const cat = classifyError(target, ch, R.text[R.pos + 1]);
+    R.errs.push({ pos: R.pos, exp: target, got: ch, cat });
+    S.errCats[cat] = (S.errCats[cat] || 0) + 1;
+    if (!R.err.has(R.pos)) { R.err.add(R.pos); recordResult(target, true); }
+    R.spans[R.pos].classList.add("err");
+    textBox.classList.remove("shake"); void textBox.offsetWidth; textBox.classList.add("shake");
+  }
+  updateLive(now);
+  renderToday();
+}
+function finishRound(now) {
+  if (inBook()) { finishPassage(now); return; }
+  R.done = true;
+  R.endAt = performance.now();
+  for (const id in KEYEL) KEYEL[id].classList.remove("next");
+  const L = LEVELS[S.level - 1];
+  const secs = Math.max((now - R.start) / 1000, 0.1);
+  const apm = Math.round(R.text.length / (secs / 60));
+  const acc = (R.text.length / (R.text.length + R.wrong)) * 100;
+  const passed = acc >= ACC_GOAL() && apm >= speedGoal(L);
+  let unlockedNow = false;
+  if (passed) {
+    S.passes[L.id] = (S.passes[L.id] || 0) + 1;
+    if (S.passes[L.id] >= PASS_ROUNDS && S.unlocked < L.id + 1 && L.id < LEVELS.length) { S.unlocked = L.id + 1; unlockedNow = true; }
+  }
+  S.history.push({ lvl: L.id, apm, acc: Math.round(acc * 10) / 10, t: Date.now(), ok: passed, secs: Math.round(secs), wrong: R.wrong });
+  if (S.history.length > 3000) S.history.splice(0, S.history.length - 3000);
+  saveStore();
+
+  $("#resApm").textContent = apm;
+  $("#resWpm").textContent = Math.round(apm / 5);
+  $("#resAcc").textContent = (Math.round(acc * 10) / 10).toLocaleString("de-DE") + " %";
+  $("#resTime").textContent = secs < 60 ? Math.round(secs) + " s" : Math.floor(secs / 60) + ":" + String(Math.round(secs % 60)).padStart(2, "0") + " min";
+  const accOk = acc >= ACC_GOAL(), apmOk = apm >= speedGoal(L);
+  $("#resVerdict").innerHTML =
+    `<span class="pill ${accOk ? "good" : "bad"}">Genauigkeit ${accOk ? "erreicht" : "unter " + ACC_GOAL() + " %"}</span>` +
+    `<span class="pill ${apmOk ? "good" : "bad"}">Tempo ${apmOk ? "erreicht" : "unter " + speedGoal(L)}</span>`;
+  const errChars = {};
+  for (const i of R.err) { const c = R.text[i] === " " ? "Leertaste" : R.text[i]; errChars[c] = (errChars[c] || 0) + 1; }
+  const errList = Object.entries(errChars).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c} (${n})`).join(", ");
+  const passes = S.passes[L.id] || 0;
+  let msg;
+  if (unlockedNow) msg = `Stufe ${L.id} geschafft. Stufe ${L.id + 1} ist frei.`;
+  else if (passed) msg = passes >= PASS_ROUNDS ? "Runde bestanden." : `Runde bestanden, ${passes} von ${PASS_ROUNDS}. Noch eine, dann ist die nächste Stufe frei.`;
+  else if (!accOk) msg = "Etwas langsamer und genauer. Tempo kommt später von allein.";
+  else msg = "Genau getippt. Jetzt etwas flüssiger, ohne auf die Tastatur zu schauen.";
+  if (errList) msg += ` Vertippt bei: ${errList}.`;
+  $("#resRating").innerHTML = ratingHtml(L, apm, acc);
+  $("#resStats").innerHTML = roundStatsHtml();
+  renderCmp();
+  $("#resText").textContent = msg;
+  R.rec = recommend(L.id);
+  const rc = R.rec;
+  const recTitle = rc.kind === "next" ? `Weiter mit Stufe ${rc.lvl}` : rc.kind === "back" ? `Zurück zu Stufe ${rc.lvl}` : `Stufe ${rc.lvl} wiederholen`;
+  const recBox = $("#resRec");
+  recBox.className = "rec " + rc.kind;
+  recBox.innerHTML = `<span class="k">Empfehlung</span><div><b>${recTitle}</b><br><span>${rc.why}</span></div>`;
+  $("#btnRec").textContent = recTitle + " (Enter)";
+  $("#btnAgain").hidden = rc.kind === "repeat";
+  $("#btnPrevLvl").hidden = !(S.level > 1) || (rc.kind === "back");
+  $("#btnNextLvl").hidden = !(S.unlocked > S.level && S.level < LEVELS.length) || (rc.kind === "next" && rc.lvl === S.level + 1);
+  const hr = helpRec(L.id);
+  R.helpRec = hr;
+  const hb = $("#btnHelpRec");
+  hb.hidden = !hr;
+  if (hr) hb.textContent = `Hilfe auf „${hr[1]}“ stellen`;
+  $("#results").hidden = false;
+  syncFull();
+  renderLevels(); renderWeak(); renderToday(); renderLevelInfo(); renderHistory();
+  $("#results").scrollTop = 0;
+}
+
+// ---------- Anzeigen ----------
+function renderLevels() {
+  const pill = (L) => {
+    const done = (S.passes[L.id] || 0) >= PASS_ROUNDS;
+    const locked = L.id > S.unlocked;
+    return `<button type="button" class="lvl" data-lvl="${L.id}" ${locked ? "disabled" : ""} aria-current="${L.id === S.level && !inBook()}"
+      title="Stufe ${L.id} · ${L.name}${locked ? " (noch gesperrt)" : ""}, Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min"><span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+  };
+  let h = "";
+  for (const G of GROUPS) {
+    const inG = LEVELS.filter((L) => L.id >= G.from && L.id <= G.to);
+    if (S.level >= G.from && S.level <= G.to) {
+      h += `<span class="grp-name" title="${G.name}">${G.id} · ${G.short}</span>` + inG.map(pill).join("");
+    } else {
+      const locked = G.from > S.unlocked;
+      const done = inG.every((L) => (S.passes[L.id] || 0) >= PASS_ROUNDS);
+      const open = inG.find((L) => L.id <= S.unlocked && (S.passes[L.id] || 0) < PASS_ROUNDS) || inG[0];
+      h += `<button type="button" class="lvl grp" data-lvl="${open.id}" ${locked ? "disabled" : ""}
+        title="${G.name}: Stufen ${G.from} bis ${G.to}${locked ? " (noch gesperrt)" : ""}">${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+    }
+  }
+  h += `<button type="button" class="lvl buch" data-buch="1" aria-current="${inBook()}" title="Bücher: ein echtes Buch lesen und dabei tippen (U im Menü)">Bücher${inBook() ? " · " + escH(BK.cur.titel) : ""}</button>`;
+  $("#levels").innerHTML = h;
+}
+function renderLevelInfo() {
+  if (inBook()) { renderBookInfo(); return; }
+  const L = LEVELS[S.level - 1];
+  $("#lvlTitle").textContent = `Stufe ${L.id} · ${L.name}`;
+  const passes = Math.min(S.passes[L.id] || 0, PASS_ROUNDS);
+  $("#lvlGoal").innerHTML = `${focusName()} (G) · Ziel: ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min, ${PASS_ROUNDS} Runden <span class="dots">${
+    Array.from({ length: PASS_ROUNDS }, (_, i) => `<i class="${i < passes ? "on" : ""}"></i>`).join("")}</span>`;
+  const custom = Object.keys(S.layout || {}).length && L.kind === "letters";
+  $("#lvlNote").textContent = L.note + (custom ? ` Bei deiner Belegung sind das diese Tasten: ${levelChars(L).join(" ")}` : "");
+}
+function renderWeak() {
+  const w = weaknessMap();
+  const rows = Object.entries(w).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (!rows.length) { $("#weak").innerHTML = `<li class="none"><p class="empty">Noch keine Daten. Nach ein paar Runden stehen hier die Tasten, bei denen du zögerst oder dich vertippst.</p></li>`; return; }
+  $("#weak").innerHTML = rows.map(([c, v]) => {
+    const st = S.keys[c];
+    return `<li><kbd>${c === " " ? "␣" : c.toUpperCase()}</kbd><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div>
+      <small>${Math.round(st.err * 100)} % · ${Math.round(st.lat)} ms</small></li>`;
+  }).join("");
+}
+function renderToday() {
+  const min = (S.days[todayKey()] || 0) / 60000;
+  $("#todayLbl").innerHTML = `Heute geübt: <b>${Math.floor(min)}</b> von ${DAILY_GOAL_MIN} Minuten`;
+  $("#todayBar").style.width = Math.min(100, (min / DAILY_GOAL_MIN) * 100) + "%";
+}
+function histRows() {
+  const f = S.histFilter || "all";
+  return S.history.filter((h) => f === "all" || String(h.lvl) === f);
+}
+function renderHistory() {
+  const sel = $("#histFilter");
+  const f = S.histFilter || "all";
+  const counts = {};
+  for (const h of S.history) counts[h.lvl] = (counts[h.lvl] || 0) + 1;
+  sel.innerHTML = `<option value="all">Alle Stufen (${S.history.length})</option>` +
+    LEVELS.filter((L) => counts[L.id]).map((L) => `<option value="${L.id}">Stufe ${L.id} · ${L.name} (${counts[L.id]})</option>`).join("");
+  sel.value = [...sel.options].some((o) => o.value === f) ? f : "all";
+  const rows = histRows();
+  const spark = $("#spark");
+  $("#progBody").innerHTML = LEVELS.filter((L) => counts[L.id]).map((L) => {
+    const p = progressOf(L.id);
+    const stand = (S.passes[L.id] || 0) >= PASS_ROUNDS ? "geschafft ✓" : L.id === S.level ? "läuft" : "begonnen";
+    if (!p.enough) return `<tr><td>${L.id} · ${L.name}</td><td>${p.n}</td><td colspan="5">ab 4 Runden</td><td>${stand}</td></tr>`;
+    return `<tr><td>${L.id} · ${L.name}</td><td>${p.n}</td><td>${Math.round(p.a0)}</td><td>${Math.round(p.a1)}</td>
+      <td class="${p.pct >= 5 ? "good" : p.pct <= -5 ? "bad" : ""}">${signed(p.pct)} %</td>
+      <td>${fmt(p.c0, 1)} → ${fmt(p.c1, 1)} %</td><td>${signed(p.sl, 1)}</td><td>${stand}</td></tr>`;
+  }).join("") || `<tr><td colspan="8">Noch keine Runden.</td></tr>`;
+  renderStanding();
+  if (!rows.length) {
+    spark.innerHTML = `<text x="320" y="80" text-anchor="middle">Noch keine Runden. Nach deiner ersten Runde erscheint hier deine Kurve.</text>`;
+    $("#histSummary").textContent = "";
+    $("#histBody").innerHTML = "";
+    return;
+  }
+  const pts = rows.slice(-60);
+  const L = f !== "all" ? LEVELS[+f - 1] : null;
+  const maxY = Math.max(...pts.map((h) => h.apm), L ? speedGoal(L) : 0) * 1.15;
+  const X0 = 44, X1 = 628, Y0 = 130, Y1 = 14;
+  const x = (i) => pts.length === 1 ? (X0 + X1) / 2 : X0 + (i / (pts.length - 1)) * (X1 - X0);
+  const y = (v) => Y0 - (v / maxY) * (Y0 - Y1);
+  let g = `<line class="axis" x1="${X0}" x2="${X1}" y1="${Y0}" y2="${Y0}"/>`;
+  g += `<text x="${X0 - 8}" y="${Y0 + 4}" text-anchor="end">0</text><text x="${X0 - 8}" y="${y(maxY / 1.15) + 4}" text-anchor="end">${Math.round(maxY / 1.15)}</text>`;
+  if (L) g += `<line class="goal" x1="${X0}" x2="${X1}" y1="${y(speedGoal(L))}" y2="${y(speedGoal(L))}"/><text x="${X1}" y="${y(speedGoal(L)) - 6}" text-anchor="end">Ziel ${speedGoal(L)}</text>`;
+  g += `<polyline points="${pts.map((h, i) => x(i) + "," + y(h.apm)).join(" ")}"/>`;
+  g += pts.map((h, i) => `<circle cx="${x(i)}" cy="${y(h.apm)}" r="4.5" class="${h.acc >= ACC_GOAL() ? "ok" : "bad"}"><title>Stufe ${h.lvl}: ${h.apm} Anschläge/min, ${fmt(h.acc, 1)} %</title></circle>`).join("");
+  spark.innerHTML = g;
+  const best = Math.max(...rows.map((h) => h.apm));
+  const avgApm = rows.slice(-10).reduce((a, h) => a + h.apm, 0) / Math.min(rows.length, 10);
+  const avgAcc = rows.slice(-10).reduce((a, h) => a + h.acc, 0) / Math.min(rows.length, 10);
+  const daysPlayed = new Set(S.history.map((h) => new Date(h.t).toDateString())).size;
+  const totalMin = Math.round(Object.values(S.days).reduce((a, b) => a + b, 0) / 60000);
+  $("#histSummary").textContent = `Insgesamt ${S.history.length} Runden an ${daysPlayed} ${daysPlayed === 1 ? "Tag" : "Tagen"}, ${totalMin} Minuten aktiv getippt. Auswahl: ${rows.length} Runden · Bestwert ${best} Anschläge/min · Schnitt ${Math.min(rows.length, 10) === 1 ? "der letzten Runde" : "der letzten " + Math.min(rows.length, 10) + " Runden"} ${Math.round(avgApm)} Anschläge/min bei ${fmt(avgAcc, 1)} % Genauigkeit. Grüne Punkte: Genauigkeit im Ziel, rote: darunter.`;
+  $("#histBody").innerHTML = rows.slice().reverse().slice(0, 150).map((h) => {
+    const d = new Date(h.t);
+    const when = d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const ok = h.ok !== undefined ? h.ok : (h.acc >= ACC_GOAL() && h.apm >= LEVELS[h.lvl - 1].goal);
+    return `<tr><td>${when}</td><td>${h.lvl}</td><td>${h.apm}</td><td>${Math.round(h.apm / 5)}</td>
+      <td class="${h.acc >= ACC_GOAL() ? "good" : "bad"}">${fmt(h.acc, 1)} %</td><td>${LEVELS[h.lvl - 1].pub ? rateSpeed(h.apm)[2] : "Übung"}</td><td>${ok ? "✓" : "–"}</td></tr>`;
+  }).join("");
+}
+function renderScaleAndStanding() { renderScale(); renderStanding(); }
+function renderScale() {
+  $("#scaleBody").innerHTML = SPEED_BANDS.map(([lo, hi, label, text]) =>
+    `<tr><td>${hi === Infinity ? "ab " + lo : lo + "–" + (hi - 1)}</td><td>${hi === Infinity ? "ab " + lo / 5 : lo / 5 + "–" + Math.round(hi / 5 - 1)}</td><td>${label}</td><td>${text}</td></tr>`).join("");
+  const B = accBands();
+  $("#accBody").innerHTML = B.map(([lo, label, text], i) =>
+    `<tr><td>${i === 0 ? "ab " + lo + " %" : lo === 0 ? "unter " + B[i - 1][0] + " %" : lo + "–" + B[i - 1][0] + " %"}</td><td>${label}</td><td>${text}</td></tr>`).join("");
+}
+function renderHelp() {
+  document.body.classList.remove("help-voll", "help-finger", "help-aus");
+  document.body.classList.add("help-" + S.help);
+  document.querySelectorAll("[data-help]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.help === S.help)));
+  $("#helpNote").textContent = S.help === "voll" ? (CLASSIC ? "Zeigt die nächste Taste auf der Tastatur. Gut" : "Zeigt die nächste Taste auf der Defy. Gut") + " zum Einstieg in eine neue Stufe."
+    : S.help === "finger" ? "Zeigt nur noch den Finger. Die Taste musst du selbst finden."
+    : "Keine Hilfe. So tippst du später im Alltag: ohne hinzusehen.";
+}
+
+// ---------- Bedienung ----------
+document.addEventListener("click", (e) => {
+  const lvl = e.target.closest("[data-lvl]");
+  if (e.target.closest("[data-buch]")) { openBooks(); return; }
+  if (lvl && !lvl.disabled) { S.mode = "stufe"; S.level = +lvl.dataset.lvl; saveStore(); renderLevels(); newRound(); return; }
+  const help = e.target.closest("[data-help]");
+  if (help) { S.help = help.dataset.help; saveStore(); renderHelp(); if (R && !R.done) markCurrent(); }
+});
+$("#btnAgain").addEventListener("click", () => newRound());
+$("#histFilter").addEventListener("change", (e) => { S.histFilter = e.target.value; saveStore(); renderHistory(); });
+function copyCsv() {
+  const lines = ["Datum;Stufe;Anschlaege pro Minute;Woerter pro Minute;Genauigkeit;Sekunden;Fehlanschlaege;Bestanden"].concat(
+    histRows().map((h) => [new Date(h.t).toLocaleString("de-DE"), h.lvl, h.apm, Math.round(h.apm / 5), fmt(h.acc, 1), h.secs ?? "", h.wrong ?? "",
+      (h.ok ?? (h.acc >= ACC_GOAL() && h.apm >= LEVELS[h.lvl - 1].goal)) ? "ja" : "nein"].join(";")));
+  const btn = $("#btnCsv");
+  const done = (t) => { btn.textContent = t; toast(t); setTimeout(() => { btn.textContent = "Als Tabelle kopieren"; }, 2000); };
+  try { navigator.clipboard.writeText(lines.join("\n")).then(() => done("Verlauf kopiert"), () => done("Kopieren nicht möglich")); }
+  catch (err) { done("Kopieren nicht möglich"); }
+}
+$("#btnCsv").addEventListener("click", copyCsv);
+function acceptRec() {
+  if (R && R.rec) { S.level = R.rec.lvl; saveStore(); renderLevels(); }
+  newRound();
+}
+$("#btnRec").addEventListener("click", acceptRec);
+$("#btnHelpRec").addEventListener("click", (e) => {
+  if (!R || !R.helpRec) return;
+  S.help = R.helpRec[0]; saveStore(); renderHelp();
+  e.currentTarget.hidden = true;
+});
+$("#focusOverlay").addEventListener("click", () => { window.focus(); $("#focusOverlay").hidden = true; });
+// ---------- Steuerung komplett ohne Maus ----------
+function toast(msg) {
+  const h = $("#hint");
+  h.innerHTML = `<span>${msg}</span>`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { if (R && !R.done) markCurrent(); }, 1800);
+}
+function goLevel(n) {
+  if (n < 1 || n > LEVELS.length) return;
+  if (n > S.unlocked) { toast(`Stufe ${n} ist noch gesperrt. Frei sind die Stufen 1 bis ${S.unlocked}.`); return; }
+  S.mode = "stufe"; S.level = n; saveStore(); renderLevels(); newRound();
+}
+function cycleHelp() {
+  const order = ["voll", "finger", "aus"];
+  S.help = order[(order.indexOf(S.help) + 1) % order.length];
+  saveStore(); renderHelp(); updateMenuHelp();
+  if (R && !R.done) markCurrent();
+  toast(`Hilfe: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"}`);
+}
+function cycleFilter() {
+  const opts = [...$("#histFilter").options].map((o) => o.value);
+  const i = opts.indexOf(S.histFilter || "all");
+  S.histFilter = opts[(i + 1) % opts.length];
+  saveStore(); renderHistory();
+  toast(`Verlauf: ${$("#histFilter").selectedOptions[0].textContent}`);
+}
+const jump = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+// ---------- Tastenbelegung anpassen ----------
+const LE = { open: false, sel: null, capture: null, wiz: null, resetArm: 0, changed: false };
+const FIELD_NAME = { b: "Normal", s: "Mit Shift", hc: "Gehalten (Superkey)" };
+const escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtCh = (v) => (v ? escH(v) : "–");
+function setKeyField(id, field, val) {
+  const d = DEFAULT_KEYDEF[id]; if (!d) return;
+  S.layout = S.layout || {};
+  const o = (S.layout[id] = S.layout[id] || {});
+  o[field] = val || null;
+  if (field === "b") o.s = val && hasCase(val) ? upper1(val) : (val === d.b ? d.s : null);   // Buchstaben: Shift ist der Großbuchstabe
+  if (field === "b") delete o.l;
+  for (const f of ["b", "s", "hc"]) if (f in o && (o[f] || null) === (d[f] || null)) delete o[f];
+  if (!Object.keys(o).length) delete S.layout[id];
+  LE.changed = true;
+  saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+}
+function resetKey(id) {
+  if (S.layout) delete S.layout[id];
+  LE.changed = true; saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+}
+function resetLayout() {
+  if (Date.now() - LE.resetArm < 4000) {
+    S.layout = {}; LE.resetArm = 0; LE.changed = true;
+    saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+    toast("Standard-Belegung wiederhergestellt");
+  } else { LE.resetArm = Date.now(); toast("Nochmal R drücken, dann wird alles auf Standard zurückgesetzt"); }
+}
+function startWizard(mode) {
+  const list = mode === "s" ? KEY_ORDER.filter((id) => { const k = keyById(id); return k.b && !hasCase(k.b); }) : KEY_ORDER.slice();
+  LE.wiz = { mode, list, i: 0 }; LE.capture = null; LE.sel = list[0];
+  renderLayoutEd();
+}
+function wizStep(delta) {
+  LE.wiz.i = Math.max(0, LE.wiz.i + delta);
+  if (LE.wiz.i >= LE.wiz.list.length) { LE.wiz = null; LE.sel = null; toast("Assistent fertig, die Belegung ist gespeichert"); }
+  else LE.sel = LE.wiz.list[LE.wiz.i];
+  renderLayoutEd();
+}
+function renderLayoutEd() {
+  const k = LE.sel ? keyById(LE.sel) : null;
+  let help;
+  if (LE.wiz) {
+    const m = LE.wiz.mode;
+    help = (m === "b" ? "<b>Drück die markierte Taste auf deiner Defy</b>, ohne Shift." : m === "s" ? "<b>Halte Shift und drück die markierte Taste.</b>" : "<b>Halte die markierte Taste gedrückt</b>, bis das Sonderzeichen kommt. Entf: kein Superkey.")
+      + ` Enter: so lassen · Rücktaste: zurück · Esc: beenden. Taste ${LE.wiz.i + 1} von ${LE.wiz.list.length}.`;
+  } else if (LE.capture) help = `<b>Drück jetzt die Taste für „${FIELD_NAME[LE.capture]}“.</b> Entf: leer lassen · Esc: abbrechen.`;
+  else if (k) help = "Klick auf ein Feld und drück die gewünschte Taste. Oder klick unten eine andere Taste an.";
+  else help = "Hast du ein Bazecor-Backup, lade es mit <b>L</b>, dann ist alles sofort übernommen. Sonst: <b>Assistent starten (1)</b>. Er markiert jede Taste der Reihe nach, du drückst sie einfach auf deiner Defy. Oder klick unten eine einzelne Taste an. Alles wird sofort gespeichert.";
+  $("#leHelp").innerHTML = help;
+  $("#leKey").innerHTML = k ? `<div class="le-keyhead"><b>Taste ${fmtCh(k.l)}</b><span>${FINGERS[k.f].name}</span></div>` +
+    ["b", "s", "hc"].map((f) => `<button type="button" tabindex="-1" class="le-field ${LE.capture === f || (LE.wiz && LE.wiz.mode === f) ? "on" : ""}" data-act="cap-${f}"><span>${FIELD_NAME[f]}</span><b>${fmtCh(k[f])}</b></button>`).join("") +
+    (!LE.wiz ? `<button type="button" tabindex="-1" data-act="keyreset">Diese Taste zurücksetzen</button>` : "") : "";
+  const seen = {};
+  for (const id in DEFAULT_KEYDEF) { const r = keyById(id); if (r.b) (seen[r.b] = seen[r.b] || []).push(r.l || r.b); }
+  const dups = Object.entries(seen).filter(([, a]) => a.length > 1);
+  const n = Object.keys(S.layout || {}).length;
+  $("#leInfo").innerHTML = (n ? `${n} ${n === 1 ? "Taste" : "Tasten"} geändert.` : "Standard-Belegung (QWERTZ, wie im Trainer vorgegeben).") +
+    (dups.length ? ` <span class="bad">Doppelt belegt: ${dups.map(([c, a]) => `„${escH(c)}“ auf ${a.map(escH).join(" und ")}`).join(", ")}.</span>` : "");
+  for (const id in KEYEL) KEYEL[id].classList.toggle("sel", id === LE.sel);
+}
+// ---------- Import aus Bazecor (Backup oder Ebenen-Export) ----------
+// Codes sind USB-HID-Codes, ausgewertet für ein deutsches Tastaturlayout im Betriebssystem.
+const DE_BASE = {};
+"abcdefghijklmnopqrstuvwxzy".split("").forEach((c, i) => { DE_BASE[4 + i] = c; });   // 28 = z, 29 = y (QWERTZ)
+"1234567890".split("").forEach((c, i) => { DE_BASE[30 + i] = c; });
+Object.assign(DE_BASE, { 45: "ß", 47: "ü", 48: "+", 49: "#", 50: "#", 51: "ö", 52: "ä", 54: ",", 55: ".", 56: "-", 100: "<" });
+const DE_SHIFT = { 30: "!", 31: '"', 32: "§", 33: "$", 34: "%", 35: "&", 36: "/", 37: "(", 38: ")", 39: "=", 45: "?",
+  47: "Ü", 48: "*", 49: "'", 50: "'", 51: "Ö", 52: "Ä", 54: ";", 55: ":", 56: "_", 100: ">" };
+const DE_ALTGR = { 20: "@", 8: "€", 16: "µ", 31: "²", 32: "³", 36: "{", 37: "[", 38: "]", 39: "}", 45: "\\", 48: "~", 100: "|" };
+const KEYNAMES = { 40: "Enter", 41: "Esc", 42: "⌫", 43: "Tab", 44: "Leer", 46: "´", 53: "^", 57: "Caps", 73: "Einfg", 74: "Pos1", 75: "Bild↑",
+  76: "Entf", 77: "Ende", 78: "Bild↓", 79: "→", 80: "←", 81: "↓", 82: "↑", 224: "Strg", 225: "Shift", 226: "Alt", 227: "Super",
+  228: "Strg", 229: "Shift", 230: "AltGr", 231: "Super" };
+const shiftOfBase = (k) => DE_SHIFT[k] || (DE_BASE[k] && hasCase(DE_BASE[k]) ? upper1(DE_BASE[k]) : null);
+function charOfCode(code) {
+  if (code < 256) return DE_BASE[code] || null;
+  if (code >= 8192) return null;
+  const m = code & 0xff00, k = code & 0xff;
+  if (m === 2048) return shiftOfBase(k);
+  if (m === 1024 || m === 768) return DE_ALTGR[k] || null;
+  return null;
+}
+function nameOfCode(code) {
+  if (code < 256) return KEYNAMES[code] || (code >= 58 && code <= 69 ? "F" + (code - 57) : "");
+  if (code < 8192) {
+    const m = code & 0xff00, k = code & 0xff, parts = [];
+    if (m & 256) parts.push("Strg"); if (m & 512) parts.push("Alt"); if (m & 1024) parts.push("AltGr");
+    if (m & 2048) parts.push("Shift"); if (m & 4096) parts.push("Super");
+    const kn = DE_BASE[k] ? upper1(DE_BASE[k]) : nameOfCode(k);
+    return parts.join("+") + (kn ? "+" + kn : "");
+  }
+  if (code >= 17408 && code <= 17417) return "L" + (code - 17407);
+  if (code >= 17450 && code <= 17459) return "L" + (code - 17449);
+  if (code >= 17492 && code <= 17501) return "L" + (code - 17491);
+  if (code >= 49153 && code <= 49168) return "1×";
+  return "";
+}
+const DUAL_MODS = { 0: "Strg", 1: "Shift", 2: "Alt", 3: "Super", 6: "AltGr" };
+function parseSuperkeys(txt) {
+  const out = []; let cur = [];
+  for (const v of String(txt || "").trim().split(/\s+/).map(Number)) {
+    if (v === 65535 || Number.isNaN(v)) break;
+    if (v === 0) { if (!cur.length) break; out.push(cur); cur = []; } else cur.push(v);
+  }
+  return out;
+}
+function decodeKey(code, sks) {
+  if (!code || code === 1 || code === 65535) return { b: null, s: null, hc: null, l: "" };
+  if (code >= 53980 && code < 54108) {                       // Superkey: Tippen und Halten
+    const sk = sks[code - 53980];
+    if (!sk) return null;                                    // im Export nicht enthalten: Taste unverändert lassen
+    const tap = decodeKey(sk[0] || 0, []) || { b: null, s: null, l: "" };
+    const hold = sk[1];
+    return { b: tap.b, s: tap.s, l: tap.l, hc: hold && hold !== 1 ? (charOfCode(hold) || nameOfCode(hold) || null) : null };
+  }
+  if (code >= 49169 && code <= 53265) {                      // Dual-Function: Tippen = Taste, Halten = Modifier oder Ebene
+    const layerTap = code >= 51218;
+    const off = layerTap ? code - 51218 : code - 49169;
+    const tap = decodeKey(off % 256, []);
+    const idx = Math.floor(off / 256);
+    return { b: tap.b, s: tap.s, l: tap.l, hc: layerTap ? "L" + (idx + 1) : (DUAL_MODS[idx] || "Mod") };
+  }
+  const ch = charOfCode(code);
+  if (ch) return { b: ch, s: code < 256 ? shiftOfBase(code) : null, hc: null, l: upper1(ch) };
+  return { b: null, s: null, hc: null, l: nameOfCode(code) || "·" };
+}
+function importBazecor(obj) {
+  let keys = null, sks = [], src = "";
+  if (obj && Array.isArray(obj.backup)) {
+    const cmd = (n) => { const e = obj.backup.find((x) => x.command === n); return e ? String(e.data) : ""; };
+    const km = cmd("keymap.custom").trim().split(/\s+/).map(Number);
+    const layer = parseInt(cmd("settings.defaultLayer"), 10) || 0;
+    keys = km.slice(layer * 80, layer * 80 + 80);
+    sks = parseSuperkeys(cmd("superkeys.map"));
+    const ln = obj.neuron && obj.neuron.layers && obj.neuron.layers[layer] ? obj.neuron.layers[layer].name : "";
+    src = `Backup, Ebene ${layer + 1}${ln ? ` „${ln}“` : ""}, ${sks.length} Superkeys`;
+  } else if (obj && Array.isArray(obj.keymap)) {
+    keys = obj.keymap.map((k) => (typeof k === "number" ? k : k.keyCode));
+    src = "Ebenen-Export (ohne Superkey-Details)";
+  }
+  if (!keys || keys.length < 64 || keys.some((v) => typeof v !== "number" || Number.isNaN(v))) throw new Error("Das ist keine Bazecor-Datei, die ich lesen kann.");
+  const lay = {}; let changed = 0, kept = 0;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) {
+    const tc = c <= 6 ? c : c >= 9 ? c - 2 : -1;              // Spalten 7 und 8 des Rasters sind in den Hauptreihen leer
+    if (tc < 0 || !COLS[tc] || !COLS[tc].keys[r]) continue;
+    const id = COLS[tc].keys[r].id || ("k" + tc + "_" + r);
+    const d = DEFAULT_KEYDEF[id]; if (!d) continue;
+    const dec = decodeKey(keys[r * 16 + c], sks);
+    if (!dec) { kept++; continue; }
+    const o = {};
+    for (const f of ["b", "s", "hc"]) if ((dec[f] || null) !== (d[f] || null)) o[f] = dec[f] || null;
+    if ((dec.l || "") !== (d.l || "")) o.l = dec.l || "";
+    if (Object.keys(o).length) { lay[id] = o; changed++; }
+  }
+  S.layout = lay; LE.changed = true;
+  saveStore(); applyLayout(); drawKeyboard(); renderLayoutEd();
+  return { src, changed, kept };
+}
+function importFile(file) {
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const res = importBazecor(JSON.parse(rd.result));
+      $("#leInfo").innerHTML = `<b>Übernommen aus ${escH(file.name)}</b>: ${escH(res.src)}. ${res.changed} Tasten weichen vom Standard ab` +
+        (res.kept ? `, ${res.kept} Superkeys ohne Details blieben unverändert` : "") + ". Daumentasten werden nicht übernommen.";
+      toast("Bazecor-Belegung übernommen");
+    } catch (err) { $("#leInfo").innerHTML = `<span class="bad">${escH(err.message || String(err))}</span>`; }
+  };
+  rd.readAsText(file);
+}
+$("#bzFile").addEventListener("change", (e) => { importFile(e.target.files[0]); e.target.value = ""; });
+$("#layoutEd").addEventListener("dragover", (e) => { e.preventDefault(); });
+$("#layoutEd").addEventListener("drop", (e) => { e.preventDefault(); importFile(e.dataTransfer.files[0]); });
+function openLayoutEd() {
+  if (CLASSIC) return;                          // die eigene Belegung (Bazecor) gibt es nur für die Defy
+  if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
+  $("#menu").hidden = true; $("#results").hidden = true; syncFull();
+  for (const id in KEYEL) KEYEL[id].classList.remove("next");
+  Object.assign(LE, { open: true, sel: null, capture: null, wiz: null });
+  $("#layoutEd").hidden = false;
+  $(".work").classList.add("editing");
+  renderLayoutEd();
+  jump(".work");
+}
+function closeLayoutEd() {
+  Object.assign(LE, { open: false, sel: null, capture: null, wiz: null });
+  $("#layoutEd").hidden = true;
+  $(".work").classList.remove("editing");
+  for (const id in KEYEL) KEYEL[id].classList.remove("sel");
+  if (LE.changed || (R && R.done)) {
+    const changed = LE.changed; LE.changed = false;
+    renderLevels(); renderLevelInfo(); renderWeak(); newRound();
+    if (changed) toast("Neue Belegung aktiv, neue Runde gestartet");
+    return;
+  }
+  if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
+  if (R && !R.done) markCurrent();
+}
+function layoutKey(e) {
+  const k = e.key;
+  if (LE.capture) {
+    e.preventDefault();
+    if (k === "Escape") { LE.capture = null; renderLayoutEd(); return; }
+    if (k === "Delete" || k === "Backspace") { const f = LE.capture; LE.capture = null; setKeyField(LE.sel, f, null); return; }
+    if (k.length === 1 && k !== " ") { const f = LE.capture; LE.capture = null; setKeyField(LE.sel, f, k); }
+    return;
+  }
+  if (LE.wiz) {
+    e.preventDefault();
+    const cur = keyById(LE.sel), m = LE.wiz.mode;
+    if (k === "Escape") { LE.wiz = null; LE.sel = null; renderLayoutEd(); return; }
+    if (k === "Backspace") { wizStep(-1); return; }
+    if (k === "Enter" || k === " ") { wizStep(1); return; }
+    if (k === "Delete" && m !== "b") { setKeyField(LE.sel, m, null); wizStep(1); return; }
+    if (k.length !== 1) return;                                     // Shift, Strg usw. selbst ignorieren
+    if (m === "s" && k === cur.b) { toast("Dabei Shift gedrückt halten, oder Enter zum Überspringen"); return; }
+    if (m === "hc" && k === cur.b) { toast("Das war kurz getippt. Länger halten, oder Enter, wenn die Taste kein Superkey ist"); return; }
+    setKeyField(LE.sel, m, k); wizStep(1);
+    return;
+  }
+  if (e.target.closest && e.target.closest("button") && (k === "Enter" || k === " ")) return;
+  const lk = k.toLowerCase();
+  let cmd = null;
+  if (k === "Escape") cmd = closeLayoutEd;
+  else if (k === "1") cmd = () => startWizard("b");
+  else if (k === "2") cmd = () => startWizard("s");
+  else if (k === "3") cmd = () => startWizard("hc");
+  else if (lk === "r") cmd = resetLayout;
+  else if (lk === "l") cmd = () => $("#bzFile").click();
+  if (cmd) { e.preventDefault(); cmd(); }
+}
+$("#layoutEd").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "close") closeLayoutEd();
+  else if (act.startsWith("wiz-")) startWizard(act.slice(4));
+  else if (act === "reset") resetLayout();
+  else if (act === "import") $("#bzFile").click();
+  else if (act === "keyreset" && LE.sel) resetKey(LE.sel);
+  else if (act.startsWith("cap-") && LE.sel && !LE.wiz) { LE.capture = act.slice(4); renderLayoutEd(); }
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+});
+svg.addEventListener("click", (e) => {
+  if (!LE.open || LE.wiz) return;
+  const g = e.target.closest && e.target.closest(".key"); if (!g) return;
+  const id = g.dataset.id;
+  if (!DEFAULT_KEYDEF[id]) { toast("Diese Taste lässt sich hier nicht ändern"); return; }
+  LE.sel = id; LE.capture = null; renderLayoutEd();
+});
+$("#btnLayout").addEventListener("click", () => openLayoutEd());
+
+// ---------- Bücher: echten Text lesen und dabei tippen ----------
+// Die Texte liegen als eigene Dateien unter buecher/ (erzeugt von buecher/bauen.py, Quellen in buecher/QUELLEN.md).
+// Beim Start wird nichts davon geladen: die Liste erst beim Öffnen der Auswahl, ein Buch erst, wenn es gewählt ist.
+// Eigene Texte (Kennung "eigen-…") liegen nur im Browser (IndexedDB) und werden nie über das Netz geschickt.
+const BOOK_DIR = "../buecher/";
+const BK = { list: null, own: null, data: {}, cur: null, at: null, last: null, open: false, busy: false };
+function inBook() { return S.mode === "buch" && !!BK.cur; }
+const isOwn = (id) => String(id).startsWith("eigen-");
+const bookFetch = (name) => fetch(BOOK_DIR + name).then((r) => { if (!r.ok) throw new Error(name + ": " + r.status); return r.json(); });
+function loadBookList() {
+  const own = ownAll().then((l) => (BK.own = l.sort((a, b) => a.t - b.t)), () => (BK.own = BK.own || []));
+  return own.then(() => (BK.list ? BK.list : bookFetch("index.json").then((l) => (BK.list = l))));
+}
+function loadBook(id) {
+  if (BK.data[id]) return Promise.resolve(BK.data[id]);
+  const get = isOwn(id) ? ownGet(id).then((b) => { if (!b) throw new Error("fehlt"); return b; }) : bookFetch(id + ".json");
+  return get.then((b) => {
+    b.sizes = b.kapitel.map((kap) => kap.abschnitte.reduce((n, t) => n + t.length, 0));
+    b.total = b.sizes.reduce((n, x) => n + x, 0);
+    return (BK.data[id] = b);
+  });
+}
+const bookPos = (id) => S.books[id] || { k: 0, a: 0 };
+// Anteil des Buchs vor Kapitel k, Abschnitt a, in Prozent der Zeichen
+function bookPercent(b, k, a) {
+  let n = 0;
+  for (let i = 0; i < k && i < b.kapitel.length; i++) n += b.sizes[i];
+  if (k < b.kapitel.length) for (let i = 0; i < a; i++) n += b.kapitel[k].abschnitte[i].length;
+  return (n / b.total) * 100;
+}
+const pct = (p) => fmt(p, p > 0 && p < 10 ? 1 : 0);
+function bookText() {
+  const b = BK.cur, pos = bookPos(b.id);
+  const k = Math.min(pos.k, b.kapitel.length - 1), a = Math.min(pos.a, b.kapitel[k].abschnitte.length - 1);   // auch nach neu gebautem Buch gültig
+  BK.at = { k, a };
+  return b.kapitel[k].abschnitte[a];
+}
+function setBookPos(k, a, more) {
+  const b = BK.cur;
+  S.books[b.id] = { ...bookPos(b.id), ...more, k, a, t: Date.now(), p: Math.round(bookPercent(b, k, a) * 10) / 10 };
+  saveStore();
+}
+function renderBookInfo() {
+  const b = BK.cur, { k, a } = BK.at, kap = b.kapitel[k], st = bookPos(b.id);
+  const name = /^(Teil \d+|Text)$/.test(kap.titel) ? "" : ` (${escH(kap.titel)})`;
+  $("#lvlTitle").textContent = b.titel;
+  $("#lvlGoal").innerHTML = `${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`;
+  const sum = st.n ? ` In diesem Buch bisher: ${fmt(st.f || 0)} Fehler in ${fmt(st.n)} ${st.n === 1 ? "Abschnitt" : "Abschnitten"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % Genauigkeit.` : "";
+  const regel = ` Weiter geht es mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen.`;
+  $("#lvlNote").textContent = BK.last
+    ? `Letzter Abschnitt: ${BK.last.wrong} Fehler, ${fmt(BK.last.acc, 1)} % Genauigkeit, ${BK.last.perfect} von ${BK.last.saetze} Sätzen fehlerfrei${BK.last.nochmal ? ", zu viele Fehler: noch einmal" : ""}.${sum}${regel}`
+    : `Fehlerfreie Sätze kommen als Hörspiel, mit einem Fehler nur schlicht vorgelesen, mit mehr bleiben sie still.${regel}${sum} Esc öffnet das Menü, dort U für die Bücher.`;
+}
+// Abschnitt fertig: Stand merken und ohne Ergebnisseite weiter, damit der Lesefluss bleibt
+function finishPassage(now) {
+  const b = BK.cur, st = bookPos(b.id);
+  const ms = Math.max(now - R.start, 100);
+  const acc = (R.text.length / (R.text.length + R.wrong)) * 100, erlaubt = Math.floor(R.text.length * (100 - ACC_GOAL()) / 100);
+  BK.last = { apm: Math.round(R.text.length / (ms / 60000)), acc, wrong: R.wrong, perfect: R.perfect, saetze: R.sents.length, erlaubt, nochmal: R.wrong > erlaubt };
+  if (BK.last.nochmal) {                 // zu viele Fehler: derselbe Abschnitt noch einmal, der Stand bleibt
+    S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
+    saveStore(); renderWeak(); renderToday(); newRound();
+    $("#satzInfo").innerHTML = `<b class="retry">Zu viele Fehler: ${BK.last.wrong} (erlaubt ${erlaubt}).</b> Dieser Abschnitt kommt noch einmal.`;
+    return;
+  }
+  let k = BK.at.k, a = BK.at.a + 1;
+  if (a >= b.kapitel[k].abschnitte.length) { k += 1; a = 0; }
+  const mk0 = st.mk ?? st.k ?? 0, ma0 = st.ma ?? st.a ?? 0;
+  const weiter = (k > mk0 || (k === mk0 && a > ma0)) ? { mk: k, ma: a } : {};   // weitester geschaffter Stand
+  setBookPos(k, a, { n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, ...weiter });
+  renderWeak(); renderToday();
+  if (k >= b.kapitel.length) {            // letzte Seite: zurück zu den Stufen, die Auswahl zeigt das Buch als gelesen
+    R.done = true;
+    S.mode = "stufe"; saveStore(); renderLevels(); newRound(); openBooks();
+    toast(`„${b.titel}“ ist zu Ende gelesen.`);
+    return;
+  }
+  newRound();
+}
+function bookStep(d, chapter) {
+  const b = BK.cur; let { k, a } = BK.at;
+  if (chapter) { k = Math.max(0, Math.min(b.kapitel.length - 1, k + d)); a = 0; }
+  else {
+    a += d;
+    if (a < 0) { if (k === 0) a = 0; else { k -= 1; a = b.kapitel[k].abschnitte.length - 1; } }
+    else if (a >= b.kapitel[k].abschnitte.length) { if (k === b.kapitel.length - 1) a -= 1; else { k += 1; a = 0; } }
+  }
+  const st = bookPos(b.id), mk = st.mk ?? st.k ?? 0, ma = st.ma ?? st.a ?? 0;   // vorspringen nur bis zum weitesten geschafften Abschnitt
+  if (k > mk || (k === mk && a > ma)) { k = mk; a = ma; toast(`Weiter geht es erst, wenn dieser Abschnitt mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen geschafft ist.`); }
+  setBookPos(k, a); BK.last = null; newRound();
+}
+function openBook(id) {
+  return loadBook(id).then((b) => {
+    BK.cur = b; BK.last = null; S.mode = "buch"; S.book = id; tonLaden(id); setTheme(id);
+    if (bookPos(id).k >= b.kapitel.length) setBookPos(0, 0);     // zu Ende gelesen: wieder von vorn
+    saveStore(); closeBooks(true); renderLevels(); newRound();
+  }, () => {
+    S.mode = "stufe"; saveStore(); renderLevels();
+    if (!R) newRound();
+    const msg = isOwn(id) ? "Der eigene Text ist in diesem Browser nicht mehr gespeichert."
+      : "Das Buch konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite.";
+    if (BK.open) $("#bookInfo").textContent = msg; else toast(msg);
+  });
+}
+// Bücher der gewählten Sprache, danach die eigenen Texte; die Ziffern 1 bis 9 folgen dieser Reihenfolge
+const bookEntries = () => (BK.list || []).filter((b) => b.sprache === S.lang).concat(BK.own || []);
+function renderBooks() {
+  for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
+  const entry = (b, i) => {
+    const st = S.books[b.id], p = st ? st.p || 0 : 0, read = st && st.k >= b.kapitel;
+    const stand = !st ? "noch nicht begonnen" : read ? "zu Ende gelesen, Auswahl beginnt von vorn"
+      : `${pct(p)} % gelesen, weiter in Kapitel ${st.k + 1} von ${b.kapitel}`;
+    const meta = isOwn(b.id)
+      ? `Eigener Text, nur in diesem Browser · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`
+      : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? "Deutsch" : "Englisch"} · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten` +
+        (b.ton ? ` · eingesprochen` : "") + (missingChars(b.sprache).length ? ` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>` : "");
+    return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
+      <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
+      <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
+      isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">Entfernen</button></p>` : ""}</li>`;
+  };
+  const books = (BK.list || []).filter((b) => b.sprache === S.lang), own = BK.own || [];
+  $("#bookList").innerHTML = books.map(entry).join("");
+  $("#ownList").innerHTML = own.map((b, i) => entry(b, books.length + i)).join("");
+  $("#ownEmpty").hidden = own.length > 0;
+  $("#btnLeaveBook").hidden = !inBook();
+}
+function setBookLang(lang) { S.lang = lang; saveStore(); renderBooks(); }
+function openBooks() {
+  if (R && R.start && !R.done && !R.pauseAt) R.pauseAt = performance.now();
+  $("#menu").hidden = true;
+  BK.open = true; $("#books").hidden = false; syncFull();
+  renderBooks();
+  $("#bookInfo").textContent = BK.list ? "" : "Bücherliste wird geladen …";
+  loadBookList().then(() => {
+    renderBooks();
+    $("#bookInfo").innerHTML = `Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`;
+  }, () => { renderBooks(); $("#bookInfo").textContent = "Die Bücherliste konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite. Eigene Texte gehen trotzdem."; });
+}
+function closeBooks(quiet) {
+  if (!BK.open) return;
+  BK.open = false; $("#books").hidden = true;
+  if (R && R.pauseAt) { const shift = performance.now() - R.pauseAt; R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0; }
+  syncFull();
+  if (!quiet) jump(".stage");
+}
+function setTheme(id) {
+  document.body.className = document.body.className.replace(/\btheme-\S+/g, "").trim();
+  const e = id && (BK.list || []).find((b) => b.id === id);
+  if (e && e.thema) document.body.classList.add("theme-" + e.thema);
+  else if (id && !BK.list) loadBookList().then(() => BK.list && S.book === id && S.mode === "buch" && setTheme(id), () => {});
+}
+function leaveBook() { setTheme(null); BK.at = null; setTimeout(atmoUpdate); S.mode = "stufe"; saveStore(); closeBooks(true); renderLevels(); newRound(); }
+function booksKey(e) {
+  const k = e.key, field = e.target.closest && e.target.closest("input, textarea");
+  if (field) { if (k === "Escape") { e.preventDefault(); field.blur(); } return; }          // in Titel und Textfeld normal schreiben
+  if (e.target.closest && e.target.closest("button, a") && (k === "Enter" || k === " ")) return;   // fokussierte Knöpfe normal bedienen
+  if (k === "Tab") return;
+  e.preventDefault();
+  if (k === "Escape") closeBooks();
+  else if (k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
+  else if (k === "0" && inBook()) leaveBook();
+  else if (/^[1-9]$/.test(k) && bookEntries()[+k - 1]) openBook(bookEntries()[+k - 1].id);
+}
+$("#books").addEventListener("click", (e) => {
+  const book = e.target.closest("[data-book]"), act = e.target.closest("[data-act]"), lang = e.target.closest("[data-lang]"), del = e.target.closest("[data-own-del]");
+  if (del) ownRemove(del.dataset.ownDel);
+  else if (book) openBook(book.dataset.book);
+  else if (lang) setBookLang(lang.dataset.lang);
+  else if (act && act.dataset.act === "books-close") closeBooks();
+  else if (act && act.dataset.act === "books-leave") leaveBook();
+  else if (act && act.dataset.act === "own-add") ownAdd();
+});
+
+// ---------- Eigener Text: Datei oder eingefügter Text, bleibt im Browser ----------
+// Dieselbe Säuberung und Teilung wie buecher/bauen.py (dort saeubern, saetze, abschnitte); beide Fassungen gleich halten.
+const TX_OK = new Set("abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 !\"§$%&/()=?<>+*#',;.:-_@€");
+const TX_MAX = 320, TX_MIN = 140, TX_LIMIT = 3000000;      // Abschnittslängen wie in bauen.py; größter eigener Text in Zeichen
+const TX_AUF = { de: "„»‚›\"'", en: "“‘\"'" }, TX_ZU = { de: "“«‘‹”\"'", en: "”’\"'" };
+const TX_ABK = new Set(("mr mrs ms dr st prof esq nr no vs bzw ca hr frl co messrs rev hon jr sr mt vol pp viz cf str sog vgl evtl geb gest ggf " +
+  "inkl zzgl u s z d i e o").split(" "));
+const TX_START = new Set(("He She It They We The A An And But Then There This That These Those So In On At As When While After Before For His Her " +
+  "Their My Our You Here Now However Just Once Presently If What How Why Who Where Oh Well Yes No Not To With By All One Some Every Each Its Nobody " +
+  "Nothing Perhaps Still Yet Or Nor Of From Is Was Do Did Have Had").split(" "));
+const TX_ERSATZ = {
+  "“": '"', "”": '"', "„": '"', "‟": '"', "»": '"', "«": '"', "‘": "'", "’": "'", "‚": "'", "‛": "'", "›": "'", "‹": "'", "′": "'", "´": "'", "`": "'",
+  "…": "...", "[": "(", "]": ")", "{": "(", "}": ")", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe", "ſ": "s", "ẞ": "SS", "ø": "o", "Ø": "O",
+  "½": "1/2", "¼": "1/4", "¾": "3/4", "×": "x", "£": "Pfund ", "°": " Grad", "−": "-", "‐": "-", "‑": "-", "‒": "-", "·": ".", "|": "/",
+};
+const TX_ERSATZ_RE = new RegExp("[" + Object.keys(TX_ERSATZ).map((c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")).join("") + "]", "g");
+const txEsc = (s) => s.replace(/[\]\\^-]/g, "\\$&");
+const TX_SATZ = {}, TX_STRICH = {};
+for (const l of ["de", "en"]) {
+  TX_SATZ[l] = new RegExp("([.!?…]+)([" + txEsc(TX_ZU[l]) + ")\\]]*)\\s+", "g");
+  TX_STRICH[l] = new RegExp("^[–—] (?=[" + txEsc(TX_AUF[l]) + "A-ZÄÖÜ])");
+}
+// Teilt einen Absatz in Sätze. Im Zweifel wird NICHT geteilt: lieber zwei Sätze zusammen als ein Satz zerrissen.
+function txSaetze(text, lang) {
+  const auf = TX_AUF[lang], re = TX_SATZ[lang], out = [];
+  let anfang = 0, m;
+  re.lastIndex = 0;
+  while ((m = re.exec(text))) {
+    const ende = m.index + m[1].length + m[2].length, rest = text.slice(re.lastIndex);
+    if (!rest) break;
+    if (m[1].length > 1 || m[1] === "…") continue;                                   // Auslassung: kein sicheres Satzende
+    const strich = TX_STRICH[lang].exec(rest);
+    const danach = strich ? rest.slice(strich[0].length) : rest, erstes = danach.charAt(0);
+    const neu = erstes && auf.includes(erstes) && danach.slice(1, 2).trim() !== "";  // ein Anführungszeichen vor Leerzeichen schließt, es öffnet nicht
+    if (!(erstes !== erstes.toLowerCase() || neu)) continue;
+    if (m[2] && m[1] !== "." && !neu && lang !== "de" && !TX_START.has(/^\p{L}*/u.exec(rest)[0])) continue;
+    if (!m[2] && m[1] === ".") {
+      const w = (/[\p{L}\p{N}]+$/u.exec(text.slice(anfang, m.index)) || [""])[0];
+      if (w.length === 1 || TX_ABK.has(w.toLowerCase())) continue;                   // Abkürzung, Initiale
+      if (lang === "de" && /^\d+$/.test(w)) continue;                                // Ordnungszahl: am 3. Mai
+    }
+    out.push(text.slice(anfang, ende).trim()); anfang = re.lastIndex;
+  }
+  out.push(text.slice(anfang).trim());
+  return out.filter(Boolean);
+}
+// Bringt Text auf den Zeichensatz des Trainers; was keine Entsprechung hat, fällt weg
+function txSauber(text) {
+  text = text.replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, " ").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "")
+    .replace(/\s*[—―⸺⸻]+\s*/g, " - ").replace(/\s+–\s+/g, " - ").replace(/–/g, "-")
+    .replace(/£\s?(\d[\d.,]*\d|\d)/g, "$1 pounds")
+    .replace(TX_ERSATZ_RE, (c) => TX_ERSATZ[c]);
+  let out = "";
+  for (const ch of text) {
+    if (TX_OK.has(ch)) { out += ch; continue; }
+    for (const c of ch.normalize("NFKD")) if (TX_OK.has(c)) out += c;                // Akzente und Ligaturen: é -> e, ﬁ -> fi
+  }
+  return out.replace(/(^|[\s(])(["']) - /g, "$1$2- ").replace(/ - (["'])(?=$|[\s,.;:!?)])/g, " -$1")
+    .replace(/\s+/g, " ").trim()
+    .replace(/([\p{L}\p{N}]) (?=[,;:!?.](\s|$))/gu, "$1").replace(/(?:- )+-(?=\s|$)/g, "-");
+}
+// Zählt, was nicht auf der Tastatur liegt, und was daraus wird
+function txFremd(raw) {
+  const count = new Map();
+  for (const ch of raw) if (!TX_OK.has(ch) && ch !== "\n" && ch !== "\t" && ch !== "\r") count.set(ch, (count.get(ch) || 0) + 1);
+  let n = 0, ersetzt = 0, entfernt = 0; const bsp = [], weg = [];
+  for (const [ch, k] of [...count].sort((a, b) => b[1] - a[1])) {
+    const to = txSauber("a" + ch + "a").slice(1, -1);
+    n += k;
+    if (to.trim() || /\s/.test(ch) || to === " ") { ersetzt += k; if (bsp.length < 5 && to.trim()) bsp.push(`${ch} wird ${to.trim()}`); }
+    else { entfernt += k; if (weg.length < 5 && ch.trim() && !/\p{C}/u.test(ch)) weg.push(ch); }
+  }
+  if (!n) return "Alle Zeichen liegen auf deiner Tastatur.";
+  return `${fmt(n)} Zeichen lagen nicht auf deiner Tastatur: ${fmt(ersetzt)} ersetzt${bsp.length ? " (" + bsp.join(", ") + ")" : ""}, ` +
+    `${fmt(entfernt)} entfernt${weg.length ? " (" + weg.join(" ") + ")" : entfernt ? " (unsichtbare Zeichen)" : ""}.`;
+}
+const TX_KAPITEL = /^(?:(?:kapitel|chapter|teil|part|buch|book)\s+\S+.{0,60}|\S+ (?:kapitel|buch|teil)\.?|[IVXLC]+\.?)$/i;
+// Macht aus rohem Text Kapitel mit Abschnitten; gibt zwischendurch den Browser frei, damit die Seite bei großen Dateien bedienbar bleibt
+async function txBuild(raw, lang, onStep) {
+  let tick = performance.now();
+  const pause = async (teil) => {
+    if (performance.now() - tick < 12) return;
+    onStep(teil); await new Promise((r) => setTimeout(r)); tick = performance.now();
+  };
+  raw = raw.replace(/\r\n?/g, "\n");
+  const paras = /\n[ \t]*\n/.test(raw) ? raw.split(/\n(?:[ \t]*\n)+/) : raw.split("\n");     // Leerzeilen trennen Absätze, sonst jede Zeile
+  const kapitel = [];
+  let kap = null, aus = null, akt = [], len = 0;
+  const zu = () => { if (akt.length) { aus.push(akt.join(" ")); akt = []; len = 0; } };
+  const ende = () => {
+    if (!kap) return;
+    if (akt.length && aus.length && aus[aus.length - 1].length + 1 + len <= TX_MAX) { aus[aus.length - 1] += " " + akt.join(" "); akt = []; len = 0; }
+    zu();
+    if (aus.length) kapitel.push({ titel: kap, abschnitte: aus });
+  };
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i].replace(/\s+/g, " ").trim();
+    if (!p) continue;
+    if (p.length <= 80 && TX_KAPITEL.test(p)) { ende(); kap = txSauber(p).replace(/[.:]$/, "") || "Kapitel"; aus = []; continue; }
+    if (!kap) { kap = "Text"; aus = []; }
+    for (const s of txSaetze(p, lang)) {
+      const e = txSauber(s);
+      if (!e) continue;
+      if (akt.length && len + 1 + e.length > TX_MAX) zu();
+      len += (akt.length ? 1 : 0) + e.length; akt.push(e);
+    }
+    if (len >= TX_MIN) zu();
+    await pause(i / paras.length);
+  }
+  ende();
+  if (kapitel.length > 1 && kapitel[0].titel === "Text") kapitel[0].titel = "Anfang";
+  return kapitel;
+}
+// Speicher der eigenen Texte: IndexedDB dieses Browsers ("meta" für die Liste, "text" für den Inhalt), gemeinsam für beide Tastaturen
+function ownDb(mode, fn) {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open("tipptrainerEigeneTexte", 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore("meta", { keyPath: "id" }); q.result.createObjectStore("text", { keyPath: "id" }); };
+    q.onerror = () => rej(q.error);
+    q.onsuccess = () => {
+      const db = q.result, tx = db.transaction(["meta", "text"], mode);
+      let out = null;
+      tx.oncomplete = () => { db.close(); res(out ? out.result : undefined); };
+      tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+      out = fn(tx.objectStore("meta"), tx.objectStore("text"));
+    };
+  });
+}
+const ownAll = () => ownDb("readonly", (meta) => meta.getAll());
+const ownGet = (id) => ownDb("readonly", (meta, text) => text.get(id));
+async function ownAdd() {
+  if (BK.busy) return;
+  const info = $("#ownInfo"), file = $("#ownFile").files[0];
+  const say = (t, bad) => { info.textContent = t; info.classList.toggle("bad", !!bad); };
+  BK.busy = true;
+  try {
+    let raw = $("#ownText").value;
+    if (file) {
+      if (file.size > TX_LIMIT * 4) { say(`Die Datei ist zu groß (höchstens ${fmt(TX_LIMIT)} Zeichen).`, true); return; }
+      const buf = await file.arrayBuffer();
+      raw = new TextDecoder("utf-8").decode(buf);
+      if (raw.includes("\ufffd")) raw = new TextDecoder("windows-1252").decode(buf);     // ältere Windows-Textdatei
+    }
+    if (!raw.trim()) { say("Wähle eine .txt-Datei oder füge Text in das Feld ein.", true); return; }
+    if (raw.length > TX_LIMIT) { say(`Der Text hat ${fmt(raw.length)} Zeichen, höchstens ${fmt(TX_LIMIT)} sind möglich.`, true); return; }
+    say("Text wird vorbereitet …");
+    const kapitel = await txBuild(raw, S.lang, (teil) => say(`Text wird vorbereitet … ${Math.round(teil * 100)} %`));
+    const alle = kapitel.reduce((n, kap) => n + kap.abschnitte.length, 0);
+    if (!alle) { say("In diesem Text ist nichts, das sich auf deiner Tastatur tippen lässt.", true); return; }
+    const id = "eigen-" + Date.now().toString(36);
+    const titel = $("#ownTitle").value.trim() || (file ? file.name.replace(/\.[^.]+$/, "") : raw.trim().split(/\s+/).slice(0, 5).join(" ")) || "Eigener Text";
+    const meta = { id, titel, autor: "Eigener Text", sprache: S.lang, kapitel: kapitel.length, abschnitte: alle, t: Date.now(),
+      zeichen: kapitel.reduce((n, kap) => n + kap.abschnitte.reduce((x, t) => x + t.length, 0), 0), fremd: txFremd(raw) };
+    await ownDb("readwrite", (m, t) => { m.put(meta); t.put({ id, titel, autor: meta.autor, sprache: meta.sprache, kapitel }); });
+    BK.own = (BK.own || []).concat(meta);
+    $("#ownText").value = ""; $("#ownTitle").value = ""; $("#ownFile").value = "";
+    renderBooks();
+    say(`„${titel}“ ist übernommen: ${fmt(meta.zeichen)} Zeichen in ${fmt(alle)} Abschnitten, ${kapitel.length} Kapitel. ${meta.fremd} Wähle ihn oben in der Liste.`);
+  } catch (err) {
+    say("Der Text konnte in diesem Browser nicht gespeichert werden (Speicher voll oder gesperrt).", true);
+  } finally { BK.busy = false; }
+}
+function ownRemove(id) {
+  const meta = (BK.own || []).find((b) => b.id === id);
+  if (!meta) return;
+  if (BK.delArm !== id) { BK.delArm = id; $("#ownInfo").textContent = `„${meta.titel}“ wirklich entfernen? Dann noch einmal auf Entfernen klicken. Text und Lesestand werden gelöscht.`; return; }
+  BK.delArm = null;
+  ownDb("readwrite", (m, t) => { m.delete(id); t.delete(id); }).then(() => {
+    BK.own = BK.own.filter((b) => b.id !== id); delete BK.data[id];
+    // Lesestand auch aus dem gespeicherten Stand nehmen, sonst holt ihn das Zusammenführen zurück
+    try { const o = storedNow(); if (o && o.books) { delete o.books[id]; localStorage.setItem(STORE_KEY, JSON.stringify(o)); } } catch (e) { /* ignorieren */ }
+    delete S.books[id];
+    if (S.book === id) { S.book = null; if (S.mode === "buch") { S.mode = "stufe"; BK.cur = null; renderLevels(); newRound(); } }
+    saveStore(); renderBooks();
+    $("#ownInfo").textContent = `„${meta.titel}“ ist entfernt.`;
+  }, () => { $("#ownInfo").textContent = "Der Text konnte nicht entfernt werden."; });
+}
+function syncFull() { $(".work").classList.toggle("full", !$("#results").hidden || !$("#menu").hidden || !$("#books").hidden); }
+function updateMenuHelp() {
+  $("#menuUnit").textContent = `Einheit im Vergleich umschalten (jetzt: ${S.unit === "wpm" ? "WPM" : "Anschläge/min"})`;
+  $("#menuFocus").textContent = `Schwerpunkt umschalten (jetzt: ${focusName()})`;
+  const t = targetRef();
+  $("#menuTarget").textContent = `Ziel ändern (jetzt: ${t.short} ${t.apm} Anschläge/min)`;
+  $("#menuArrows").textContent = inBook() ? "Abschnitt zurück oder vor, mit Shift ein ganzes Kapitel" : "Stufe zurück oder vor";
+  $("#menuVoice").textContent = `Vorlesen umschalten (jetzt: ${VOICE_MODES[S.voice.mode]})`;
+  $("#menuAtmo").textContent = `Atmosphäre und Geräusche (jetzt: ${S.voice.atmo ? "an" : "aus"})`;
+  $("#menuHelp").textContent = `Hilfe umschalten (jetzt: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"})`;
+}
+function openMenu() {
+  if (R && R.start && !R.done) R.pauseAt = performance.now();
+  updateMenuHelp();
+  $("#menu").hidden = false;
+  syncFull();
+}
+function closeMenu() {
+  if (R && R.pauseAt) {
+    const shift = performance.now() - R.pauseAt;
+    R.start += shift; R.last += shift; R.lastAny += shift; R.pauseAt = 0;
+  }
+  $("#menu").hidden = true;
+  syncFull();
+  jump(".stage");
+}
+let digitBuf = null, digitTimer = 0;
+function digitCommand(d) {
+  if (digitBuf !== null) {
+    clearTimeout(digitTimer);
+    const n = digitBuf * 10 + d; digitBuf = null;
+    if (n >= 1 && n <= LEVELS.length) goLevel(n); else toast(`Stufe ${n} gibt es nicht, es gibt 1 bis ${LEVELS.length}.`);
+    return;
+  }
+  if (d === 0) return;
+  if (d * 10 > LEVELS.length) { goLevel(d); return; }
+  digitBuf = d;
+  toast(`Stufe ${d} … oder gleich eine zweite Ziffer für ${d}0 bis ${Math.min(d * 10 + 9, LEVELS.length)}`);
+  digitTimer = setTimeout(() => { digitBuf = null; goLevel(d); }, 700);
+}
+function sharedCommand(k) {
+  if (/^[0-9]$/.test(k)) return () => digitCommand(+k);
+  switch (k.toLowerCase()) {
+    case "arrowright": return () => goLevel(S.level + 1);
+    case "arrowleft": return () => goLevel(S.level - 1);
+    case "v": return () => jump(".history");
+    case "s": return () => jump("#standHead");
+    case "l": return () => jump(".guide");
+    case "o": return () => jump(".work");
+    case "f": return () => cycleFilter();
+    case "k": return () => copyCsv();
+    case "z": return () => cycleTarget();
+    case "g": return () => toggleFocus();
+    case "e": return () => toggleUnit();
+    case "b": return () => openLayoutEd();
+    case "u": return () => openBooks();
+    case "a": return () => { cycleVoice(); updateMenuHelp(); };
+    case "r": return () => { setAtmo(!S.voice.atmo); updateMenuHelp(); };
+  }
+  return null;
+}
+window.addEventListener("keydown", (e) => {
+  // Alt Gr meldet Windows als Strg+Alt: ein Zeichen mit Alt Gr (@, €, {) ist Tippen, kein Befehl
+  const altGr = (e.getModifierState && e.getModifierState("AltGraph")) || (e.ctrlKey && e.altKey && e.key.length === 1);
+  if (!altGr && (e.ctrlKey || e.altKey || e.metaKey)) return;
+  if (LE.open) { layoutKey(e); return; }
+  if (BK.open) { booksKey(e); return; }
+  const inControl = e.target.closest && e.target.closest("button, select");
+  if (inControl && (e.key === "Enter" || e.key === " " || e.key.startsWith("Arrow"))) return;   // fokussierte Knöpfe normal bedienen
+  const mode = !$("#menu").hidden ? "menu" : !$("#results").hidden ? "results" : "type";
+  const k = e.key;
+  let cmd = null;
+  // Kurz nach Rundenende Tastendrücke schlucken, damit Nachtippen keine Befehle auslöst
+  if (mode === "results" && R && R.endAt && performance.now() - R.endAt < 800 && k !== "Shift") { e.preventDefault(); return; }
+  if (mode === "type") {
+    if (k === "Escape") cmd = openMenu;
+    else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
+    else if (k.length === 1) { e.preventDefault(); handleChar(k); return; }
+  } else if (mode === "menu") {
+    if (k === "Escape" || k === "Enter") cmd = closeMenu;
+    else if (k.toLowerCase() === "n") cmd = () => newRound();
+    else if (k.toLowerCase() === "h") cmd = cycleHelp;
+    else if (inBook() && (k === "ArrowLeft" || k === "ArrowRight")) cmd = () => bookStep(k === "ArrowRight" ? 1 : -1, e.shiftKey);
+    else cmd = sharedCommand(k);
+  } else {
+    if (k === "Enter") cmd = acceptRec;
+    else if (k === "Escape" || k.toLowerCase() === "w") cmd = () => newRound();
+    else if (k.toLowerCase() === "n") cmd = () => goLevel(S.level + 1);
+    else if (k.toLowerCase() === "m") cmd = openMenu;
+    else if (k.toLowerCase() === "h") cmd = () => { if (R && R.helpRec) $("#btnHelpRec").click(); else cycleHelp(); };
+    else cmd = sharedCommand(k);
+  }
+  if (cmd) { e.preventDefault(); cmd(); }
+});
+$("#btnPrevLvl").addEventListener("click", () => goLevel(S.level - 1));
+$("#btnNextLvl").addEventListener("click", () => goLevel(S.level + 1));
+const showFocusHint = () => { $("#focusOverlay").hidden = document.hasFocus(); };
+window.addEventListener("focus", showFocusHint);
+window.addEventListener("blur", showFocusHint);
+
+// ---------- Start ----------
+// Ein anderer Tab hat gespeichert: dessen Stand übernehmen, damit hier nichts Altes darüber gespeichert wird
+window.addEventListener("storage", (e) => {
+  if (e.key !== STORE_KEY) return;
+  mergeStore(S, storedNow());
+  renderLevels(); renderWeak(); renderToday(); renderHistory(); renderScaleAndStanding();
+});
+// ---------- Vorlesen (Stimme des Browsers, Web Speech API) ----------
+// Aus | Danach: jeder fertig getippte Satz wird vorgelesen (Hörbuch beim Tippen) | Vorher: der nächste Satz wird
+// vorgelesen, bevor du ihn tippst | Wort: jedes fertig getippte Wort. Tab liest den aktuellen Satz jederzeit vor.
+const VOICE_MODES = { aus: "Aus", nach: "Danach", vor: "Vorher", wort: "Wort" };
+const TTS = window.speechSynthesis || null;
+let voiceQueue = 0;
+if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "nach", rate: 1, names: {}, atmo: true };
+if (S.voice.atmo === undefined) S.voice.atmo = true;
+S.voice.names = S.voice.names || {};
+// Satzgrenzen im Text: Satzzeichen (mit schließenden Anführungszeichen), danach Ende oder Leerzeichen und ein
+// Großbuchstabe, eine Ziffer, ein Anführungszeichen oder ein Strich. So bleibt "am 3. mai" und "z. b." meist zusammen.
+const SATZ_ABK = /(?:^|[^\p{L}])(?:Mr|Mrs|Ms|Dr|St|Messrs|Mme|Mlle|Prof|Hr|Fr|Nr|No|Co|Jr|Sr|Capt|Col|Gen|Lt|Rev|Esq)$/u;
+function splitSentences(text) {
+  const out = []; let from = 0;
+  const re = /[.!?…:;]+["'»«“”‘’)\]]*(?=$| +["'»«“”‘’(\[\-–—]?[\p{Lu}\d])/gu;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[0].startsWith(":") || m[0].startsWith(";")) continue;
+    if (m[0] === "." && SATZ_ABK.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;   // Mr. Bennet, Dr. Watson
+
+    const end = m.index + m[0].length;
+    if (text.slice(from, end).trim()) out.push([from, end]);
+    from = end; while (text[from] === " ") from++;
+  }
+  if (from < text.length && text.slice(from).trim()) out.push([from, text.length]);
+  return out;
+}
+const voiceLang = () => (inBook() && BK.cur.sprache) || "de";
+function voicesFor(lang) {
+  if (!TTS) return [];
+  return TTS.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
+}
+function speak(txt, opts = {}) {
+  if (!TTS || !txt || !txt.trim()) return;
+  if (opts.cut || voiceQueue > 2) { TTS.cancel(); voiceQueue = 0; }
+  const lang = voiceLang(), u = new SpeechSynthesisUtterance(txt.trim());
+  u.lang = lang === "en" ? "en-GB" : "de-DE";
+  const want = S.voice.names[lang], v = voicesFor(lang).find((x) => x.name === want);
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = S.voice.rate || 1;
+  voiceQueue += 1;
+  u.onend = u.onerror = () => { voiceQueue = Math.max(0, voiceQueue - 1); };
+  TTS.speak(u);
+}
+const sentIndexAt = (pos) => R.sents.findIndex(([a, b]) => pos >= a && pos < b);
+function markSpoken(i) { const [a, b] = R.sents[i]; for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("spoken"); }
+// Eingesprochene Sätze: buecher/ton/<id>/index.json listet je Satz eine Datei (Schlüssel wie in buecher/vertonen.py)
+const TON = {};
+function tonLaden(id) {
+  if (!BK.list) { loadBookList().then(() => BK.list && tonLaden(id), () => {}); return; }   // nach Neuladen: Liste erst holen
+  const e = (BK.list || []).find((b) => b.id === id);
+  if (isOwn(id) || id in TON || !e || !e.ton) return;
+  TON[id] = null;
+  fetch(BOOK_DIR + "ton/" + id + "/index.json").then((r) => (r.ok ? r.json() : null)).then((j) => { TON[id] = j; renderVoice(); atmoUpdate(); }, () => {});
+}
+function satzKey(s) {                     // FNV-1a über die UTF-16-Zeichen, dazu die Länge
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return (h >>> 0).toString(16).padStart(8, "0") + "_" + s.length;
+}
+const tonDatei = (txt) => { const t = inBook() && TON[BK.cur.id]; const f = t && t.saetze && t.saetze[satzKey(txt)]; return f ? `${BOOK_DIR}ton/${BK.cur.id}/${f}` : null; };
+const AUD = { el: null, q: [] };
+function stopAudio() { AUD.q = []; if (AUD.el) { AUD.el.onended = AUD.el.onerror = null; AUD.el.pause(); AUD.el = null; } }
+function nextAudio() {
+  const it = AUD.q.shift();
+  if (!it) { AUD.el = null; return; }
+  const a = new Audio(it.url), fallback = () => { if (AUD.el !== a) return; speak(it.txt); nextAudio(); };
+  a.playbackRate = S.voice.rate || 1;
+  AUD.el = a; a.onended = () => { if (AUD.el === a) nextAudio(); }; a.onerror = fallback;
+  const p = a.play(); if (p && p.catch) p.catch(fallback);
+}
+function speakSentence(i, opts = {}) {
+  if (!R || i < 0 || i >= R.sents.length) return;
+  const [a, b] = R.sents[i], txt = R.text.slice(a, b), url = tonDatei(txt);
+  if (!url) { speak(txt, opts); return; }
+  if (opts.cut) { stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; } }
+  AUD.q.push({ url, txt });
+  if (AUD.q.length > 3) AUD.q.splice(0, AUD.q.length - 3);
+  if (!AUD.el) nextAudio();
+}
+// Atmosphäre: Hintergrund-Schleifen je Szene aus ton/<buch>/index.json ("atmo": {kapitel: [{ab: abschnitt, loops: [...]}]})
+const ATMO = { spielt: {} };
+function atmoWunsch() {
+  if (!S.voice.atmo || S.voice.mode === "aus" || !inBook() || !BK.at) return [];
+  const t = TON[BK.cur.id], liste = t && t.atmo && t.atmo[BK.at.k];
+  if (!liste) return [];
+  let loops = [];
+  for (const e of liste) if (e.ab <= BK.at.a) loops = e.loops;
+  return loops;
+}
+function atmoUpdate() {
+  const soll = new Set(atmoWunsch());
+  for (const [name, a] of Object.entries(ATMO.spielt)) if (!soll.has(name)) { a.pause(); delete ATMO.spielt[name]; }
+  for (const name of soll) {
+    let a = ATMO.spielt[name];
+    if (!a) { a = new Audio(`${BOOK_DIR}geraeusche/${name}.ogg`); a.loop = true; a.volume = 0.16; ATMO.spielt[name] = a; }
+    if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); }    // vor dem ersten Tastendruck blockt der Browser: später erneut
+  }
+}
+function setAtmo(on) { S.voice.atmo = on; saveStore(); renderVoice(); atmoUpdate(); toast(`Atmosphäre und Geräusche: ${on ? "an" : "aus"}`); }
+// Belohnung für sauberes Tippen: fehlerfrei = Hörspiel in voller Qualität, 1 Fehler = schlicht vorgelesen
+// (Browserstimme), 2 oder mehr Fehler = Stille. Die Unterstreichung zeigt es im Text: gold, grau, rot gepunktet.
+const satzStufe = (i) => { const w = R.sentWrong[i] || 0; return w === 0 ? "gold" : w === 1 ? "ok" : "still"; };
+function satzFertig() {
+  const i = R.sents.findIndex(([, b]) => b === R.pos);
+  if (i < 0) return;
+  const st = satzStufe(i), [a, b] = R.sents[i];
+  for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("s-" + st);
+  R.sentsDone += 1; if (st === "gold") R.perfect += 1;
+  const w = R.sentWrong[i] || 0, hs = inBook() && TON[BK.cur.id] && TON[BK.cur.id].hoerspiel;
+  $("#satzInfo").innerHTML = st === "gold" ? `<b class="gold">Fehlerfrei.</b> ${hs ? "Der Satz kommt als Hörspiel." : "Der Satz wird vorgelesen."}`
+    : st === "ok" ? `<b class="ok">1 Fehler.</b> Der Satz wird nur schlicht vorgelesen${hs ? ", ohne Hörspiel" : ""}.`
+    : `<b class="still">${w} Fehler.</b> Dieser Satz bleibt still. Fehlerfrei gibt es ${hs ? "das Hörspiel" : "die Stimme"}.`;
+}
+function belohnen(i) {
+  const st = satzStufe(i), [a, b] = R.sents[i];
+  if (st === "gold") speakSentence(i);
+  else if (st === "ok") speak(R.text.slice(a, b));
+}
+function voiceRoundStart() {
+  atmoUpdate();
+  if (S.voice.mode !== "vor" || !R || !R.sents.length) return;
+  const i = Math.max(0, sentIndexAt(R.pos));
+  R.spoke.add(i); speakSentence(i, { cut: true });
+}
+function voiceAfterChar() {
+  const m = S.voice.mode;
+  if (R.pos === 1) atmoUpdate();                       // erster Tastendruck: jetzt darf der Browser Ton abspielen
+  if (m === "aus" || !TTS) return;
+  const p = R.pos, t = R.text;
+  if (m === "wort") {
+    const endOfWord = p >= t.length ? t[p - 1] !== " " : t[p - 1] === " " && p > 1 && t[p - 2] !== " ";
+    if (!endOfWord) return;
+    const stop = t[p - 1] === " " ? p - 1 : p;
+    let a = stop; while (a > 0 && t[a - 1] !== " ") a--;
+    const w = t.slice(a, stop).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (w) speak(w);
+    return;
+  }
+  const i = R.sents.findIndex(([, b]) => b === p);
+  if (i < 0) return;
+  if (m === "nach") belohnen(i);
+  else if (m === "vor" && i + 1 < R.sents.length && !R.spoke.has(i + 1)) { R.spoke.add(i + 1); speakSentence(i + 1); }
+}
+function speakCurrent() {
+  if (!R || !R.sents.length) return;
+  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast("Dieser Browser kann nicht vorlesen."); return; }
+  speakSentence(Math.max(0, sentIndexAt(Math.min(R.pos, R.text.length - 1))), { cut: true });
+}
+function setVoiceMode(mode) {
+  S.voice.mode = mode; saveStore(); renderVoice();
+  if (TTS) { TTS.cancel(); voiceQueue = 0; }
+  stopAudio(); atmoUpdate();
+  if (mode === "vor" && R && !R.done) { R.spoke.clear(); voiceRoundStart(); }
+}
+function cycleVoice() {
+  const keys = Object.keys(VOICE_MODES);
+  setVoiceMode(keys[(keys.indexOf(S.voice.mode) + 1) % keys.length]);
+  toast(`Vorlesen: ${VOICE_MODES[S.voice.mode]}`);
+}
+function renderVoice() {
+  document.querySelectorAll("[data-voice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.voice === S.voice.mode)));
+  $("#voiceRate").value = S.voice.rate || 1;
+  $("#atmoOn").checked = !!S.voice.atmo;
+  const lang = voiceLang(), sel = $("#voiceName"), list = voicesFor(lang);
+  sel.innerHTML = `<option value="">Standard (${lang === "en" ? "Englisch" : "Deutsch"})</option>` +
+    list.map((v) => `<option value="${escH(v.name)}">${escH(v.name)}</option>`).join("");
+  sel.value = list.some((v) => v.name === S.voice.names[lang]) ? S.voice.names[lang] : "";
+  const m = S.voice.mode;
+  $("#voiceNote").textContent = !TTS ? "Dieser Browser kann nicht vorlesen."
+    : (m === "aus" ? "Kein Vorlesen. Tab liest trotzdem den aktuellen Satz vor."
+      : m === "nach" ? "Jeder Satz, den du fertig getippt hast, wird vorgelesen: Hörbuch beim Tippen."
+      : m === "vor" ? "Der nächste Satz wird vorgelesen, bevor du ihn tippst."
+      : "Jedes fertig getippte Wort wird vorgelesen.") +
+      (inBook() && TON[BK.cur.id] ? ` Dieses Buch ist eingesprochen (${Object.keys(TON[BK.cur.id].saetze || {}).length} Sätze, Erzähler und Figuren mit eigenen Stimmen); wo ein Satz fehlt, liest der Browser.` : "") +
+      (TTS && !list.length ? ` Keine ${lang === "en" ? "englische" : "deutsche"} Stimme installiert, der Browser nimmt seine Standardstimme.` : "") +
+      (TTS ? " Taste A im Menü schaltet um." : "");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-voice]");
+  if (b) { setVoiceMode(b.dataset.voice); b.blur(); }
+});
+$("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
+$("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
+$("#voiceName").addEventListener("change", (e) => { S.voice.names[voiceLang()] = e.target.value; saveStore(); speakCurrent(); e.target.blur(); });
+if (TTS) TTS.addEventListener?.("voiceschanged", renderVoice);
+
+// ---------- Layout wählen ----------
+(function () {
+  const sel = $("#layoutSel");
+  sel.innerHTML = Object.entries(LAYOUTS).map(([id, l]) => `<option value="${id}">${escH(l.name)}</option>`).join("");
+  sel.value = LAYOUT_ID;
+  sel.addEventListener("change", () => { try { localStorage.setItem(LAYOUT_KEY, sel.value); } catch (e) { /* ignorieren */ } location.reload(); });
+})();
+// Ein Buch ist tippbar, wenn das Layout alle Buchstaben seiner Sprache hat
+const SPRACH_ZEICHEN = { de: "äöüßÄÖÜ", en: "" };
+const missingChars = (lang) => [...(SPRACH_ZEICHEN[lang] || "")].filter((c) => !CHARMAP[c]);
+
+function start(data) {
+  renderVoice();
+  renderLevels(); renderHelp(); renderWeak(); renderToday(); renderHistory(); renderScaleAndStanding();
+  const restore = data && data.round && data.round.text ? data.round : null;
+  // Zuletzt im Buch-Modus: das Buch erst laden, dann beim gemerkten Abschnitt weitermachen
+  if (S.mode === "buch" && S.book && !restore) { $("#lvlTitle").textContent = "Buch wird geladen …"; openBook(S.book); }
+  else { newRound(restore); if (!restore) openBooks(); }       // TaleTyper beginnt mit der Bücherwahl
+  showFocusHint();
+}
+window.claude?.hot?.snapshot?.(() => ({ round: R ? { text: R.text, pos: R.pos, wrong: R.wrong, err: [...R.err] } : null }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body>
+</html>

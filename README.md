@@ -118,3 +118,12 @@ Getestet mit öffentlichen Backups aus github.com/M-thias/DygmaDefy und github.c
 
 `klassisch/index.html` ist eine Kopie von `index.html`; welche Tastatur gezeigt wird, entscheidet die Adresse
 (`/klassisch/`, oder `?tastatur=klassisch`). Nach jeder Änderung an `index.html`: `cp index.html klassisch/index.html`.
+
+## Test: TaleTyper (Zehn-Finger-Hörspiel)
+
+Unter [`taletyper/`](https://mendeltem.github.io/defy-tipptrainer/taletyper/) liegt eine Testfassung: normale
+Länder-Tastaturen (DE, UK, US, FR, ES), Start mit der Bücherwahl, Buch-Themen, Pride and Prejudice Kapitel 1 bis 3
+als Hörspiel mit Figurenstimmen und CC0-Geräuschen. Fehler statt Tempo: Ein fehlerfreier Satz kommt als Hörspiel,
+mit einem Fehler schlicht vorgelesen, mit mehr Fehlern gar nicht; ein Abschnitt mit zu vielen Fehlern kommt noch
+einmal. Sie nutzt dieselben Bücher unter `buecher/` (Hörspiel-Skripte in `buecher/hoerspiel/`, Erzeugung mit
+`buecher/hoerspiel.py`, Geräusche mit `buecher/geraeusche.py`).
