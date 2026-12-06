@@ -321,6 +321,15 @@ body.help-aus .kb { opacity: .28; }
 .seg.seg4 { grid-template-columns: repeat(5, 1fr); }
 .story-only .seg.seg4 { grid-template-columns: repeat(4, 1fr); }
 .story-only .own-part, .story-only #ownEmpty, .story-only #ownList, .story-only .own-form, .story-only #ownInfo,
+/* TaleTyper: Kopf in einer flachen Reihe (Titel, Buch wählen, DE/EN, heute geübt) */
+.story-only .top { align-items: center; gap: 8px 18px; }
+.story-only .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.story-only .brand .name { font-size: 26px; }
+.story-only .brand .sub { display: none; }
+.story-only .brand .switch { margin-top: 0; }
+.story-only .ui-lang { margin-left: 0; }
+.story-only .today { grid-template-columns: auto 140px; align-items: center; gap: 10px; min-width: 0; }
+.story-only .weak-panel,
 .story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
 .story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
 .seg.seg4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
@@ -799,6 +808,7 @@ function translateStatic() {
 }
 translateStatic();
 if (STORY) {                                           // Menüzeilen der Stufen und des Verlaufs ausblenden
+  const wk = document.querySelector("#weak"); if (wk) wk.closest("section").classList.add("weak-panel");
   const bi = document.querySelector("#bookInfo"); if (bi) bi.parentElement.append(bi);   // Quellenhinweis klein ganz unten
   for (const dt of document.querySelectorAll("#menu dt")) {
     const k = dt.textContent.replace(/\s+/g, "");
@@ -812,6 +822,7 @@ const DAILY_GOAL_MIN = 15;
 // Schwerpunkt: "genau" (Standard) verlangt 98 % und nur eine niedrige Tempo-Untergrenze,
 // "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
 const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
+const erlaubtFuer = (n) => Math.max(1, Math.floor(n * (100 - ACC_GOAL()) / 100));   // Buch: erlaubte Fehler je Abschnitt, mindestens 1
 const speedGoal = (L) => (S.focus === "ausgewogen" ? L.goal : Math.round((L.goal * 0.6) / 5) * 5);
 const focusName = () => (S.focus === "ausgewogen" ? tr("Ausgewogen", "Balanced") : tr("Genauigkeit zuerst", "Accuracy first"));
 const PASS_ROUNDS = 2;
@@ -2507,24 +2518,18 @@ function renderBookInfo() {
   $("#lvlTitle").textContent = b.titel;
   $("#lvlGoal").innerHTML = tr(`${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`,
     `${escH(b.autor)} · chapter ${k + 1} of ${b.kapitel.length}${name} · passage ${a + 1} of ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % of the book`);
-  const sum = st.n ? tr(` In diesem Buch bisher: ${fmt(st.f || 0)} Fehler in ${fmt(st.n)} ${st.n === 1 ? "Abschnitt" : "Abschnitten"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % Genauigkeit.`,
-    ` In this book so far: ${fmt(st.f || 0)} errors in ${fmt(st.n)} ${st.n === 1 ? "passage" : "passages"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % accuracy.`) : "";
-  const regel = tr(` Weiter geht es mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen.`, ` You move on with at most ${100 - ACC_GOAL()} errors per 100 characters.`);
-  if (EN) { $("#lvlNote").textContent = BK.last
-    ? `Last passage: ${BK.last.wrong} errors, ${fmt(BK.last.acc, 1)} % accuracy, ${BK.last.perfect} of ${BK.last.saetze} sentences error-free${BK.last.nochmal ? ", too many errors: once more" : ""}.${sum}${regel}`
-    : S.voice.mode === "abschnitt" ? `Listen to the passage first, then type it.${regel} Then you hear the next passage.${sum} Esc opens the menu, then U for the books.`
-    : `Error-free sentences play as an audio drama, with one error they are only read plainly, with more they stay silent.${regel}${sum} Esc opens the menu, then U for the books.`; }
-  else
-  $("#lvlNote").textContent = BK.last
-    ? `Letzter Abschnitt: ${BK.last.wrong} Fehler, ${fmt(BK.last.acc, 1)} % Genauigkeit, ${BK.last.perfect} von ${BK.last.saetze} Sätzen fehlerfrei${BK.last.nochmal ? ", zu viele Fehler: noch einmal" : ""}.${sum}${regel}`
-    : S.voice.mode === "abschnitt" ? `Erst zuhören, dann tippen.${regel} Dann hörst du den nächsten Abschnitt.${sum} Esc öffnet das Menü, dort U für die Bücher.`
-    : `Fehlerfreie Sätze kommen als Hörspiel, mit einem Fehler nur schlicht vorgelesen, mit mehr bleiben sie still.${regel}${sum} Esc öffnet das Menü, dort U für die Bücher.`;
+  // Nur der letzte Abschnitt zählt hier, keine Summe über das ganze Buch (Nutzerwunsch 06.12.)
+  const e = erlaubtFuer(R && R.text ? R.text.length : 100), L0 = BK.last;
+  const regel = tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
+  const letzter = !L0 ? "" : L0.nochmal ? tr(`Zu viele Fehler (${L0.wrong}, erlaubt ${L0.erlaubt}): noch einmal.`, `Too many errors (${L0.wrong}, allowed ${L0.erlaubt}): once more.`)
+    : L0.wrong === 0 ? tr("Letzter Abschnitt fehlerfrei ✓", "Last passage error-free ✓") : tr(`Letzter Abschnitt geschafft, ${L0.wrong} Fehler.`, `Last passage done, ${L0.wrong} ${L0.wrong === 1 ? "error" : "errors"}.`);
+  $("#lvlNote").textContent = (letzter || tr("Erst zuhören, dann tippen. Wer den Abschnitt schafft, hört den nächsten.", "Listen first, then type. Pass the passage and you hear the next one.")) + regel;
 }
 // Abschnitt fertig: Stand merken und ohne Ergebnisseite weiter, damit der Lesefluss bleibt
 function finishPassage(now) {
   const b = BK.cur, st = bookPos(b.id);
   const ms = Math.max(now - R.start, 100);
-  const acc = (R.text.length / (R.text.length + R.wrong)) * 100, erlaubt = Math.floor(R.text.length * (100 - ACC_GOAL()) / 100);
+  const acc = (R.text.length / (R.text.length + R.wrong)) * 100, erlaubt = erlaubtFuer(R.text.length);
   BK.last = { apm: Math.round(R.text.length / (ms / 60000)), acc, wrong: R.wrong, perfect: R.perfect, saetze: R.sents.length, erlaubt, nochmal: R.wrong > erlaubt };
   if (BK.last.nochmal) {                 // zu viele Fehler: derselbe Abschnitt noch einmal, der Stand bleibt
     S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
@@ -2555,7 +2560,7 @@ function bookStep(d, chapter) {
     else if (a >= b.kapitel[k].abschnitte.length) { if (k === b.kapitel.length - 1) a -= 1; else { k += 1; a = 0; } }
   }
   const st = bookPos(b.id), mk = st.mk ?? st.k ?? 0, ma = st.ma ?? st.a ?? 0;   // vorspringen nur bis zum weitesten geschafften Abschnitt
-  if (k > mk || (k === mk && a > ma)) { k = mk; a = ma; toast(tr(`Weiter geht es erst, wenn dieser Abschnitt mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen geschafft ist.`, `You can only move on once this passage is done with at most ${100 - ACC_GOAL()} errors per 100 characters.`)); }
+  if (k > mk || (k === mk && a > ma)) { k = mk; a = ma; toast(tr("Weiter geht es erst, wenn dieser Abschnitt geschafft ist.", "You can only move on once this passage is done.")); }
   setBookPos(k, a); BK.last = null; newRound();
 }
 function openBook(id) {
@@ -2942,7 +2947,8 @@ if (STORY) delete VOICE_MODES.wort;                    // Wort für Wort ginge n
 const TTS = STORY ? null : (window.speechSynthesis || null);     // TaleTyper: nur eingesprochene Aufnahmen, keine Browserstimme
 let voiceQueue = 0;
 if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "abschnitt", rate: 1, names: {}, atmo: true, v: 2 };
-if (!S.voice.v) { if (S.voice.mode === "nach") S.voice.mode = "abschnitt"; S.voice.v = 2; }   // einmalig: alter Standard "Danach" wird "Abschnitt"
+if (!S.voice.v) { if (S.voice.mode === "nach") S.voice.mode = "abschnitt"; S.voice.v = 2; }
+if (STORY && S.voice.v < 3) { if (S.voice.mode !== "aus") S.voice.mode = "abschnitt"; S.voice.v = 3; }   // kurze Häppchen: einmalig auf Abschnitt   // einmalig: alter Standard "Danach" wird "Abschnitt"
 if (S.voice.atmo === undefined) S.voice.atmo = true;
 S.voice.names = S.voice.names || {};
 // Satzgrenzen im Text: Satzzeichen (mit schließenden Anführungszeichen), danach Ende oder Leerzeichen und ein
@@ -3063,7 +3069,8 @@ function satzFertig() {
   R.sentsDone += 1; if (st === "gold") R.perfect += 1;
   const w = R.sentWrong[i] || 0, hs = inBook() && TON[BK.cur.id] && TON[BK.cur.id].hoerspiel;
   if (S.voice.mode === "abschnitt") {
-    const rest = tr(`Zum nächsten Abschnitt (und zu seinem Vorlesen): höchstens ${100 - ACC_GOAL()} Fehler auf 100 Zeichen.`, `To unlock the next passage (and hear it): at most ${100 - ACC_GOAL()} errors per 100 characters.`);
+    const e = erlaubtFuer(R.text.length);
+    const rest = tr(`Zum nächsten Abschnitt: höchstens ${e} Fehler.`, `To unlock the next passage: at most ${e} ${e === 1 ? "error" : "errors"}.`);
     $("#satzInfo").innerHTML = (st === "gold" ? `<b class="gold">${tr("Fehlerfrei.", "Error-free.")}</b> ` : `<b class="${st === "ok" ? "ok" : "still"}">${w} ${w === 1 ? tr("Fehler", "error") : tr("Fehler", "errors")}.</b> `) + rest;
     return;
   }
