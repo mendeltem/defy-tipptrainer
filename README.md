@@ -23,6 +23,20 @@ mit klassischer Fingerzuordnung; Sonderzeichen mit Shift oder Alt Gr statt Super
 
 Der Fortschritt wird nur im eigenen Browser gespeichert (localStorage).
 
+## Vorlesen (Hörbuch beim Tippen)
+
+Rechts im Feld **Vorlesen** oder im Menü mit der Taste **A**:
+
+- **Aus**: nichts wird vorgelesen.
+- **Danach**: jeder Satz wird vorgelesen, sobald du ihn fertig getippt hast.
+- **Vorher**: der nächste Satz wird vorgelesen, bevor du ihn tippst.
+- **Wort**: jedes fertig getippte Wort wird vorgelesen.
+
+**Tab** liest beim Tippen jederzeit den aktuellen Satz vor. Tempo und Stimme sind einstellbar, die Sprache folgt dem Buch
+(Deutsch oder Englisch). Es spricht die Stimme des Browsers (Web Speech API): nichts wird hochgeladen, aber die
+Auswahl hängt vom System ab. Unter Linux hat Chrome oft nur Online-Stimmen von Google; Edge und Chrome unter Windows
+bringen gute deutsche und englische Stimmen mit.
+
 ## Offline nutzen
 
 ```bash

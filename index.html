@@ -290,6 +290,10 @@ body.help-aus .kb { opacity: .28; }
 .seg button { border: 0; border-radius: 0; background: var(--cap); padding: 10px 6px; font-size: 13px; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.vrow { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.vrow select, .vrow input { width: 100%; min-width: 0; font: inherit; color: var(--ink); }
+.text .c.spoken { text-decoration: underline 2px var(--muted); text-underline-offset: 6px; }
 .side-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 .weak { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .weak li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
@@ -404,6 +408,8 @@ body.help-aus .kb { opacity: .28; }
           <dt><kbd>←</kbd><kbd>→</kbd></dt><dd id="menuArrows">Stufe zurück oder vor</dd>
           <dt><kbd>U</kbd></dt><dd>Bücher: ein echtes Buch lesen und dabei tippen</dd>
           <dt><kbd>H</kbd></dt><dd id="menuHelp">Hilfe umschalten</dd>
+          <dt><kbd>A</kbd></dt><dd id="menuVoice">Vorlesen umschalten</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Beim Tippen: den aktuellen Satz vorlesen</dd>
           <dt><kbd>Z</kbd></dt><dd id="menuTarget">Ziel ändern</dd>
           <dt><kbd>G</kbd></dt><dd id="menuFocus">Schwerpunkt umschalten</dd>
           <dt><kbd>E</kbd></dt><dd id="menuUnit">Einheit umschalten</dd>
@@ -506,6 +512,18 @@ body.help-aus .kb { opacity: .28; }
         <button type="button" id="helpAus" data-help="aus">Aus</button>
       </div>
       <p class="side-note" id="helpNote"></p>
+    </section>
+    <section class="panel" id="voicePanel">
+      <h2>Vorlesen</h2>
+      <div class="seg seg4" role="group" aria-label="Vorlesen">
+        <button type="button" data-voice="aus">Aus</button>
+        <button type="button" data-voice="nach">Danach</button>
+        <button type="button" data-voice="vor">Vorher</button>
+        <button type="button" data-voice="wort">Wort</button>
+      </div>
+      <label class="vrow">Tempo <input type="range" id="voiceRate" min="0.6" max="1.6" step="0.1" value="1"></label>
+      <label class="vrow">Stimme <select id="voiceName"></select></label>
+      <p class="side-note" id="voiceNote"></p>
     </section>
     <section class="panel">
       <h2>Schwache Tasten</h2>
@@ -1116,7 +1134,7 @@ const SENTENCES = [
 
 // ---------- Speicher ----------
 const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {},
-  mode: "stufe", book: null, books: {}, lang: "de" };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
+  mode: "stufe", book: null, books: {}, lang: "de", voice: { mode: "aus", rate: 1, names: {} } };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
 // Alte Stände mit 9 Stufen auf die 23 neuen Stufen übertragen
 function migrateStore(o) {
   if (o.v >= 2) return o;
@@ -1409,7 +1427,7 @@ let R = null;
 const textBox = $("#text");
 function newRound(restore) {
   const text = restore ? restore.text : inBook() ? bookText() : makeText(S.level);
-  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [] };
+  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: splitSentences(text), spoke: new Set() };
   textBox.innerHTML = "";
   const words = text.split(" ");
   words.forEach((w, wi) => {
@@ -1430,6 +1448,8 @@ function newRound(restore) {
   markCurrent();
   updateLive(performance.now());
   renderLevelInfo();
+  renderVoice();
+  voiceRoundStart();
 }
 function markCurrent() {
   R.spans.forEach((s) => s.classList.remove("cur"));
@@ -1509,6 +1529,7 @@ function handleChar(ch) {
     recordResult(target, false);
     R.spans[R.pos].classList.replace("todo", "done");
     R.pos += 1; R.last = now;
+    voiceAfterChar();
     if (R.pos >= R.text.length) { finishRound(now); return; }
     markCurrent();
   } else {
@@ -2356,6 +2377,7 @@ function updateMenuHelp() {
   const t = targetRef();
   $("#menuTarget").textContent = `Ziel ändern (jetzt: ${t.short} ${t.apm} Anschläge/min)`;
   $("#menuArrows").textContent = inBook() ? "Abschnitt zurück oder vor, mit Shift ein ganzes Kapitel" : "Stufe zurück oder vor";
+  $("#menuVoice").textContent = `Vorlesen umschalten (jetzt: ${VOICE_MODES[S.voice.mode]})`;
   $("#menuHelp").textContent = `Hilfe umschalten (jetzt: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"})`;
 }
 function openMenu() {
@@ -2403,6 +2425,7 @@ function sharedCommand(k) {
     case "e": return () => toggleUnit();
     case "b": return () => openLayoutEd();
     case "u": return () => openBooks();
+    case "a": return () => { cycleVoice(); updateMenuHelp(); };
   }
   return null;
 }
@@ -2421,6 +2444,7 @@ window.addEventListener("keydown", (e) => {
   if (mode === "results" && R && R.endAt && performance.now() - R.endAt < 800 && k !== "Shift") { e.preventDefault(); return; }
   if (mode === "type") {
     if (k === "Escape") cmd = openMenu;
+    else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
     else if (k.length === 1) { e.preventDefault(); handleChar(k); return; }
   } else if (mode === "menu") {
     if (k === "Escape" || k === "Enter") cmd = closeMenu;
@@ -2451,7 +2475,117 @@ window.addEventListener("storage", (e) => {
   mergeStore(S, storedNow());
   renderLevels(); renderWeak(); renderToday(); renderHistory(); renderScaleAndStanding();
 });
+// ---------- Vorlesen (Stimme des Browsers, Web Speech API) ----------
+// Aus | Danach: jeder fertig getippte Satz wird vorgelesen (Hörbuch beim Tippen) | Vorher: der nächste Satz wird
+// vorgelesen, bevor du ihn tippst | Wort: jedes fertig getippte Wort. Tab liest den aktuellen Satz jederzeit vor.
+const VOICE_MODES = { aus: "Aus", nach: "Danach", vor: "Vorher", wort: "Wort" };
+const TTS = window.speechSynthesis || null;
+let voiceQueue = 0;
+if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "aus", rate: 1, names: {} };
+S.voice.names = S.voice.names || {};
+// Satzgrenzen im Text: Satzzeichen (mit schließenden Anführungszeichen), danach Ende oder Leerzeichen und ein
+// Großbuchstabe, eine Ziffer, ein Anführungszeichen oder ein Strich. So bleibt "am 3. mai" und "z. b." meist zusammen.
+function splitSentences(text) {
+  const out = []; let from = 0;
+  const re = /[.!?…:;]+["'»«“”‘’)\]]*(?=$| +["'»«“”‘’(\[\-–—]?[\p{Lu}\d])/gu;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[0].startsWith(":") || m[0].startsWith(";")) continue;
+    const end = m.index + m[0].length;
+    if (text.slice(from, end).trim()) out.push([from, end]);
+    from = end; while (text[from] === " ") from++;
+  }
+  if (from < text.length && text.slice(from).trim()) out.push([from, text.length]);
+  return out;
+}
+const voiceLang = () => (inBook() && BK.cur.sprache) || "de";
+function voicesFor(lang) {
+  if (!TTS) return [];
+  return TTS.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
+}
+function speak(txt, opts = {}) {
+  if (!TTS || !txt || !txt.trim()) return;
+  if (opts.cut || voiceQueue > 2) { TTS.cancel(); voiceQueue = 0; }
+  const lang = voiceLang(), u = new SpeechSynthesisUtterance(txt.trim());
+  u.lang = lang === "en" ? "en-GB" : "de-DE";
+  const want = S.voice.names[lang], v = voicesFor(lang).find((x) => x.name === want);
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = S.voice.rate || 1;
+  voiceQueue += 1;
+  u.onend = u.onerror = () => { voiceQueue = Math.max(0, voiceQueue - 1); };
+  TTS.speak(u);
+}
+const sentIndexAt = (pos) => R.sents.findIndex(([a, b]) => pos >= a && pos < b);
+function markSpoken(i) { const [a, b] = R.sents[i]; for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("spoken"); }
+function speakSentence(i, opts) {
+  if (!R || i < 0 || i >= R.sents.length) return;
+  const [a, b] = R.sents[i];
+  speak(R.text.slice(a, b), opts);
+}
+function voiceRoundStart() {
+  if (S.voice.mode !== "vor" || !R || !R.sents.length) return;
+  const i = Math.max(0, sentIndexAt(R.pos));
+  R.spoke.add(i); speakSentence(i, { cut: true });
+}
+function voiceAfterChar() {
+  const m = S.voice.mode;
+  if (m === "aus" || !TTS) return;
+  const p = R.pos, t = R.text;
+  if (m === "wort") {
+    const endOfWord = p >= t.length ? t[p - 1] !== " " : t[p - 1] === " " && p > 1 && t[p - 2] !== " ";
+    if (!endOfWord) return;
+    const stop = t[p - 1] === " " ? p - 1 : p;
+    let a = stop; while (a > 0 && t[a - 1] !== " ") a--;
+    const w = t.slice(a, stop).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (w) speak(w);
+    return;
+  }
+  const i = R.sents.findIndex(([, b]) => b === p);
+  if (i < 0) return;
+  if (m === "nach") { speakSentence(i); markSpoken(i); }
+  else if (m === "vor" && i + 1 < R.sents.length && !R.spoke.has(i + 1)) { R.spoke.add(i + 1); speakSentence(i + 1); }
+}
+function speakCurrent() {
+  if (!R || !R.sents.length) return;
+  if (!TTS) { toast("Dieser Browser kann nicht vorlesen."); return; }
+  speakSentence(Math.max(0, sentIndexAt(Math.min(R.pos, R.text.length - 1))), { cut: true });
+}
+function setVoiceMode(mode) {
+  S.voice.mode = mode; saveStore(); renderVoice();
+  if (TTS) { TTS.cancel(); voiceQueue = 0; }
+  if (mode === "vor" && R && !R.done) { R.spoke.clear(); voiceRoundStart(); }
+}
+function cycleVoice() {
+  const keys = Object.keys(VOICE_MODES);
+  setVoiceMode(keys[(keys.indexOf(S.voice.mode) + 1) % keys.length]);
+  toast(`Vorlesen: ${VOICE_MODES[S.voice.mode]}`);
+}
+function renderVoice() {
+  document.querySelectorAll("[data-voice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.voice === S.voice.mode)));
+  $("#voiceRate").value = S.voice.rate || 1;
+  const lang = voiceLang(), sel = $("#voiceName"), list = voicesFor(lang);
+  sel.innerHTML = `<option value="">Standard (${lang === "en" ? "Englisch" : "Deutsch"})</option>` +
+    list.map((v) => `<option value="${escH(v.name)}">${escH(v.name)}</option>`).join("");
+  sel.value = list.some((v) => v.name === S.voice.names[lang]) ? S.voice.names[lang] : "";
+  const m = S.voice.mode;
+  $("#voiceNote").textContent = !TTS ? "Dieser Browser kann nicht vorlesen."
+    : (m === "aus" ? "Kein Vorlesen. Tab liest trotzdem den aktuellen Satz vor."
+      : m === "nach" ? "Jeder Satz, den du fertig getippt hast, wird vorgelesen: Hörbuch beim Tippen."
+      : m === "vor" ? "Der nächste Satz wird vorgelesen, bevor du ihn tippst."
+      : "Jedes fertig getippte Wort wird vorgelesen.") +
+      (TTS && !list.length ? ` Keine ${lang === "en" ? "englische" : "deutsche"} Stimme installiert, der Browser nimmt seine Standardstimme.` : "") +
+      (TTS ? " Taste A im Menü schaltet um." : "");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-voice]");
+  if (b) { setVoiceMode(b.dataset.voice); b.blur(); }
+});
+$("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
+$("#voiceName").addEventListener("change", (e) => { S.voice.names[voiceLang()] = e.target.value; saveStore(); speakCurrent(); e.target.blur(); });
+if (TTS) TTS.addEventListener?.("voiceschanged", renderVoice);
+
 function start(data) {
+  renderVoice();
   renderLevels(); renderHelp(); renderWeak(); renderToday(); renderHistory(); renderScaleAndStanding();
   const restore = data && data.round && data.round.text ? data.round : null;
   // Zuletzt im Buch-Modus: das Buch erst laden, dann beim gemerkten Abschnitt weitermachen
