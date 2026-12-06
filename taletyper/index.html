@@ -72,6 +72,9 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
 .brand .switch { justify-self: start; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
   border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; opacity: .8; }
 .brand .switch:hover, .brand .switch:focus-visible { opacity: 1; }
+.ui-lang{display:inline-flex;gap:2px;margin-left:.6rem;vertical-align:middle}
+.ui-lang button{font:inherit;font-size:.75rem;padding:.1rem .45rem;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
+.ui-lang button[aria-pressed="true"]{opacity:1;font-weight:700}
 .brand .sub { color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
 .today { display: grid; gap: 6px; min-width: 220px; }
 .today .lbl { font-size: 13px; color: var(--muted); }
@@ -314,7 +317,9 @@ body.help-aus .kb { opacity: .28; }
 .seg button { border: 0; border-radius: 0; background: var(--cap); padding: 10px 6px; font-size: 13px; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.seg.seg4 { grid-template-columns: repeat(5, 1fr); }
+.seg.seg4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
+.text .c.reading { background: rgba(201, 162, 39, .18); }
 .vrow { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
 /* Fehler statt Tempo: im Buch zählt, wie sauber getippt wird */
 body.in-book .live .speed { display: none; }
@@ -406,6 +411,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <span class="name">TaleTyper</span>
       <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
       <a class="switch" id="btnBooksTop" href="#" data-buch>Bücher wählen (Esc, dann U)</a>
+      <span class="ui-lang" role="group" aria-label="Sprache der Seite"><button type="button" data-ui="de" lang="de">DE</button><button type="button" data-ui="en" lang="en">EN</button></span>
     </div>
     <div class="today">
       <span class="lbl" id="todayLbl">Heute geübt: <b>0</b> von 15 Minuten</span>
@@ -448,6 +454,7 @@ body:not(.in-book) .live .book-only { display: none; }
           <dt><kbd>A</kbd></dt><dd id="menuVoice">Vorlesen umschalten</dd>
           <dt><kbd>R</kbd></dt><dd id="menuAtmo">Atmosphäre und Geräusche an oder aus</dd>
           <dt><kbd>Tab</kbd></dt><dd>Beim Tippen: den aktuellen Satz vorlesen</dd>
+          <dt><kbd>D</kbd></dt><dd>Sprache der Seite: Deutsch oder Englisch</dd>
           <dt><kbd>Z</kbd></dt><dd id="menuTarget">Ziel ändern</dd>
           <dt><kbd>G</kbd></dt><dd id="menuFocus">Schwerpunkt umschalten</dd>
           <dt><kbd>E</kbd></dt><dd id="menuUnit">Einheit umschalten</dd>
@@ -555,6 +562,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <h2>Vorlesen</h2>
       <div class="seg seg4" role="group" aria-label="Vorlesen">
         <button type="button" data-voice="aus">Aus</button>
+        <button type="button" data-voice="abschnitt">Abschnitt</button>
         <button type="button" data-voice="nach">Danach</button>
         <button type="button" data-voice="vor">Vorher</button>
         <button type="button" data-voice="wort">Wort</button>
@@ -660,6 +668,127 @@ body:not(.in-book) .live .book-only { display: none; }
 (function () {
 "use strict";
 const $ = (s) => document.querySelector(s);
+// Sprache der Bedienung: Deutsch oder Englisch (Umschalter oben, Taste D im Menü). Sie gilt auch für die Übungstexte
+// der Stufen; die Bücher behalten ihre eigene Sprache.
+const UI_KEY = "taleTyper.ui";
+const UI = (() => { try { const v = localStorage.getItem(UI_KEY); if (v === "de" || v === "en") return v; } catch (e) {}
+  return (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en"; })();
+const EN = UI === "en";
+const tr = (de, en) => (EN ? en : de);
+const LOC = EN ? "en-GB" : "de-DE";
+function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l); } catch (e) {} location.reload(); }
+// Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
+const STATIC_EN = {
+  "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
+  "Sprache der Seite": "Page language", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
+  "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
+  "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause",
+  "Einmal hier klicken oder mit Tab hineinspringen, dann tippen": "Click here once or jump in with Tab, then type",
+  "Danach geht alles über die Tastatur. Esc öffnet das Menü.": "After that everything works from the keyboard. Esc opens the menu.",
+  "Menü": "Menu", "Zu lang gehalten kommt das Sonderzeichen, dann landet die Taste bei den schwachen Tasten.": "Held too long, the special character comes and the key lands among the weak keys.", "Pause · alles über die Tastatur": "Pause · everything from the keyboard",
+  "Weiter tippen, die Zeit läuft dann weiter": "Continue typing; the clock runs again", "Neue Runde auf dieser Stufe": "New round on this level",
+  "Stufe wählen, ab 10 zwei Ziffern hintereinander (1 dann 4 für Stufe 14)": "Choose a level; from 10 on two digits in a row (1 then 4 for level 14)",
+  "Stufe zurück oder vor": "Level back or forward", "Bücher: ein echtes Buch lesen und dabei tippen": "Books: read a real book while typing",
+  "Hilfe umschalten": "Switch help", "Vorlesen umschalten": "Switch reading aloud", "Atmosphäre und Geräusche an oder aus": "Atmosphere and sounds on or off",
+  "Beim Tippen: den aktuellen Satz vorlesen": "While typing: read the current sentence aloud", "Sprache der Seite: Deutsch oder Englisch": "Page language: German or English",
+  "Ziel ändern": "Change target", "Schwerpunkt umschalten": "Switch focus", "Einheit umschalten": "Switch unit", "Tastenbelegung ändern": "Change key layout",
+  "Zum Verlauf springen": "Jump to the history", "Verlauf nach Stufe filtern (nächster Filter)": "Filter the history by level (next filter)",
+  "Verlauf als Tabelle kopieren": "Copy the history as a table", "Zu „Wo stehst du?“ springen": "Jump to “Where do you stand?”",
+  "Zu „So übst du richtig“ springen": "Jump to “How to practise well”", "Nach oben zum Üben": "Back up to practice", "Bild ↑": "Page ↑", "Bild ↓": "Page ↓",
+  "Seite blättern": "Scroll the page", "Bücher": "Books", "Bücher · lesen und dabei tippen": "Books · read while typing", "Schließen (Esc)": "Close (Esc)",
+  "Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.":
+    "Choose a book by its number or with a click. You type it passage by passage in reading order; the trainer remembers where you stopped in each book.",
+  "Sprache der Texte (S)": "Language of the books (S)", "Sprache der Texte": "Language of the books", "Deutsch": "German", "Englisch": "English",
+  "Zurück zu den Stufen (0)": "Back to the levels (0)", "Eigener Text": "Your own text",
+  "Noch kein eigener Text. Lade unten eine .txt-Datei oder füge Text ein.": "No text of your own yet. Load a .txt file below or paste text.",
+  "Titel": "Title", "zum Beispiel der Buchtitel": "for example the book title", "Textdatei (.txt)": "Text file (.txt)", "oder Text einfügen": "or paste text",
+  "Text hier einfügen": "Paste text here", "Text übernehmen": "Add text",
+  "Der eigene Text bleibt in diesem Browser gespeichert und wird nirgendwohin hochgeladen. Er wird wie die Bücher in Abschnitte geteilt, mit den Satzregeln der oben gewählten Sprache. Höchstens 3.000.000 Zeichen je Text.":
+    "Your own text stays stored in this browser and is not uploaded anywhere. Like the books it is split into passages, using the sentence rules of the language chosen above. At most 3,000,000 characters per text.",
+  "Tastenbelegung anpassen": "Adjust key layout", "Fertig (Esc)": "Done (Esc)", "Assistent: alle Tasten (1)": "Assistant: all keys (1)",
+  "Shift-Zeichen (2)": "Shift characters (2)", "Superkeys halten (3)": "Hold superkeys (3)", "Bazecor-Datei laden (L)": "Load Bazecor file (L)",
+  "Standard (R)": "Default (R)", "WPM (Wörter/min)": "WPM (words/min)", "Zeit": "Time", "Empfehlung annehmen (Enter)": "Accept recommendation (Enter)",
+  "Wiederholen (W oder Esc)": "Repeat (W or Esc)", "Vorherige Stufe (←)": "Previous level (←)", "Nächste Stufe (→)": "Next level (→)", "Stufe": "Level",
+  "Ziel": "Target", "Schwerpunkt": "Focus", "Hilfe": "Help", "Menü und mehr": "Menu and more", "Im Vergleich mit anderen": "Compared with others",
+  "Dein Tempo im Vergleich mit anderen": "Your speed compared with others", "Taste zeigen": "Show key", "Nur Finger": "Finger only", "Aus": "Off",
+  "Vorlesen": "Read aloud", "Abschnitt": "Passage", "Danach": "After", "Vorher": "Before", "Wort": "Word", "Tempo": "Speed", "Stimme": "Voice",
+  "Atmosphäre und Geräusche (R)": "Atmosphere and sounds (R)", "Schwache Tasten": "Weak keys",
+  "Diese Tasten kommen in den nächsten Runden öfter dran.": "These keys come up more often in the next rounds.", "Tastatur": "Keyboard",
+  "Tastenbelegung ändern (B)": "Change key layout (B)",
+  "Wähle das Layout deiner Tastatur. Die Stufen üben auf jedem Layout dieselben Finger, die Bücher brauchen die Buchstaben ihrer Sprache.":
+    "Choose the layout of your keyboard. The levels train the same fingers on every layout; the books need the letters of their language.",
+  "Verlauf": "History", "Stufe auswählen": "Choose level", "Als Tabelle kopieren": "Copy as table", "Anschläge pro Minute je Runde": "Keystrokes per minute per round",
+  "Wo stehst du?": "Where do you stand?", "Vergleich": "Comparison", "Anschläge/min": "Keystrokes/min", "Wörter/min": "Words/min", "Dein Abstand": "Your gap",
+  "Quelle": "Source", "Fortschritt je Stufe": "Progress per level", "Runden": "Rounds", "Anfang Ø": "Start Ø", "Jetzt Ø": "Now Ø", "Trend je Runde": "Trend per round",
+  "Stand": "Status", "Alle Runden": "All rounds", "Datum": "Date", "Bestanden": "Passed", "So übst du richtig": "How to practise well",
+  "Kurz und oft": "Short and often",
+  "Zehn bis fünfzehn Minuten, ein- bis zweimal am Tag. Verteilte kurze Einheiten bringen pro Übungsstunde mehr als lange Blöcke.":
+    "Ten to fifteen minutes, once or twice a day. Short, spread-out sessions bring more per hour of practice than long blocks.",
+  "Immer derselbe Finger": "Always the same finger",
+  "Jede Taste gehört zu genau einem Finger, die Farben zeigen welcher. Eine feste Zuordnung und ruhige Hände sagen das Tempo besser voraus als die Zahl der Finger.":
+    "Every key belongs to exactly one finger; the colours show which. A fixed assignment and calm hands predict speed better than the number of fingers.",
+  "Genau vor schnell": "Accurate before fast",
+  "Im Schwerpunkt „Genauigkeit zuerst“ gilt eine Stufe ab 98 % Genauigkeit, das Tempo muss nur 60 % des Stufenziels erreichen. Mit G schaltest du auf „ausgewogen“ (95 % und volles Tempo). Beides sind Regeln dieses Trainers, keine Normen.":
+    "With the focus “accuracy first” a level counts from 98 % accuracy; speed only has to reach 60 % of the level target. G switches to “balanced” (95 % and full speed). Both are rules of this trainer, not norms.",
+  "Nicht hinschauen": "Don't look",
+  "Schalte die Hilfe schrittweise ab: erst „Nur Finger“, dann „Aus“. Wer sich beim Üben auf eine Hilfe stützt, kann es ohne sie oft schlechter.":
+    "Switch the help off step by step: first “Finger only”, then “Off”. If you lean on help while practising, you often do worse without it.",
+  "Vorauslesen": "Read ahead",
+  "Lies das nächste Wort, während du das aktuelle tippst. Schnelle Schreiber bereiten den nächsten Anschlag schon vor.":
+    "Read the next word while you type the current one. Fast typists prepare the next keystroke in advance.",
+  "International vergleichen": "Compare internationally",
+  "WPM sind Anschläge pro Minute geteilt durch 5. Online-Tests wie Monkeytype oder 10fastfingers nutzen meist häufige Wörter in Kleinschreibung ohne Satzzeichen, dazu passt Stufe 13. Studien wie die von Aalto nutzen ganze Sätze, dazu passen die Stufen 16, 17 und 22. Mit E schaltest du den Vergleich auf WPM.":
+    "WPM is keystrokes per minute divided by 5. Online tests such as Monkeytype or 10fastfingers mostly use common lower-case words without punctuation; level 13 matches that. Studies such as Aalto's use whole sentences; levels 16, 17 and 22 match those. E switches the comparison to WPM.",
+  "Eigene Tastenbelegung": "Your own key layout",
+  "Hast du in Bazecor Tasten anders belegt, öffne mit B die Tastenbelegung. Der Assistent markiert jede Taste, du drückst sie einfach auf der Defy. Die Stufen richten sich nach der Position: Stufe 1 bleibt die Grundreihe.":
+    "If you remapped keys in Bazecor, open the key layout with B. The assistant highlights each key and you simply press it on the Defy. The levels follow the position: level 1 stays the home row.",
+  "Ohne Maus": "Without a mouse",
+  "Esc öffnet ein Menü mit allen Befehlen. Im Ergebnis: Enter nimmt die Empfehlung an, W wiederholt, Pfeile oder Ziffern wählen die Stufe.":
+    "Esc opens a menu with all commands. In the results: Enter accepts the recommendation, W repeats, arrows or digits choose the level.",
+  "Bücher tippen": "Typing books",
+  "Mit U oder dem Knopf „Bücher“ wählst du ein gemeinfreies Buch, deutsch oder englisch (Sprache in der Auswahl umschalten), oder lädst einen eigenen Text als .txt-Datei; der bleibt in deinem Browser. Nach jedem Abschnitt kommt sofort der nächste, und beim nächsten Mal geht es dort weiter, wo du aufgehört hast. Diese Runden zählen zur Übungszeit und zu den schwachen Tasten, aber nicht zum Verlauf der Stufen.":
+    "With U or the “Books” button you choose a public-domain book, German or English (switch the language in the list), or load your own text as a .txt file, which stays in your browser. After each passage the next one follows at once, and next time you continue where you stopped. These rounds count towards practice time and weak keys, but not towards the level history.",
+  "Schwächen gezielt": "Targeted weaknesses",
+  "Der Trainer merkt sich, bei welchen Tasten du zögerst oder dich vertippst, und baut sie häufiger ein.":
+    "The trainer remembers which keys make you hesitate or mistype and uses them more often.",
+  "Was die Zahlen bedeuten": "What the numbers mean",
+  "Wörter pro Minute sind Anschläge pro Minute geteilt durch 5. Mit der Allgemeinheit vergleichbar sind nur die Stufen 16, 17 und 22 (Groß und klein, Sätze, Ausdauer), denn nur dort tippst du echten Text mit Großschreibung. Die übrigen Stufen vergleichst du am besten mit deinen eigenen Runden.":
+    "Words per minute are keystrokes per minute divided by 5. Only levels 16, 17 and 22 (upper and lower case, sentences, endurance) are comparable with the general public, because only there do you type real text with capitals. Compare the other levels with your own rounds.",
+  "Bedeutung": "Meaning", "Bewertung": "Rating",
+  "Aalto-Universität (2018), Mitteilung zur Studie von Dhakal, Feit, Kristensson & Oulasvirta mit 168 000 Teilnehmenden:":
+    "Aalto University (2018), news release on the study by Dhakal, Feit, Kristensson & Oulasvirta with 168,000 participants:",
+  "die meisten tippen 30 bis 60 Wörter pro Minute, manche über 120": "most type 30 to 60 words per minute, some over 120",
+  ". Die Abstufungen innerhalb dieses Bereichs und die Genauigkeitsstufen sind Trainingsregeln dieses Trainers, keine gemessenen Normen.":
+    ". The steps within this range and the accuracy bands are training rules of this trainer, not measured norms.",
+  "Durchschnitt 52 Wörter/min und Schnellste etwa 120 Wörter/min:": "Average 52 words/min and the fastest about 120 words/min:",
+  "Universität Cambridge (2018)": "University of Cambridge (2018)", ", Zusammenfassung derselben Studie.": ", summary of the same study.",
+  "Bürokräfte: keine einheitliche Norm. Ratgeber nennen 200 bis 400 Anschläge/min, Stellenanzeigen oft mindestens 250; im öffentlichen Dienst galten früher mindestens 270 (":
+    "Office staff: no common norm. Guides name 200 to 400 keystrokes/min, job ads often at least 250; the German public service once required at least 270 (",
+  "Uni Trier, historisch": "University of Trier, historical",
+  "Wettbewerb: 734 Anschläge/min nahezu fehlerfrei beim Intersteno-Kongress 2011 laut Bericht, nicht offiziell geprüft (Überblick:":
+    "Competition: 734 keystrokes/min almost error-free at the 2011 Intersteno congress according to a report, not officially verified (overview:",
+  "Baddeley & Longman (1978), Ergonomics 21(8): Tastaturtraining bei Postangestellten, kürzere verteilte Einheiten lernten pro Stunde schneller.":
+    "Baddeley & Longman (1978), Ergonomics 21(8): keyboard training of postal workers; shorter, spread-out sessions learnt faster per hour.",
+  ": zu viel Rückmeldung beim Üben verschlechtert das Behalten.": ": too much feedback during practice impairs retention.",
+  ": feste Finger-Tasten-Zuordnung, Vorbereitung und wenig Handbewegung sagen das Tempo voraus.": ": a fixed finger-key assignment, preparation and little hand movement predict speed.",
+};
+function translateStatic() {
+  document.documentElement.lang = UI;
+  for (const b of document.querySelectorAll(".ui-lang [data-ui]")) {
+    b.setAttribute("aria-pressed", b.dataset.ui === UI);
+    b.addEventListener("click", () => setUi(b.dataset.ui));
+  }
+  if (!EN) return;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.parentElement && n.parentElement.closest("script, style")) continue;
+    const t = n.nodeValue.replace(/\s+/g, " ").trim();
+    if (t && STATIC_EN[t]) n.nodeValue = n.nodeValue.replace(/^(\s*)[\s\S]*?(\s*)$/, (m, a, b) => a + STATIC_EN[t] + b);
+  }
+  for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]"))
+    for (const at of ["aria-label", "placeholder", "title"]) { const v = el.getAttribute(at); if (v && STATIC_EN[v]) el.setAttribute(at, STATIC_EN[v]); }
+}
+translateStatic();
 // Dieselbe Datei läuft unter /klassisch/ als Trainer für eine normale Tastatur (gleiche Stufen und Regeln, eigener Speicher).
 const CLASSIC = true;                       // TaleTyper: nur die normale Tastatur (die Defy-Fassung ist defy-tipptrainer)
 const STORE_KEY = "taleTyper.v1";
@@ -668,7 +797,7 @@ const DAILY_GOAL_MIN = 15;
 // "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
 const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
 const speedGoal = (L) => (S.focus === "ausgewogen" ? L.goal : Math.round((L.goal * 0.6) / 5) * 5);
-const focusName = () => (S.focus === "ausgewogen" ? "Ausgewogen" : "Genauigkeit zuerst");
+const focusName = () => (S.focus === "ausgewogen" ? tr("Ausgewogen", "Balanced") : tr("Genauigkeit zuerst", "Accuracy first"));
 const PASS_ROUNDS = 2;
 
 // ---------- Finger ----------
@@ -683,6 +812,8 @@ const FINGERS = {
   rr: { name: "Ringfinger rechts", v: "--f-ring" },
   rp: { name: "kleiner Finger rechts", v: "--f-pinky" },
 };
+if (EN) Object.entries({ lp: "left little finger", lr: "left ring finger", lm: "left middle finger", li: "left index finger", th: "thumb",
+  ri: "right index finger", rm: "right middle finger", rr: "right ring finger", rp: "right little finger" }).forEach(([k, n]) => { FINGERS[k].name = n; });
 
 // ---------- Deine Defy, Ebene 1 (aus dem Bazecor-Screenshot) ----------
 // k(Beschriftung, Grundzeichen, Shift-Zeichen, Superkey, id)
@@ -771,7 +902,7 @@ function layoutRows(id) {
   return [
     { y: 216, x: 400, keys: [...L[0], ["rp", 2, ka("⌫")]] },
     { y: 273, x: 400, keys: [["lp", 1.5, ka("Tab")], ...L[1], ["rp", 1.5, ka("Enter")]] },
-    { y: 330, x: 400, keys: [["lp", 1.75, ka("Feststell")], ...L[2]] },
+    { y: 330, x: 400, keys: [["lp", 1.75, ka(LAYOUT_ID === "de" ? "Feststell" : "Caps Lock")], ...L[2]] },
     { y: 387, x: 400, keys: [["lp", 1.25, ka("Shift", 0, 0, 0, "LS")], ...L[3], ["rp", 2.75, ka("Shift", 0, 0, 0, "RS")]] },
   ];
 }
@@ -790,8 +921,9 @@ for (const row of CLASSIC_ROWS) {
 }
 const CLASSIC_THUMBS = (() => {
   const y = 444, out = []; let x = 400;
-  for (const [id, l, w] of [["tCtrlL", "Strg", 1.25], ["tWinL", "Win", 1.25], ["tAlt", "Alt", 1.25], ["tSp", "Leertaste", 6.25],
-                            ["AGR", "Alt Gr", 1.25], ["tWinR", "Win", 1.25], ["tMenu", "Menü", 1.25], ["tCtrlR", "Strg", 1.25]]) {
+  const deCaps = LAYOUT_ID === "de", ctrl = deCaps ? "Strg" : "Ctrl";
+  for (const [id, l, w] of [["tCtrlL", ctrl, 1.25], ["tWinL", "Win", 1.25], ["tAlt", "Alt", 1.25], ["tSp", deCaps ? "Leertaste" : "Space", 6.25],
+                            ["AGR", "Alt Gr", 1.25], ["tWinR", "Win", 1.25], ["tMenu", deCaps ? "Menü" : "Menu", 1.25], ["tCtrlR", ctrl, 1.25]]) {
     out.push({ id, l, cx: x + (w * U - 6) / 2, cy: y, w: w * U - 6, h: 50, r: 0, space: id === "tSp" });
     x += w * U;
   }
@@ -847,7 +979,7 @@ function applyLayout() {
   }
   rebuildCharmap();
   const sub = document.querySelector(".brand .sub");
-  if (sub) sub.textContent = CLASSIC ? `Zehn-Finger-Hörspiel · ${LAYOUTS[LAYOUT_ID].name}`
+  if (sub) sub.textContent = CLASSIC ? `${tr("Zehn-Finger-Hörspiel", "Touch typing with audio drama")} · ${LAYOUTS[LAYOUT_ID].name}`
     : Object.keys(lay).length ? "Ebene 1 · eigene Belegung · zehn Finger" : "Ebene 1 · QWERTZ · zehn Finger";
 }
 
@@ -885,7 +1017,7 @@ const LEVELS = [
   { id: 22, kind: "sentences", len: 450, pub: true, short: "Ausdauer", name: "Ausdauer", goal: 110, diff: "realistisch, lang", cmp: "Dreimal so lang wie eine normale Runde. Zeigt, ob Genauigkeit und Tempo über die Zeit halten.", note: "Gleichmäßig bleiben. Lieber ein ruhiges Tempo, das du die ganze Runde hältst." },
   { id: 23, kind: "mixed", short: "Alles", name: "Alles gemischt", goal: 100, diff: "sehr schwer", cmp: "Sätze, Zahlen, Satz- und Sonderzeichen durcheinander. Die Abschlussprüfung.", note: "Alles, was du gelernt hast. Genauigkeit vor Tempo." },
 ];
-const PUB_TXT = "16, 17 und 22";
+const PUB_TXT = tr("16, 17 und 22", "16, 17 and 22");
 // Auf der normalen Tastatur gibt es keine Superkeys: Sonderzeichen kommen mit Shift oder Alt Gr (rechter Daumen).
 const CLASSIC_NOTES = {
   3: "Die Mittelfinger gehen nach oben: E links, I rechts.",
@@ -899,11 +1031,42 @@ const CLASSIC_NOTES = {
   21: "@ ist Alt Gr und Q, € ist Alt Gr und E (Alt Gr mit dem rechten Daumen). % ist Shift und 5, / ist Shift und 7.",
 };
 if (CLASSIC) for (const L of LEVELS) if (CLASSIC_NOTES[L.id]) L.note = CLASSIC_NOTES[L.id];
+// Englische Bedienung: Namen, Schwierigkeit, Vergleich und Hinweis je Stufe ([kurz, Name, Schwierigkeit, Vergleich, Hinweis])
+const LEVELS_EN = {
+  1: ["Home row", "Home row", "very easy", "Only eight keys and short made-up words. Values are higher than with real text.", "Left fingers on A S D F, right fingers on J K L and the key after L, thumbs on the space bar. F and J have small bumps you can feel."],
+  2: ["GH", "G and H", "easy", "Ten keys, short words. Values are higher than with real text.", "The index fingers reach inwards and return straight to F and J."],
+  3: ["EI", "E and I", "easy", "The first keys of the top row; the words get longer.", "The middle fingers go up: E on the left, I on the right."],
+  4: ["RU", "R and U", "easy to medium", "Common letters, many real words possible.", "The index fingers go straight up and right back to F and J."],
+  5: ["TZ", "T and Z", "medium", "The index finger has to go diagonally up and inwards.", "Both index fingers reach diagonally up and inwards: the left one to T, the right one to the key beside it."],
+  6: ["WO", "W and O", "medium", "The ring fingers work in the top row.", "W with the left, O with the right ring finger. The other fingers stay where they are."],
+  7: ["QPÜ", "Q, P and Ü", "medium", "The little fingers in the top row; with that the row is complete.", "Little fingers up: Q on the left, P and the key beside it on the right. The other fingers stay on the home row."],
+  8: ["NM", "N and M", "medium", "The bottom row begins, very common letters.", "The right index finger goes down: N on the inside, M below J."],
+  9: ["VB", "V and B", "medium", "The left index finger in the bottom row.", "V and B with the left index finger, diagonally down."],
+  10: ["CXY", "C, X and Y", "medium to hard", "Rare letters at the bottom left.", "C middle finger, X ring finger, the key left of X little finger, each diagonally down."],
+  11: [",.", "Comma and full stop", "medium to hard", "All three rows, plus comma and full stop.", "Comma with the right middle finger, full stop with the ring finger."],
+  12: ["Äß-", "Ä, ß and hyphen", "medium to hard", "All letters including the little finger's edge keys.", "The right little finger stretches outwards."],
+  13: ["Common words", "Common words", "medium", "Only real, common words in lower case. Similar to many online typing tests; without capitals, but faster than real text.", "Think of whole words, not letter by letter."],
+  14: ["Caps left", "Capitals on the left", "medium to hard", "Capital first letter on the left half.", "Letter on the left, so Shift on the right with the little finger. Release Shift only after the letter."],
+  15: ["Caps right", "Capitals on the right", "medium to hard", "Capital first letter on the right half.", "Letter on the right, so Shift on the left with the little finger."],
+  16: ["Upper and lower", "Upper and lower case", "hard", "Real words with Shift. Comparable with everyday speed, a little slower because of Shift.", "Always Shift with the other hand: left letters with right Shift, right letters with left Shift."],
+  17: ["Sentences", "Sentences", "realistic", "Whole sentences with punctuation. Best comparable with other people's everyday speed.", "Read ahead while you type."],
+  18: ["? ! : ;", "Punctuation", "hard", "Questions, exclamations, colon, semicolon and quotation marks. Slower than normal text.", "Question mark, exclamation mark, colon and quotation marks need Shift: press Shift with the other hand."],
+  19: ["Numbers", "Numbers", "hard", "Everybody types numbers more slowly than text. Compare only with your own number rounds.", "The number row is above the top row. Each finger takes the number diagonally above its key and returns to the home row."],
+  20: ["Numbers in text", "Everyday numbers", "hard", "Dates, times, prices and phone numbers in sentences.", "Switch between letters and numbers without looking. The colon in a time needs Shift."],
+  21: ["@ € % /", "Special characters", "very hard", "E-mail, euro, percent, brackets and maths signs. Here accuracy matters most.", "Some characters need Shift, others Alt Gr (right thumb). The keyboard picture shows where each one is."],
+  22: ["Endurance", "Endurance", "realistic, long", "Three times as long as a normal round. Shows whether accuracy and speed hold over time.", "Stay steady. Better a calm pace you can keep for the whole round."],
+  23: ["Everything", "Everything mixed", "very hard", "Sentences, numbers, punctuation and special characters mixed. The final test.", "Everything you have learnt. Accuracy before speed."],
+};
+if (EN) {
+  for (const L of LEVELS) { const e = LEVELS_EN[L.id]; if (e) [L.short, L.name, L.diff, L.cmp, L.note] = e; }
+  GROUPS.forEach((G, i) => Object.assign(G, [{ name: "Letters", short: "Letters" }, { name: "Words and Shift", short: "Words" },
+    { name: "Sentences and symbols", short: "Symbols" }, { name: "Mastery", short: "Mastery" }][i]));
+}
 // Buchstaben-Stufen hängen an Tastenpositionen, nicht an Zeichen: bei eigener Belegung bleibt Stufe 1 die Grundreihe
 for (const L of LEVELS) if (L.kind === "letters") L.keyIds = [...L.chars].map((c) => (c in DE_POS ? "k" + DE_POS[c] + "_0" : null)).filter((id) => id && keyById(id) && keyById(id).b);
 if (LAYOUT_ID !== "de") for (const L of LEVELS) if (L.kind === "letters") {     // Namen der Stufen nach den Zeichen dieses Layouts
   const cs = L.keyIds.map(keyById).map((k) => k.b.toUpperCase());
-  if (L.id > 1) { L.short = cs.join(""); L.name = cs.length > 1 ? cs.slice(0, -1).join(", ") + " und " + cs[cs.length - 1] : cs[0]; }
+  if (L.id > 1) { L.short = cs.join(""); L.name = cs.length > 1 ? cs.slice(0, -1).join(", ") + tr(" und ", " and ") + cs[cs.length - 1] : cs[0]; }
 }
 const levelChars = (L) => (L.keyIds || []).map(keyById).filter((k) => k && k.b).map((k) => k.b);
 
@@ -930,20 +1093,42 @@ const ACC_BANDS_ACC = [
   [90, "Hastig", "5 bis 10 Fehler auf 100 Anschläge. Deutlich langsamer, jeder Anschlag bewusst.", "bad"],
   [0, "Zu schnell", "Mehr als 10 Fehler auf 100 Anschläge. Tempo halbieren, bis es sauber läuft.", "bad"],
 ];
+if (EN) {
+  SPEED_BANDS.forEach((b, i) => { [b[2], b[3]] = [
+    ["Getting started", "Your fingers are still learning the paths. That is normal in the first weeks on a new keyboard."],
+    ["Basics", "Slower than most computer users, but the paths are already in place."],
+    ["Everyday, lower half", "Within the usual range of most computer users (30 to 60 words per minute), lower half."],
+    ["Everyday, upper half", "Within the usual range of most computer users, upper half."],
+    ["Fast", "Faster than most computer users."],
+    ["Very fast", "Clearly above the usual range."],
+    ["Top class", "Only a few people manage more than 120 words per minute."]][i]; });
+  ACC_BANDS_BAL.forEach((b, i) => { [b[1], b[2]] = [
+    ["Very clean", "Hardly any mistypes. This is how the right paths stick."],
+    ["Good", "On target. From here you may get a little faster."],
+    ["A bit hasty", "One keystroke in ten to twenty misses. Type a little slower."],
+    ["Too fast", "More than one keystroke in ten misses. Much slower, until it runs cleanly."]][i]; });
+  ACC_BANDS_ACC.forEach((b, i) => { [b[1], b[2]] = [
+    ["Very clean", "At most 1 error per 100 keystrokes. That is exactly how it should be."],
+    ["On target", "At most 2 errors per 100 keystrokes. Speed may now rise slowly."],
+    ["Just off", "3 to 5 errors per 100 keystrokes. Type more calmly until 98 % holds."],
+    ["Hasty", "5 to 10 errors per 100 keystrokes. Much slower, every keystroke on purpose."],
+    ["Too fast", "More than 10 errors per 100 keystrokes. Halve your speed until it runs cleanly."]][i]; });
+}
 const accBands = () => (S.focus === "ausgewogen" ? ACC_BANDS_BAL : ACC_BANDS_ACC);
 const rateSpeed = (apm) => SPEED_BANDS.find(([lo, hi]) => apm >= lo && apm < hi);
 const rateAcc = (acc) => accBands().find(([lo]) => acc >= lo);
-const fmt = (x, d = 0) => x.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (x, d = 0) => x.toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
 function personalText(lvl, apm) {
   const prev = S.history.filter((h) => h.lvl === lvl).slice(0, -1);
-  if (!prev.length) return "Deine erste Runde auf dieser Stufe. Ab jetzt siehst du hier, ob du besser wirst.";
+  if (!prev.length) return tr("Deine erste Runde auf dieser Stufe. Ab jetzt siehst du hier, ob du besser wirst.", "Your first round on this level. From now on you can see here whether you are improving.");
   const best = Math.max(...prev.map((h) => h.apm));
   const last = prev.slice(-5);
   const avg = last.reduce((a, h) => a + h.apm, 0) / last.length;
-  const lastTxt = last.length === 1 ? "deiner letzten Runde" : `der letzten ${last.length} Runden`;
-  if (apm > best) return `Neuer Bestwert auf dieser Stufe, vorher ${best}. Dein Schnitt ${lastTxt}: ${Math.round(avg)}.`;
+  const lastTxt = last.length === 1 ? tr("deiner letzten Runde", "your last round") : tr(`der letzten ${last.length} Runden`, `the last ${last.length} rounds`);
+  if (apm > best) return tr(`Neuer Bestwert auf dieser Stufe, vorher ${best}. Dein Schnitt ${lastTxt}: ${Math.round(avg)}.`, `New best on this level, before ${best}. Your average over ${lastTxt}: ${Math.round(avg)}.`);
   const diff = Math.round(((apm - avg) / avg) * 100);
-  return `Bestwert ${best}, Schnitt ${lastTxt} ${Math.round(avg)}. Diese Runde liegt ${Math.abs(diff)} % ${diff >= 0 ? "darüber" : "darunter"}.`;
+  return tr(`Bestwert ${best}, Schnitt ${lastTxt} ${Math.round(avg)}. Diese Runde liegt ${Math.abs(diff)} % ${diff >= 0 ? "darüber" : "darunter"}.`,
+    `Best ${best}, average over ${lastTxt} ${Math.round(avg)}. This round is ${Math.abs(diff)} % ${diff >= 0 ? "above" : "below"}.`);
 }
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 function slope(ys) {                     // Steigung der Ausgleichsgeraden, Einheit je Runde
@@ -966,7 +1151,15 @@ function progressOf(lvl) {
 const signed = (x, d = 0) => (x > 0 ? "+" : x < 0 ? "−" : "±") + fmt(Math.abs(x), d);
 function progressText(lvl) {
   const p = progressOf(lvl);
-  if (!p.enough) return `Für eine Aussage über deine Entwicklung brauche ich mindestens 4 Runden auf dieser Stufe, bisher ${p.n}.`;
+  if (!p.enough) return tr(`Für eine Aussage über deine Entwicklung brauche ich mindestens 4 Runden auf dieser Stufe, bisher ${p.n}.`, `To say how you are developing I need at least 4 rounds on this level, so far ${p.n}.`);
+  if (EN) {
+    const dirE = p.pct >= 5 ? "You have become faster" : p.pct <= -5 ? "You have become slower" : "Your speed has stayed about the same";
+    let te = `${dirE}: your first ${p.k} rounds averaged ${Math.round(p.a0)}, the last ${p.k} ${Math.round(p.a1)} keystrokes/min (${signed(p.pct)} %). ` +
+      `Accuracy ${fmt(p.c0, 1)} → ${fmt(p.c1, 1)} % (${signed(p.c1 - p.c0, 1)} percentage points). ` +
+      `Trend of the last ${p.rn} rounds: ${signed(p.sl, 1)} keystrokes/min per round.`;
+    if (p.n >= 8 && Math.abs(p.sl) < 0.5 && p.c1 >= ACC_GOAL()) te += " The curve is flat, a typical learning plateau. A day off or one step less help often helps.";
+    return te;
+  }
   const dir = p.pct >= 5 ? "Du bist schneller geworden" : p.pct <= -5 ? "Du bist langsamer geworden" : "Dein Tempo ist etwa gleich geblieben";
   let t = `${dir}: deine ersten ${p.k} Runden im Schnitt ${Math.round(p.a0)}, die letzten ${p.k} ${Math.round(p.a1)} Anschläge/min (${signed(p.pct)} %). ` +
     `Genauigkeit ${fmt(p.c0, 1)} → ${fmt(p.c1, 1)} % (${signed(p.c1 - p.c0, 1)} Prozentpunkte). ` +
@@ -979,23 +1172,23 @@ function recommend(lvl) {
   const r = roundsOf(lvl).slice(-3);
   const acc = mean(r.map((h) => h.acc)), apm = mean(r.map((h) => h.apm));
   const passes = S.passes[lvl] || 0;
-  const avgTxt = r.length === 1 ? "in dieser Runde" : `im Schnitt deiner letzten ${r.length} Runden`;
+  const avgTxt = r.length === 1 ? tr("in dieser Runde", "in this round") : tr(`im Schnitt deiner letzten ${r.length} Runden`, `on average over your last ${r.length} rounds`);
   const backAt = S.focus === "ausgewogen" ? 90 : 93;
   if (r.length >= 2 && acc < backAt && lvl > 1)
-    return { lvl: lvl - 1, kind: "back", why: `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %. Eine Stufe zurück festigt die Fingerwege, danach geht es hier leichter.` };
+    return { lvl: lvl - 1, kind: "back", why: tr(`Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %. Eine Stufe zurück festigt die Fingerwege, danach geht es hier leichter.`, `Accuracy ${avgTxt}: ${fmt(acc, 1)} %. One level back consolidates the finger paths; after that this one gets easier.`) };
   if (acc < ACC_GOAL())
     return { lvl, kind: "repeat", why: apm >= L.goal
-      ? `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Tempo hast du genug (${Math.round(apm)}). Bewusst 10 bis 20 % langsamer, bis es sauber läuft.`
-      : `Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Ruhig und gleichmäßig wiederholen.` };
+      ? tr(`Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Tempo hast du genug (${Math.round(apm)}). Bewusst 10 bis 20 % langsamer, bis es sauber läuft.`, `Accuracy ${avgTxt}: ${fmt(acc, 1)} %, target ${ACC_GOAL()} %. You have enough speed (${Math.round(apm)}). Deliberately 10 to 20 % slower until it runs cleanly.`)
+      : tr(`Genauigkeit ${avgTxt}: ${fmt(acc, 1)} %, Ziel ${ACC_GOAL()} %. Ruhig und gleichmäßig wiederholen.`, `Accuracy ${avgTxt}: ${fmt(acc, 1)} %, target ${ACC_GOAL()} %. Repeat calmly and evenly.`) };
   if (passes >= PASS_ROUNDS && lvl === LEVELS.length)
-    return { lvl: 22, kind: "next", why: "Alle Stufen geschafft. Ausdauer mit ganzen Sätzen trainiert das Alltagstempo am besten." };
+    return { lvl: 22, kind: "next", why: tr("Alle Stufen geschafft. Ausdauer mit ganzen Sätzen trainiert das Alltagstempo am besten.", "All levels done. Endurance with whole sentences trains everyday speed best.") };
   if (passes >= PASS_ROUNDS && S.unlocked > lvl)
-    return { lvl: lvl + 1, kind: "next", why: `Stufe ${lvl} sitzt: ${passes} Runden mit mindestens ${ACC_GOAL()} % und ${speedGoal(L)} Anschlägen/min.` };
+    return { lvl: lvl + 1, kind: "next", why: tr(`Stufe ${lvl} sitzt: ${passes} Runden mit mindestens ${ACC_GOAL()} % und ${speedGoal(L)} Anschlägen/min.`, `Level ${lvl} is solid: ${passes} rounds with at least ${ACC_GOAL()} % and ${speedGoal(L)} keystrokes/min.`) };
   if (apm < speedGoal(L))
-    return { lvl, kind: "repeat", why: `Genau genug, aber ${avgTxt} ${Math.round(apm)} von ${speedGoal(L)} Anschlägen/min. Wiederholen und vorauslesen.` };
-  return { lvl, kind: "repeat", why: `Noch ${PASS_ROUNDS - passes} Runde im Ziel, dann ist die nächste Stufe frei.` };
+    return { lvl, kind: "repeat", why: tr(`Genau genug, aber ${avgTxt} ${Math.round(apm)} von ${speedGoal(L)} Anschlägen/min. Wiederholen und vorauslesen.`, `Accurate enough, but ${avgTxt} ${Math.round(apm)} of ${speedGoal(L)} keystrokes/min. Repeat and read ahead.`) };
+  return { lvl, kind: "repeat", why: tr(`Noch ${PASS_ROUNDS - passes} Runde im Ziel, dann ist die nächste Stufe frei.`, `${PASS_ROUNDS - passes} more round on target, then the next level is unlocked.`) };
 }
-const HELP_NEXT = { voll: ["finger", "Nur Finger"], finger: ["aus", "Aus"] };
+const HELP_NEXT = { voll: ["finger", tr("Nur Finger", "Finger only")], finger: ["aus", tr("Aus", "Off")] };
 function helpRec(lvl) {
   const r = roundsOf(lvl).slice(-3);
   if (r.length < 3 || !HELP_NEXT[S.help] || r.some((h) => h.acc < 97)) return null;
@@ -1010,10 +1203,17 @@ const REFS = [
   { apm: 600, name: "Die Schnellsten der Studie", short: "Schnellste", lane: 1, src: "Aalto, Cambridge 2018" },
   { apm: 734, name: "Wettbewerbsniveau (Intersteno 2011, Bericht)", short: "Wettbewerb", lane: 3, src: "Bericht, ungeprüft" },
 ];
+if (EN) REFS.forEach((r, i) => Object.assign(r, [
+  { name: "Lower end of the usual range", short: "Everyday low" },
+  { name: "Office work, a common requirement in job ads", short: "Office", src: "Job ads, guides" },
+  { name: "Average of the study with 168,000 participants", short: "Ø study" },
+  { name: "Upper end of the usual range", short: "Everyday high" },
+  { name: "The fastest in the study", short: "Fastest" },
+  { name: "Competition level (Intersteno 2011, report)", short: "Competition", src: "Report, unverified" }][i]));
 // Anzeige-Einheit: Anschläge pro Minute oder Wörter pro Minute (WPM, 1 Wort = 5 Zeichen inkl. Leerzeichen)
 const uVal = (apm) => (S.unit === "wpm" ? apm / 5 : apm);
 const uNum = (apm) => Math.round(uVal(apm));
-const uLbl = () => (S.unit === "wpm" ? "WPM" : "Anschläge/min");
+const uLbl = () => (S.unit === "wpm" ? "WPM" : tr("Anschläge/min", "keystrokes/min"));
 const u = (apm) => `${uNum(apm)} ${uLbl()}`;
 const targetRef = () => REFS.find((r) => r.apm === S.target) || REFS[2];
 // Leiste 0 bis 800 Anschläge/min. Beschriftungen auf vier Bahnen, damit nah beieinander liegende Werte lesbar bleiben.
@@ -1027,38 +1227,41 @@ function ladderSvg(me, round, W = 640) {
     const isT = r === tgt, y = laneY[r.lane], up = r.lane < 2;
     g += `<line class="${isT ? "tgt" : "ref"}" x1="${x(r.apm)}" x2="${x(r.apm)}" y1="${up ? y + 4 : 64}" y2="${up ? 56 : Math.max(y - 12, 70)}"/>`;
     const anchor = x(r.apm) > X1 - 50 ? "end" : "middle";
-    g += `<text class="${isT ? "tgttxt" : ""}" x="${x(r.apm)}" y="${y}" text-anchor="${anchor}">${isT ? "Ziel: " : ""}${r.short} ${uNum(r.apm)}</text>`;
+    g += `<text class="${isT ? "tgttxt" : ""}" x="${x(r.apm)}" y="${y}" text-anchor="${anchor}">${isT ? tr("Ziel: ", "Target: ") : ""}${r.short} ${uNum(r.apm)}</text>`;
   }
   g += `<text x="${X0}" y="76" text-anchor="middle">0</text><text x="${X1}" y="76" text-anchor="middle">${uNum(800)}${S.unit === "wpm" ? " WPM" : ""}</text>`;
   if (round) g += `<circle class="round" cx="${x(round)}" cy="60" r="5"/>`;
-  if (me) g += `<circle class="you" cx="${x(me)}" cy="60" r="7"/><text class="youtxt" x="${Math.max(X0 + 20, Math.min(x(me), X1 - 20))}" y="13" text-anchor="middle">Du: ${uNum(me)}${S.unit === "wpm" ? " WPM" : ""}</text>`;
+  if (me) g += `<circle class="you" cx="${x(me)}" cy="60" r="7"/><text class="youtxt" x="${Math.max(X0 + 20, Math.min(x(me), X1 - 20))}" y="13" text-anchor="middle">${tr("Du", "You")}: ${uNum(me)}${S.unit === "wpm" ? " WPM" : ""}</text>`;
   return g;
 }
 function cmpText(L) {
   const me = myLevelNow();
   const t = targetRef();
-  const head = `<b>Dein Ziel: ${t.short} ${S.unit === "wpm" ? `${t.apm / 5} WPM (${t.apm} Anschläge/min)` : `${t.apm} Anschläge/min (${t.apm / 5} WPM)`} bei mindestens ${ACC_GOAL()} % Genauigkeit.</b> `;
-  if (!me || !me.real) return head + `<span>Mit echtem Text hast du noch keine Runde. Ehrlich vergleichen lässt sich erst auf den Stufen ${PUB_TXT}, bis dahin zählt das Stufenziel (${speedGoal(L)}).</span>`;
+  const ks = tr("Anschläge/min", "keystrokes/min");
+  const head = tr(`<b>Dein Ziel: ${t.short} ${S.unit === "wpm" ? `${t.apm / 5} WPM (${t.apm} ${ks})` : `${t.apm} ${ks} (${t.apm / 5} WPM)`} bei mindestens ${ACC_GOAL()} % Genauigkeit.</b> `,
+    `<b>Your target: ${t.short} ${S.unit === "wpm" ? `${t.apm / 5} WPM (${t.apm} ${ks})` : `${t.apm} ${ks} (${t.apm / 5} WPM)`} with at least ${ACC_GOAL()} % accuracy.</b> `);
+  if (!me || !me.real) return head + tr(`<span>Mit echtem Text hast du noch keine Runde. Ehrlich vergleichen lässt sich erst auf den Stufen ${PUB_TXT}, bis dahin zählt das Stufenziel (${speedGoal(L)}).</span>`,
+    `<span>You have no round with real text yet. A fair comparison is only possible on levels ${PUB_TXT}; until then the level target counts (${speedGoal(L)}).</span>`);
   const gap = Math.round(t.apm - me.apm);
-  let txt = `Dein Stand mit echtem Text, Schnitt der letzten ${me.n} Runden: ${u(me.apm)} bei ${fmt(me.acc, 1)} %. `;
-  if (gap <= 0 && me.acc >= ACC_GOAL()) txt += `</span><b class="good">Schnell genug für dein Ziel.</b><span> `;
-  else if (gap <= 0) txt += `Das Tempo reicht, die Genauigkeit liegt aber unter ${ACC_GOAL()} %. `;
-  else txt += `Bis zum Ziel fehlen ${u(gap)} (${signed((gap / me.apm) * 100)} %).${projection(L.pub ? L.id : 17, gap)} `;
+  let txt = tr(`Dein Stand mit echtem Text, Schnitt der letzten ${me.n} Runden: ${u(me.apm)} bei ${fmt(me.acc, 1)} %. `, `Your level with real text, average of the last ${me.n} rounds: ${u(me.apm)} at ${fmt(me.acc, 1)} %. `);
+  if (gap <= 0 && me.acc >= ACC_GOAL()) txt += tr(`</span><b class="good">Schnell genug für dein Ziel.</b><span> `, `</span><b class="good">Fast enough for your target.</b><span> `);
+  else if (gap <= 0) txt += tr(`Das Tempo reicht, die Genauigkeit liegt aber unter ${ACC_GOAL()} %. `, `Speed is enough, but accuracy is below ${ACC_GOAL()} %. `);
+  else txt += tr(`Bis zum Ziel fehlen ${u(gap)} (${signed((gap / me.apm) * 100)} %).`, `${u(gap)} short of the target (${signed((gap / me.apm) * 100)} %).`) + `${projection(L.pub ? L.id : 17, gap)} `;
   const passed = REFS.filter((r) => me.apm >= r.apm);
-  txt += passed.length ? `Du liegst über „${passed[passed.length - 1].name}“.` : "Du liegst noch unter dem üblichen Bereich der meisten Computernutzer.";
+  txt += passed.length ? tr(`Du liegst über „${passed[passed.length - 1].name}“.`, `You are above “${passed[passed.length - 1].name}”.`) : tr("Du liegst noch unter dem üblichen Bereich der meisten Computernutzer.", "You are still below the usual range of most computer users.");
   return head + `<span>${txt}</span>`;
 }
 function toggleUnit() {
   S.unit = S.unit === "wpm" ? "apm" : "wpm";
   saveStore();
-  toast(S.unit === "wpm" ? "Vergleich in WPM (Wörter pro Minute, 1 Wort = 5 Zeichen)" : "Vergleich in Anschlägen pro Minute");
+  toast(S.unit === "wpm" ? tr("Vergleich in WPM (Wörter pro Minute, 1 Wort = 5 Zeichen)", "Comparison in WPM (words per minute, 1 word = 5 characters)") : tr("Vergleich in Anschlägen pro Minute", "Comparison in keystrokes per minute"));
   updateMenuHelp(); renderStanding();
   if (R && R.done) renderCmp();
 }
 function toggleFocus() {
   S.focus = S.focus === "ausgewogen" ? "genau" : "ausgewogen";
   saveStore();
-  toast(S.focus === "ausgewogen" ? "Schwerpunkt: ausgewogen (95 % und volles Stufentempo)" : "Schwerpunkt: Genauigkeit zuerst (98 %, Tempo zweitrangig)");
+  toast(S.focus === "ausgewogen" ? tr("Schwerpunkt: ausgewogen (95 % und volles Stufentempo)", "Focus: balanced (95 % and full level speed)") : tr("Schwerpunkt: Genauigkeit zuerst (98 %, Tempo zweitrangig)", "Focus: accuracy first (98 %, speed secondary)"));
   renderLevels(); renderLevelInfo(); renderWeak(); renderScale(); renderHistory(); updateMenuHelp();
 }
 function cycleTarget() {
@@ -1066,7 +1269,7 @@ function cycleTarget() {
   S.target = REFS[(i + 1) % REFS.length].apm;
   saveStore();
   const t = targetRef();
-  toast(`Ziel: ${t.short} ${t.apm} Anschläge/min`);
+  toast(tr(`Ziel: ${t.short} ${t.apm} Anschläge/min`, `Target: ${t.short} ${t.apm} keystrokes/min`));
   updateMenuHelp();
   renderStanding();
   if (R && R.done) renderCmp();
@@ -1093,18 +1296,21 @@ function projection(lvl, gap) {
   const days = new Set(S.history.map((h) => new Date(h.t).toDateString())).size || 1;
   const perDay = S.history.length / days;
   const d = Math.max(1, Math.round(rounds / perDay));
-  return ` Bei deinem Trend von ${signed(uVal(p.sl), 1)} ${uLbl()} pro Runde wären das rechnerisch etwa ${rounds} Runden, also rund ${d} Übungstag${d === 1 ? "" : "e"} bei deinem bisherigen Pensum. Lernkurven werden mit der Zeit flacher, real dauert es meist länger.`;
+  return tr(` Bei deinem Trend von ${signed(uVal(p.sl), 1)} ${uLbl()} pro Runde wären das rechnerisch etwa ${rounds} Runden, also rund ${d} Übungstag${d === 1 ? "" : "e"} bei deinem bisherigen Pensum. Lernkurven werden mit der Zeit flacher, real dauert es meist länger.`,
+    ` At your trend of ${signed(uVal(p.sl), 1)} ${uLbl()} per round that is roughly ${rounds} rounds, about ${d} practice day${d === 1 ? "" : "s"} at your usual pace. Learning curves flatten over time, so it usually takes longer.`);
 }
 function renderStanding() {
   const me = myLevelNow();
   $("#ladder").innerHTML = ladderSvg(me ? me.apm : null, null);
-  $("#standNote").textContent = !me ? "Noch keine Runden. Nach deiner ersten Runde siehst du hier, wo du im Vergleich stehst."
-    : me.real ? `Dein Wert: Schnitt deiner letzten ${me.n} Runden mit echtem Text (Stufen ${PUB_TXT}), ${u(me.apm)} bei ${fmt(me.acc, 1)} % Genauigkeit. Die Vergleichswerte gelten für echten Text.`
-    : `Noch keine Runde mit echtem Text. Der Punkt zeigt den Schnitt deiner letzten ${me.n} Übungsrunden (${u(me.apm)}), der ist nur grob vergleichbar. Ehrlich wird der Vergleich auf den Stufen ${PUB_TXT}.`;
+  $("#standNote").textContent = !me ? tr("Noch keine Runden. Nach deiner ersten Runde siehst du hier, wo du im Vergleich stehst.", "No rounds yet. After your first round you will see here where you stand.")
+    : me.real ? tr(`Dein Wert: Schnitt deiner letzten ${me.n} Runden mit echtem Text (Stufen ${PUB_TXT}), ${u(me.apm)} bei ${fmt(me.acc, 1)} % Genauigkeit. Die Vergleichswerte gelten für echten Text.`,
+      `Your value: average of your last ${me.n} rounds with real text (levels ${PUB_TXT}), ${u(me.apm)} at ${fmt(me.acc, 1)} % accuracy. The reference values apply to real text.`)
+    : tr(`Noch keine Runde mit echtem Text. Der Punkt zeigt den Schnitt deiner letzten ${me.n} Übungsrunden (${u(me.apm)}), der ist nur grob vergleichbar. Ehrlich wird der Vergleich auf den Stufen ${PUB_TXT}.`,
+      `No round with real text yet. The dot shows the average of your last ${me.n} practice rounds (${u(me.apm)}), which is only roughly comparable. The comparison becomes fair on levels ${PUB_TXT}.`);
   $("#standBody").innerHTML = REFS.map((r) => {
     const gap = me ? r.apm - me.apm : null;
-    const gapTxt = gap === null ? "–" : gap <= 0 ? `erreicht (${signed(-gap)})` : `noch ${Math.round(gap)} (${signed((gap / me.apm) * 100)} %)`;
-    return `<tr><td>${r === targetRef() ? "<b>Ziel:</b> " : ""}${r.name}</td><td>${r.apm}</td><td>${Math.round(r.apm / 5)}</td><td class="${gap !== null && gap <= 0 ? "good" : ""}">${gapTxt}</td><td>${r.src}</td></tr>`;
+    const gapTxt = gap === null ? "–" : gap <= 0 ? tr(`erreicht (${signed(-gap)})`, `reached (${signed(-gap)})`) : tr(`noch ${Math.round(gap)} (${signed((gap / me.apm) * 100)} %)`, `${Math.round(gap)} to go (${signed((gap / me.apm) * 100)} %)`);
+    return `<tr><td>${r === targetRef() ? tr("<b>Ziel:</b> ", "<b>Target:</b> ") : ""}${r.name}</td><td>${r.apm}</td><td>${Math.round(r.apm / 5)}</td><td class="${gap !== null && gap <= 0 ? "good" : ""}">${gapTxt}</td><td>${r.src}</td></tr>`;
   }).join("");
 }
 function roundStatsHtml() {
@@ -1114,7 +1320,8 @@ function roundStatsHtml() {
   const avg = mean(ms);
   const sd = Math.sqrt(mean(ms.map((m) => (m - avg) ** 2)));
   const cv = sd / avg;
-  const rhythm = cv < 0.35 ? "sehr gleichmäßig" : cv < 0.55 ? "gleichmäßig" : cv < 0.8 ? "wechselnd" : "stockend";
+  const rhythm = cv < 0.35 ? tr("sehr gleichmäßig", "very even") : cv < 0.55 ? tr("gleichmäßig", "even") : cv < 0.8 ? tr("wechselnd", "uneven") : tr("stockend", "halting");
+  const little = tr("zu wenig Daten", "not enough data");
   const byHand = { l: [], r: [] }, byFinger = {}, byPair = {};
   for (const v of iv) {
     const m = CHARMAP[v.ch];
@@ -1125,11 +1332,11 @@ function roundStatsHtml() {
     if (v.ch !== " " && v.prev !== " ") (byPair[v.prev + v.ch] = byPair[v.prev + v.ch] || []).push(v.ms);
   }
   const hand = byHand.l.length >= 3 && byHand.r.length >= 3
-    ? `links Ø ${Math.round(mean(byHand.l))} ms, rechts Ø ${Math.round(mean(byHand.r))} ms` : "zu wenig Daten";
+    ? tr(`links Ø ${Math.round(mean(byHand.l))} ms, rechts Ø ${Math.round(mean(byHand.r))} ms`, `left Ø ${Math.round(mean(byHand.l))} ms, right Ø ${Math.round(mean(byHand.r))} ms`) : little;
   const fingers = Object.entries(byFinger).filter(([, a]) => a.length >= 3).map(([f, a]) => [f, mean(a)]).sort((a, b) => b[1] - a[1]);
-  const fingerTxt = fingers.length >= 2 ? `langsamster: ${FINGERS[fingers[0][0]].name} (${Math.round(fingers[0][1])} ms), schnellster: ${FINGERS[fingers[fingers.length - 1][0]].name} (${Math.round(fingers[fingers.length - 1][1])} ms)` : "zu wenig Daten";
+  const fingerTxt = fingers.length >= 2 ? `${tr("langsamster", "slowest")}: ${FINGERS[fingers[0][0]].name} (${Math.round(fingers[0][1])} ms), ${tr("schnellster", "fastest")}: ${FINGERS[fingers[fingers.length - 1][0]].name} (${Math.round(fingers[fingers.length - 1][1])} ms)` : little;
   const pairs = Object.entries(byPair).filter(([, a]) => a.length >= 2).map(([k, a]) => [k, mean(a)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const pairTxt = pairs.length ? pairs.map(([k, m]) => `${k} (${Math.round(m)} ms)`).join(", ") : "zu wenig Daten";
+  const pairTxt = pairs.length ? pairs.map(([k, m]) => `${k} (${Math.round(m)} ms)`).join(", ") : little;
   const errPer100 = (R.wrong / (R.text.length + R.wrong)) * 100;
   // fehlerfreie Wörter und längste fehlerfreie Strecke
   let words = 0, clean = 0, start = 0;
@@ -1145,9 +1352,16 @@ function roundStatsHtml() {
   const cats = {};
   for (const e of R.errs) cats[e.cat] = (cats[e.cat] || 0) + 1;
   const catList = Object.entries(cats).sort((a, b) => b[1] - a[1]);
-  const catTxt = catList.length ? catList.map(([c, n]) => `${ERR_CATS[c][0]} ${n}`).join(", ") : "keine";
-  const tip = catList.length ? ERR_CATS[catList[0][0]][1] : "Fehlerfrei. Genau so weiter.";
+  const catTxt = catList.length ? catList.map(([c, n]) => `${ERR_CATS[c][0]} ${n}`).join(", ") : tr("keine", "none");
+  const tip = catList.length ? ERR_CATS[catList[0][0]][1] : tr("Fehlerfrei. Genau so weiter.", "Error-free. Keep it up.");
   const samples = R.errs.slice(0, 4).map((e) => `${e.exp === " " ? "␣" : e.exp}→${e.got === " " ? "␣" : e.got}`).join("  ");
+  if (EN) return `<div><span class="k">Rhythm</span><b>${rhythm}</b><span>Ø ${Math.round(avg)} ms between two keystrokes, variation ${fmt(cv * 100)} %</span></div>
+    <div><span class="k">Hands</span><b>${hand}</b></div>
+    <div><span class="k">Fingers</span><span>${fingerTxt}</span></div>
+    <div><span class="k">Slowest transitions</span><b>${pairTxt}</b><span>These letter pairs slow you down the most.</span></div>
+    <div><span class="k">Errors</span><b>${fmt(errPer100, 1)} per 100 keystrokes</b><span>${R.wrong} mistypes in ${R.text.length} characters${samples ? ", for example " + samples : ""}</span></div>
+    <div><span class="k">Error-free words</span><b>${clean} of ${words}</b><span>Longest error-free stretch: ${longest} characters</span></div>
+    <div class="wide"><span class="k">Causes of errors</span><b>${catTxt}</b><span>${tip}</span></div>`;
   return `<div><span class="k">Rhythmus</span><b>${rhythm}</b><span>Ø ${Math.round(avg)} ms zwischen zwei Anschlägen, Schwankung ${fmt(cv * 100)} %</span></div>
     <div><span class="k">Hände</span><b>${hand}</b></div>
     <div><span class="k">Finger</span><span>${fingerTxt}</span></div>
@@ -1160,6 +1374,16 @@ function ratingHtml(L, apm, acc) {
   const sp = rateSpeed(apm), ac = rateAcc(acc);
   const wpm = Math.round(apm / 5);
   const goalDiff = Math.round(((apm - speedGoal(L)) / speedGoal(L)) * 100);
+  if (EN) {
+    const tempoE = L.pub
+      ? `<b>${sp[2]}</b> · ${apm} keystrokes/min, about ${wpm} words/min<br><span>${sp[3]}</span>`
+      : `<b>${goalDiff >= 0 ? goalDiff + " % above" : Math.abs(goalDiff) + " % below"} the level target</b> (${speedGoal(L)}) · ${apm} keystrokes/min, about ${wpm} words/min<br><span>With real text this would be the band “${sp[2]}”. On this level the comparison is only rough; it becomes fair on levels ${PUB_TXT}.</span>`;
+    return `<div class="row"><span class="k">Speed</span><div class="v">${tempoE}</div></div>
+    <div class="row"><span class="k">Accuracy</span><div class="v"><b class="${ac[3]}">${ac[1]}</b> · ${fmt(acc, 1)} %<br><span>${ac[2]}</span></div></div>
+    <div class="row"><span class="k">Difficulty</span><div class="v"><b>Level ${L.id}, ${L.diff}</b><br><span>${L.cmp}</span></div></div>
+    <div class="row"><span class="k">Your history</span><div class="v"><span>${personalText(L.id, apm)}</span></div></div>
+    <div class="row"><span class="k">Progress</span><div class="v"><span>${progressText(L.id)}</span></div></div>`;
+  }
   const tempo = L.pub
     ? `<b>${sp[2]}</b> · ${apm} Anschläge/min, etwa ${wpm} Wörter/min<br><span>${sp[3]}</span>`
     : `<b>${goalDiff >= 0 ? goalDiff + " % über" : Math.abs(goalDiff) + " % unter"} dem Stufenziel</b> (${speedGoal(L)}) · ${apm} Anschläge/min, etwa ${wpm} Wörter/min<br><span>Bei echtem Text entspräche das der Stufe „${sp[2]}“. Auf dieser Stufe ist der Vergleich aber nur grob, ehrlich wird er auf den Stufen ${PUB_TXT}.</span>`;
@@ -1171,7 +1395,7 @@ function ratingHtml(L, apm, acc) {
 }
 
 // ---------- Wörter ----------
-const WORDS = ("da das dass als fall falls fass hals glas gas lag sag lass saal aal ja kahl hass jagd " +
+const WORDS_DE = ("da das dass als fall falls fass hals glas gas lag sag lass saal aal ja kahl hass jagd " +
   "der die und ist in zu den von mit sich des auf für nicht ein eine als auch es an er hat aus bei sie nach wird im noch wie " +
   "einem einer um über man so oder sind vor zur bis unter kann durch wenn nur war werden ihre seine aber jahr zwei hier gibt sehr " +
   "schon dann ohne immer wieder gegen alle mehr diese dieser dieses ganz geht kein keine viel neue etwas heute damit also wir ich du " +
@@ -1193,7 +1417,7 @@ const WORDS = ("da das dass als fall falls fass hals glas gas lag sag lass saal 
   "gehirn neuron nerv zelle signal daten studie wissen forschung labor bild scan schicht maske läsion volumen rechner programm code " +
   "jahre kinder eltern freunde leute frauen männer häuser städte länder wege tage nächte augen ohren hände füße zähne").split(/\s+/);
 
-const NOUNS = ("Haus Hand Kopf Auge Tag Jahr Zeit Welt Leben Mensch Frau Mann Kind Arbeit Stadt Land Weg Wasser Feuer Erde Luft " +
+const NOUNS_DE = ("Haus Hand Kopf Auge Tag Jahr Zeit Welt Leben Mensch Frau Mann Kind Arbeit Stadt Land Weg Wasser Feuer Erde Luft " +
   "Licht Nacht Morgen Abend Woche Monat Schule Buch Brief Wort Satz Frage Antwort Zahl Geld Spiel Musik Bild Film Farbe Tisch " +
   "Stuhl Fenster Tür Garten Baum Blume Hund Katze Vogel Pferd Fisch Brot Kaffee Tee Milch Apfel Zucker Salz Glas Tasse Teller " +
   "Gabel Messer Löffel Straße Auto Zug Bus Rad Schiff Bahnhof Gehirn Neuron Zelle Daten Wissen Forschung Studie Gruppe Klinik " +
@@ -1202,7 +1426,7 @@ const NOUNS = ("Haus Hand Kopf Auge Tag Jahr Zeit Welt Leben Mensch Frau Mann Ki
   "Laden Preis Ruhe Freude Glück Hoffnung Idee Grund Teil Seite Punkt Linie Kreis Form Raum Platz Höhe Länge Breite Kraft Wärme " +
   "Übung Geduld Erfolg Pause Berlin Deutschland Europa Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag").split(/\s+/);
 
-const SENTENCES = [
+const SENTENCES_DE = [
   "Übung macht den Meister.", "Die Finger bleiben auf der Grundreihe.", "Heute lerne ich, ohne hinzusehen zu tippen.",
   "Der Daumen drückt die Leertaste, die Hände bleiben ruhig.", "Das Gehirn lernt Bewegungen am besten in kurzen Einheiten.",
   "Wer langsam und sauber tippt, wird später schnell.", "Im Sommer fahren wir an den See.", "Kannst du mir bitte das Wasser geben?",
@@ -1215,10 +1439,50 @@ const SENTENCES = [
   "Der Wald ist still, nur ein Vogel singt.", "Schnell ist gut, genau ist besser.", "Heiße Suppe schmeckt im Winter am besten.",
   "Ich öffne das Programm mit einer Taste.", "Kurze Pausen helfen dem Gedächtnis.", (CLASSIC ? "Die Tastatur liegt gerade vor mir, die Schultern sind locker." : "Die Defy liegt geteilt vor mir, die Schultern sind locker."),
 ];
+// Englische Übungstexte (bei englischer Bedienung). Die ersten Wörter passen schon zur Grundreihe und den ersten Stufen.
+const WORDS_EN = ("a as ad add all ask dad sad lad fad fall falls hall halls flask salad glass gas lag has had half " +
+  "the and that have for not with you this but his from they say her she will one all would there their what out about who get " +
+  "which go when make can like time just him know take people into year your good some could them see other than then now look " +
+  "only come its over think also back after use two how our work first well way even new want because any these give day most " +
+  "us is was are been has had were said did made find here thing many long little very still own last great old high small big " +
+  "large next early young few public bad same able right left hand head eye face home house room door water fire earth air light " +
+  "night morning evening week month school book letter word line page story question answer number money game music picture film " +
+  "colour table chair window garden tree flower dog cat bird horse fish bread coffee tea milk apple sugar salt cup plate glass " +
+  "fork knife spoon street road car train bus ship station city town village country sea lake river hill mountain island forest " +
+  "field sky sun moon star cloud rain snow wind storm cold warm hot dry wet red blue green yellow white black brown grey soft loud " +
+  "quiet sweet sour bitter key finger thumb row text sentence pause practice patience mistake success goal plan idea reason part end " +
+  "start brain nerve cell signal data study research lab scan layer mask volume computer program code friend family father mother " +
+  "brother sister child children summer winter spring autumn happy kind calm clear quick slow easy hard early late often never soon " +
+  "today tomorrow yesterday always again here there inside outside under above between before after while until open close begin " +
+  "finish read write type learn play run walk sit stand think feel hope keep let put set seem help talk turn show hear try leave " +
+  "call move live believe hold bring happen stay fall pay meet lead understand watch follow stop speak spend grow win offer remember " +
+  "love consider appear buy wait serve die send expect build fall cut reach kill remain").split(/\s+/);
+const NOUNS_EN = ("London Paris Berlin Europe England Scotland Ireland Wales Monday Tuesday Wednesday Thursday Friday Saturday Sunday " +
+  "January February March April June July August September October November December Anna Tom Lena Max Sarah James Emma Oliver " +
+  "Lucy Henry Alice Peter Kate George Jane Elizabeth Darcy Bennet Holmes Watson Baker Street Thames Oxford Cambridge Bath Kent " +
+  "Derby Brighton York Dover Hyde Park Hampshire Netherfield Longbourn Pemberley Lizzy Mary Kitty Lydia Charles Bingley Wickham " +
+  "Collins Fitzwilliam Lady Sir Mister Doctor Captain Colonel Professor Queen King Prince Princess Christmas Easter English French " +
+  "German Spanish Italian American British Atlantic Pacific Alps Rome Vienna Madrid Lisbon Dublin Edinburgh Glasgow Leeds Bristol").split(/\s+/);
+const SENTENCES_EN = [
+  "Practice makes perfect.", "The fingers stay on the home row.", "Today I am learning to type without looking.",
+  "The thumb presses the space bar, the hands stay calm.", "The brain learns movements best in short sessions.",
+  "Whoever types slowly and cleanly will be fast later.", "In summer we go to the lake.", "Could you please pass me the water?",
+  "My dog likes to sleep in the sun.", "The course starts at nine tomorrow morning.", "The study shows that practice works.",
+  "A neuron fires when enough signals arrive.", "I drink my coffee with milk and without sugar.", "Sadly the train is late again today.",
+  "We meet in the garden in the evening.", "The cat sits by the warm window.", "Every mistake shows you what you still need to practise.",
+  "Please close the door when you leave.", "The weather is cold, but the sun is shining.", "Two hands, ten fingers, one keyboard.",
+  "Breathe calmly, stay relaxed, keep typing.", "Read the next word while you type this one.", "The book lies on the table next to the lamp.",
+  "We learn a little more every day.", "Research needs patience and good data.", "At the weekend we play a game together.",
+  "The forest is quiet, only a bird is singing.", "Fast is good, accurate is better.", "Hot soup tastes best in winter.",
+  "I open the program with a single key.", "Short breaks help the memory.", "The keyboard lies straight in front of me, my shoulders are relaxed.",
+];
+const WORDS = EN ? WORDS_EN : WORDS_DE;
+const NOUNS = EN ? NOUNS_EN : NOUNS_DE;
+const SENTENCES = EN ? SENTENCES_EN : SENTENCES_DE;
 
 // ---------- Speicher ----------
 const DEFAULT = { level: 1, unlocked: 1, passes: {}, help: "voll", keys: {}, days: {}, history: [], target: 260, focus: "genau", errCats: {}, v: 2, unit: "apm", layout: {},
-  mode: "stufe", book: null, books: {}, lang: LAYOUT_ID === "de" ? "de" : "en", voice: { mode: "nach", rate: 1, names: {}, atmo: true } };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
+  mode: "stufe", book: null, books: {}, lang: LAYOUT_ID === "de" ? "de" : "en", voice: { mode: "abschnitt", rate: 1, names: {}, atmo: true, v: 2 } };   // Buch-Modus: mode "buch", book = Kennung, books = Stand je Buch, lang = Sprache der Buchliste
 // Alte Stände mit 9 Stufen auf die 23 neuen Stufen übertragen
 function migrateStore(o) {
   if (o.v >= 2) return o;
@@ -1335,7 +1599,7 @@ function numToken() {
   return kind === 0 ? String(1900 + rnd(130)) : kind === 1 ? String(rnd(100)) :
     kind === 2 ? (1 + rnd(28)) + "." + (1 + rnd(12)) + "." : rnd(10) + "," + rnd(100);
 }
-const PUNCT_SENT = [
+const PUNCT_SENT_DE = [
   "Kommst du morgen mit?", "Ja, sehr gern!", "Achtung: frisch gestrichen!", 'Er fragte: "Wo bist du?"',
   "Es regnet; wir bleiben drinnen.", "Wie spät ist es?", "Halt! Nicht weitergehen.", "Wichtig: erst lesen, dann tippen.",
   'Sie rief: "Komm schnell!"', "Warum nicht? Probier es aus!", "Drei Dinge zählen: Ruhe, Rhythmus, Genauigkeit.",
@@ -1343,7 +1607,16 @@ const PUNCT_SENT = [
   "Merke: Shift immer mit der anderen Hand.", "Was meinst du dazu?", "Nein; das reicht noch nicht.", '"Fertig?", fragte sie.',
   "Wer, wie, was: Fragen helfen beim Lernen.", "Los geht's!", "Darf ich kurz stören?", "Stopp: Erst die Hände auf die Grundreihe!",
 ];
-const NUMTEXT = [
+const PUNCT_SENT_EN = [
+  "Are you coming tomorrow?", "Yes, with pleasure!", "Careful: wet paint!", 'He asked: "Where are you?"',
+  "It is raining; we are staying in.", "What time is it?", "Stop! Do not go any further.", "Important: read first, then type.",
+  'She called: "Come quickly!"', "Why not? Give it a try!", "Three things count: calm, rhythm, accuracy.",
+  "The course is full; there are new places next week.", "Have you read the book?", "Great, that worked!",
+  "Remember: always Shift with the other hand.", "What do you think?", "No; that is not enough yet.", '"Ready?", she asked.',
+  "Who, how, what: questions help you learn.", "Here we go!", "May I interrupt for a moment?", "Stop: hands on the home row first!",
+];
+const PUNCT_SENT = EN ? PUNCT_SENT_EN : PUNCT_SENT_DE;
+const NUMTEXT_DE = [
   () => `Am ${1 + rnd(28)}.${1 + rnd(12)}. um ${7 + rnd(13)}:${two(rnd(12) * 5)} Uhr.`,
   () => `Das kostet ${1 + rnd(99)},${two(rnd(100))} Euro.`,
   () => `Wir treffen uns in Raum ${100 + rnd(400)}.`,
@@ -1356,7 +1629,22 @@ const NUMTEXT = [
   () => `Draußen sind es ${rnd(35) - 5} Grad.`,
   () => `Die Bestellung ${10000 + rnd(90000)} kommt am ${1 + rnd(28)}.${1 + rnd(12)}.${2026 + rnd(2)}.`,
 ];
-const SYMTEXT = [
+const MONTHS_EN = "January February March April May June July August September October November December".split(" ");
+const NUMTEXT_EN = [
+  () => `On ${1 + rnd(28)} ${pick(MONTHS_EN)} at ${7 + rnd(13)}:${two(rnd(12) * 5)}.`,
+  () => `That costs ${1 + rnd(99)}.${two(rnd(100))} dollars.`,
+  () => `We meet in room ${100 + rnd(400)}.`,
+  () => `The route is ${2 + rnd(40)}.${rnd(10)} miles long.`,
+  () => `Call me on 0${30 + rnd(60)} ${100000 + rnd(900000)}.`,
+  () => `In ${1950 + rnd(76)} there were ${1000 + rnd(90000)} people living here.`,
+  () => `Read page ${1 + rnd(300)}, paragraph ${1 + rnd(9)}.`,
+  () => `${1 + rnd(9)} of ${10 + rnd(20)} tasks are done.`,
+  () => `The train leaves at ${5 + rnd(18)}:${two(rnd(60))} from platform ${1 + rnd(12)}.`,
+  () => `It is ${rnd(35) - 5} degrees outside.`,
+  () => `Order ${10000 + rnd(90000)} arrives on ${1 + rnd(28)}/${1 + rnd(12)}/${2026 + rnd(2)}.`,
+];
+const NUMTEXT = EN ? NUMTEXT_EN : NUMTEXT_DE;
+const SYMTEXT_DE = [
   () => `Schreib an ${pick(["anna", "tom", "lena", "max", "info", "kontakt"])}@${pick(["example", "firma", "schule", "verein"])}.de`,
   () => `Das kostet ${1 + rnd(200)} €.`,
   () => `Heute gibt es ${5 * (1 + rnd(14))} % Rabatt!`,
@@ -1373,6 +1661,24 @@ const SYMTEXT = [
   () => `'${pick(["Hallo", "Danke", "Gern"])}'`,
   () => `Preis: ${1 + rnd(90)} $`,
 ];
+const SYMTEXT_EN = [
+  () => `Write to ${pick(["anna", "tom", "lena", "max", "info", "contact"])}@${pick(["example", "company", "school", "club"])}.org`,
+  () => `That costs ${1 + rnd(200)} €.`,
+  () => `Today there is ${5 * (1 + rnd(14))} % off!`,
+  () => `${pick(["yes", "and", "Mon", "today"])}/${pick(["no", "or", "Tue", "tomorrow"])}`,
+  () => `(see page ${1 + rnd(99)})`,
+  () => { const a = 1 + rnd(20), b = 1 + rnd(20); return `${a} + ${b} = ${a + b}`; },
+  () => { const a = 2 + rnd(9), b = 2 + rnd(9); return `${a} * ${b} = ${a * b}`; },
+  () => `#${pick(["monday", "learning", "typing", "summer", "books"])}`,
+  () => `${pick(["Smith", "Jones", "Taylor", "Brown"])} & ${pick(["Sons", "Partners", "Co."])}`,
+  () => `§ ${1 + rnd(300)} paragraph ${1 + rnd(5)}`,
+  () => `${1 + rnd(50)} < ${51 + rnd(50)}`,
+  () => `file_${1 + rnd(99)}.txt`,
+  () => `He said: "See you soon!"`,
+  () => `'${pick(["Hello", "Thanks", "Sure"])}'`,
+  () => `Price: ${1 + rnd(90)} $`,
+];
+const SYMTEXT = EN ? SYMTEXT_EN : SYMTEXT_DE;
 function pseudoWord(allowed, weak, minL, maxL) {
   const letters = [...allowed].filter((c) => /\p{L}/u.test(c));
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -1473,18 +1779,18 @@ function drawKeyboard() {
  }
 }
 drawKeyboard();
-$("#legend").innerHTML = [["--f-pinky", "kleiner Finger"], ["--f-ring", "Ringfinger"], ["--f-middle", "Mittelfinger"],
-  ["--f-index", "Zeigefinger"], ["--f-thumb", "Daumen"]].map(([v, n]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")
-  + (CLASSIC ? `<span>oben rechts: mit Shift · unten rechts: mit Alt Gr</span>` : `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`);
+$("#legend").innerHTML = [["--f-pinky", tr("kleiner Finger", "little finger")], ["--f-ring", tr("Ringfinger", "ring finger")], ["--f-middle", tr("Mittelfinger", "middle finger")],
+  ["--f-index", tr("Zeigefinger", "index finger")], ["--f-thumb", tr("Daumen", "thumb")]].map(([v, n]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join("")
+  + (CLASSIC ? tr(`<span>oben rechts: mit Shift · unten rechts: mit Alt Gr</span>`, `<span>top right: with Shift · bottom right: with Alt Gr</span>`) : `<span>● Punkt in der Ecke: Superkey, oben rechts das Zeichen beim Halten</span>`);
 if (CLASSIC) {
-  document.title = "Tipptrainer · normale Tastatur";
+  document.title = tr("TaleTyper · Zehn-Finger-Hörspiel", "TaleTyper · touch typing with audio drama");
 
-  $(".board").setAttribute("aria-label", "Normale Tastatur");
+  $(".board").setAttribute("aria-label", tr("Normale Tastatur", "Keyboard"));
   const xs = KEYS.map((q) => [q.cx - q.w / 2, q.cx + q.w / 2]), ys = KEYS.map((q) => [q.cy - q.h / 2, q.cy + q.h / 2]);
   const x0 = Math.min(...xs.map((v) => v[0])) - 12, x1 = Math.max(...xs.map((v) => v[1])) + 12;
   const y0 = Math.min(...ys.map((v) => v[0])) - 12, y1 = Math.max(...ys.map((v) => v[1])) + 12;
   svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
-  svg.setAttribute("aria-label", "Normale Tastatur, deutsches QWERTZ, mit Fingerfarben");
+  svg.setAttribute("aria-label", tr(`Tastatur, ${LAYOUTS[LAYOUT_ID].name}, mit Fingerfarben`, `Keyboard, ${LAYOUTS[LAYOUT_ID].name}, with finger colours`));
   $("#btnLayout").closest("section").hidden = true;
   const dtB = [...document.querySelectorAll("#menu dt")].find((d) => d.textContent.trim() === "B");
   if (dtB) { dtB.hidden = true; if (dtB.nextElementSibling) dtB.nextElementSibling.hidden = true; }
@@ -1493,7 +1799,7 @@ if (CLASSIC) {
 }
 
 function keysForChar(ch) {
-  if (ch === " ") return { ids: SPACE_IDS, finger: "th", shift: null, label: "Leertaste" };
+  if (ch === " ") return { ids: SPACE_IDS, finger: "th", shift: null, label: tr("Leertaste", "Space") };
   const m = CHARMAP[ch];
   if (!m) return null;
   const shiftId = m.altgr ? "AGR" : m.shift ? (m.key.left ? "RS" : "LS") : null;
@@ -1550,12 +1856,12 @@ function markCurrent() {
   const hint = $("#hint");
   hint.style.setProperty("--fc", `var(${fv})`);
   if (!info || S.help === "aus") { hint.innerHTML = ""; return; }
-  const side = info.shift === "RS" ? "rechts" : "links";
-  const shiftTxt = info.altgr ? " + Alt Gr (rechter Daumen)" : info.hold && info.shift ? ` · halten oder Shift ${side}` : info.hold ? " · halten" : info.shift ? ` + Shift ${side}` : "";
+  const side = info.shift === "RS" ? tr("rechts", "right") : tr("links", "left");
+  const shiftTxt = info.altgr ? tr(" + Alt Gr (rechter Daumen)", " + Alt Gr (right thumb)") : info.hold && info.shift ? tr(` · halten oder Shift ${side}`, ` · hold or ${side} Shift`) : info.hold ? tr(" · halten", " · hold") : info.shift ? tr(` + Shift ${side}`, ` + ${side} Shift`) : "";
   if (S.help === "voll") {
     info.ids.forEach((id) => KEYEL[id] && KEYEL[id].classList.add("next"));
     if (info.shift && !info.hold) KEYEL[info.shift].classList.add("next");
-    hint.innerHTML = `<span class="fdot"></span><span>Nächste Taste</span><kbd>${info.label}</kbd><span>${FINGERS[info.finger].name}${shiftTxt}</span>`;
+    hint.innerHTML = `<span class="fdot"></span><span>${tr("Nächste Taste", "Next key")}</span><kbd>${info.label}</kbd><span>${FINGERS[info.finger].name}${shiftTxt}</span>`;
   } else {
     hint.innerHTML = `<span class="fdot"></span><span>${FINGERS[info.finger].name}${shiftTxt}</span>`;
   }
@@ -1566,10 +1872,10 @@ function updateLive(now) {
   $("#liveApm").textContent = R.start ? Math.round(typed / mins) : 0;
   $("#liveWpm").textContent = R.start ? Math.round(typed / mins / 5) : 0;
   const acc = typed + R.wrong ? (typed / (typed + R.wrong)) * 100 : 100;
-  $("#liveAcc").textContent = (Math.floor(acc * 10) / 10).toLocaleString("de-DE") + " %";
+  $("#liveAcc").textContent = (Math.floor(acc * 10) / 10).toLocaleString(LOC) + " %";
   $("#liveErr").textContent = R.wrong;
   $("#liveProg").textContent = Math.round((R.pos / R.text.length) * 100) + " %";
-  $("#livePerfect").textContent = `${R.perfect} von ${R.sentsDone}`;
+  $("#livePerfect").textContent = `${R.perfect} ${tr("von", "of")} ${R.sentsDone}`;
   document.body.classList.toggle("in-book", inBook());
 }
 function addPracticeTime(ms) {
@@ -1588,6 +1894,17 @@ const ERR_CATS = {
   hand: ["Andere Hand", "Die andere Hand hat gedrückt."],
   other: ["Sonstige", "Taste ohne erkennbares Muster."],
 };
+if (EN) Object.assign(ERR_CATS, {
+  vor: ["Jumped ahead", "Typed the next letter too early. An even beat instead of sprints."],
+  shift: ["Upper and lower case", "Shift forgotten or held too long. Shift with the other hand, release it only after the letter."],
+  hold: ["Superkey too long", "Key held too long, the special character came. Tap briefly and lightly."],
+  space: ["Space bar", "Space forgotten or too early. Finish each word on purpose."],
+  reach: ["Right finger, wrong key", "The finger misses. Practise the path from the home row and back slowly."],
+  finger: ["Wrong finger", "Another finger of the same hand pressed. The assignment is not settled yet."],
+  mirror: ["Hands swapped", "The same finger of the other hand pressed."],
+  hand: ["Other hand", "The other hand pressed."],
+  other: ["Other", "Key without a recognisable pattern."],
+});
 function classifyError(target, ch, nextCh) {
   if (ch === nextCh && ch !== target) return "vor";
   if (target === " " || ch === " ") return "space";
@@ -1654,32 +1971,32 @@ function finishRound(now) {
 
   $("#resApm").textContent = apm;
   $("#resWpm").textContent = Math.round(apm / 5);
-  $("#resAcc").textContent = (Math.round(acc * 10) / 10).toLocaleString("de-DE") + " %";
+  $("#resAcc").textContent = (Math.round(acc * 10) / 10).toLocaleString(LOC) + " %";
   $("#resTime").textContent = secs < 60 ? Math.round(secs) + " s" : Math.floor(secs / 60) + ":" + String(Math.round(secs % 60)).padStart(2, "0") + " min";
   const accOk = acc >= ACC_GOAL(), apmOk = apm >= speedGoal(L);
   $("#resVerdict").innerHTML =
-    `<span class="pill ${accOk ? "good" : "bad"}">Genauigkeit ${accOk ? "erreicht" : "unter " + ACC_GOAL() + " %"}</span>` +
-    `<span class="pill ${apmOk ? "good" : "bad"}">Tempo ${apmOk ? "erreicht" : "unter " + speedGoal(L)}</span>`;
+    `<span class="pill ${accOk ? "good" : "bad"}">${tr("Genauigkeit", "Accuracy")} ${accOk ? tr("erreicht", "reached") : tr("unter ", "below ") + ACC_GOAL() + " %"}</span>` +
+    `<span class="pill ${apmOk ? "good" : "bad"}">${tr("Tempo", "Speed")} ${apmOk ? tr("erreicht", "reached") : tr("unter ", "below ") + speedGoal(L)}</span>`;
   const errChars = {};
-  for (const i of R.err) { const c = R.text[i] === " " ? "Leertaste" : R.text[i]; errChars[c] = (errChars[c] || 0) + 1; }
+  for (const i of R.err) { const c = R.text[i] === " " ? tr("Leertaste", "Space") : R.text[i]; errChars[c] = (errChars[c] || 0) + 1; }
   const errList = Object.entries(errChars).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c} (${n})`).join(", ");
   const passes = S.passes[L.id] || 0;
   let msg;
-  if (unlockedNow) msg = `Stufe ${L.id} geschafft. Stufe ${L.id + 1} ist frei.`;
-  else if (passed) msg = passes >= PASS_ROUNDS ? "Runde bestanden." : `Runde bestanden, ${passes} von ${PASS_ROUNDS}. Noch eine, dann ist die nächste Stufe frei.`;
-  else if (!accOk) msg = "Etwas langsamer und genauer. Tempo kommt später von allein.";
-  else msg = "Genau getippt. Jetzt etwas flüssiger, ohne auf die Tastatur zu schauen.";
-  if (errList) msg += ` Vertippt bei: ${errList}.`;
+  if (unlockedNow) msg = tr(`Stufe ${L.id} geschafft. Stufe ${L.id + 1} ist frei.`, `Level ${L.id} done. Level ${L.id + 1} is unlocked.`);
+  else if (passed) msg = passes >= PASS_ROUNDS ? tr("Runde bestanden.", "Round passed.") : tr(`Runde bestanden, ${passes} von ${PASS_ROUNDS}. Noch eine, dann ist die nächste Stufe frei.`, `Round passed, ${passes} of ${PASS_ROUNDS}. One more and the next level is unlocked.`);
+  else if (!accOk) msg = tr("Etwas langsamer und genauer. Tempo kommt später von allein.", "A little slower and more accurate. Speed comes later by itself.");
+  else msg = tr("Genau getippt. Jetzt etwas flüssiger, ohne auf die Tastatur zu schauen.", "Accurately typed. Now a little more fluently, without looking at the keyboard.");
+  if (errList) msg += tr(` Vertippt bei: ${errList}.`, ` Mistyped: ${errList}.`);
   $("#resRating").innerHTML = ratingHtml(L, apm, acc);
   $("#resStats").innerHTML = roundStatsHtml();
   renderCmp();
   $("#resText").textContent = msg;
   R.rec = recommend(L.id);
   const rc = R.rec;
-  const recTitle = rc.kind === "next" ? `Weiter mit Stufe ${rc.lvl}` : rc.kind === "back" ? `Zurück zu Stufe ${rc.lvl}` : `Stufe ${rc.lvl} wiederholen`;
+  const recTitle = rc.kind === "next" ? tr(`Weiter mit Stufe ${rc.lvl}`, `Go on with level ${rc.lvl}`) : rc.kind === "back" ? tr(`Zurück zu Stufe ${rc.lvl}`, `Back to level ${rc.lvl}`) : tr(`Stufe ${rc.lvl} wiederholen`, `Repeat level ${rc.lvl}`);
   const recBox = $("#resRec");
   recBox.className = "rec " + rc.kind;
-  recBox.innerHTML = `<span class="k">Empfehlung</span><div><b>${recTitle}</b><br><span>${rc.why}</span></div>`;
+  recBox.innerHTML = `<span class="k">${tr("Empfehlung", "Recommendation")}</span><div><b>${recTitle}</b><br><span>${rc.why}</span></div>`;
   $("#btnRec").textContent = recTitle + " (Enter)";
   $("#btnAgain").hidden = rc.kind === "repeat";
   $("#btnPrevLvl").hidden = !(S.level > 1) || (rc.kind === "back");
@@ -1688,7 +2005,7 @@ function finishRound(now) {
   R.helpRec = hr;
   const hb = $("#btnHelpRec");
   hb.hidden = !hr;
-  if (hr) hb.textContent = `Hilfe auf „${hr[1]}“ stellen`;
+  if (hr) hb.textContent = tr(`Hilfe auf „${hr[1]}“ stellen`, `Set help to “${hr[1]}”`);
   $("#results").hidden = false;
   syncFull();
   renderLevels(); renderWeak(); renderToday(); renderLevelInfo(); renderHistory();
@@ -1701,7 +2018,7 @@ function renderLevels() {
     const done = (S.passes[L.id] || 0) >= PASS_ROUNDS;
     const locked = L.id > S.unlocked;
     return `<button type="button" class="lvl" data-lvl="${L.id}" ${locked ? "disabled" : ""} aria-current="${L.id === S.level && !inBook()}"
-      title="Stufe ${L.id} · ${L.name}${locked ? " (noch gesperrt)" : ""}, Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min"><span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+      title="${tr("Stufe", "Level")} ${L.id} · ${L.name}${locked ? tr(" (noch gesperrt)", " (still locked)") : ""}, ${tr(`Ziel ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min`, `target ${ACC_GOAL()} % and ${speedGoal(L)} keystrokes/min`)}"><span class="n">${L.id}</span> ${L.short}${done ? ' <span class="ok">✓</span>' : ""}</button>`;
   };
   let h = "";
   for (const G of GROUPS) {
@@ -1713,26 +2030,26 @@ function renderLevels() {
       const done = inG.every((L) => (S.passes[L.id] || 0) >= PASS_ROUNDS);
       const open = inG.find((L) => L.id <= S.unlocked && (S.passes[L.id] || 0) < PASS_ROUNDS) || inG[0];
       h += `<button type="button" class="lvl grp" data-lvl="${open.id}" ${locked ? "disabled" : ""}
-        title="${G.name}: Stufen ${G.from} bis ${G.to}${locked ? " (noch gesperrt)" : ""}">${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
+        title="${G.name}: ${tr(`Stufen ${G.from} bis ${G.to}`, `levels ${G.from} to ${G.to}`)}${locked ? tr(" (noch gesperrt)", " (still locked)") : ""}">${G.id} · ${G.short} ›${done ? ' <span class="ok">✓</span>' : ""}</button>`;
     }
   }
-  h += `<button type="button" class="lvl buch" data-buch="1" aria-current="${inBook()}" title="Bücher: ein echtes Buch lesen und dabei tippen (U im Menü)">Bücher${inBook() ? " · " + escH(BK.cur.titel) : ""}</button>`;
+  h += `<button type="button" class="lvl buch" data-buch="1" aria-current="${inBook()}" title="${tr("Bücher: ein echtes Buch lesen und dabei tippen (U im Menü)", "Books: read a real book while typing (U in the menu)")}">${tr("Bücher", "Books")}${inBook() ? " · " + escH(BK.cur.titel) : ""}</button>`;
   $("#levels").innerHTML = h;
 }
 function renderLevelInfo() {
   if (inBook()) { renderBookInfo(); return; }
   const L = LEVELS[S.level - 1];
-  $("#lvlTitle").textContent = `Stufe ${L.id} · ${L.name}`;
+  $("#lvlTitle").textContent = `${tr("Stufe", "Level")} ${L.id} · ${L.name}`;
   const passes = Math.min(S.passes[L.id] || 0, PASS_ROUNDS);
-  $("#lvlGoal").innerHTML = `${focusName()} (G) · Ziel: ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min, ${PASS_ROUNDS} Runden <span class="dots">${
+  $("#lvlGoal").innerHTML = `${focusName()} (G) · ${tr(`Ziel: ${ACC_GOAL()} % und ${speedGoal(L)} Anschläge/min, ${PASS_ROUNDS} Runden`, `target: ${ACC_GOAL()} % and ${speedGoal(L)} keystrokes/min, ${PASS_ROUNDS} rounds`)} <span class="dots">${
     Array.from({ length: PASS_ROUNDS }, (_, i) => `<i class="${i < passes ? "on" : ""}"></i>`).join("")}</span>`;
   const custom = Object.keys(S.layout || {}).length && L.kind === "letters";
-  $("#lvlNote").textContent = L.note + (custom ? ` Bei deiner Belegung sind das diese Tasten: ${levelChars(L).join(" ")}` : "");
+  $("#lvlNote").textContent = L.note + (custom ? tr(` Bei deiner Belegung sind das diese Tasten: ${levelChars(L).join(" ")}`, ` With your layout these are the keys: ${levelChars(L).join(" ")}`) : "");
 }
 function renderWeak() {
   const w = weaknessMap();
   const rows = Object.entries(w).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  if (!rows.length) { $("#weak").innerHTML = `<li class="none"><p class="empty">Noch keine Daten. Nach ein paar Runden stehen hier die Tasten, bei denen du zögerst oder dich vertippst.</p></li>`; return; }
+  if (!rows.length) { $("#weak").innerHTML = `<li class="none"><p class="empty">${tr("Noch keine Daten. Nach ein paar Runden stehen hier die Tasten, bei denen du zögerst oder dich vertippst.", "No data yet. After a few rounds this shows the keys where you hesitate or mistype.")}</p></li>`; return; }
   $("#weak").innerHTML = rows.map(([c, v]) => {
     const st = S.keys[c];
     return `<li><kbd>${c === " " ? "␣" : c.toUpperCase()}</kbd><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div>
@@ -1741,7 +2058,7 @@ function renderWeak() {
 }
 function renderToday() {
   const min = (S.days[todayKey()] || 0) / 60000;
-  $("#todayLbl").innerHTML = `Heute geübt: <b>${Math.floor(min)}</b> von ${DAILY_GOAL_MIN} Minuten`;
+  $("#todayLbl").innerHTML = tr(`Heute geübt: <b>${Math.floor(min)}</b> von ${DAILY_GOAL_MIN} Minuten`, `Practised today: <b>${Math.floor(min)}</b> of ${DAILY_GOAL_MIN} minutes`);
   $("#todayBar").style.width = Math.min(100, (min / DAILY_GOAL_MIN) * 100) + "%";
 }
 function histRows() {
@@ -1753,22 +2070,22 @@ function renderHistory() {
   const f = S.histFilter || "all";
   const counts = {};
   for (const h of S.history) counts[h.lvl] = (counts[h.lvl] || 0) + 1;
-  sel.innerHTML = `<option value="all">Alle Stufen (${S.history.length})</option>` +
-    LEVELS.filter((L) => counts[L.id]).map((L) => `<option value="${L.id}">Stufe ${L.id} · ${L.name} (${counts[L.id]})</option>`).join("");
+  sel.innerHTML = `<option value="all">${tr("Alle Stufen", "All levels")} (${S.history.length})</option>` +
+    LEVELS.filter((L) => counts[L.id]).map((L) => `<option value="${L.id}">${tr("Stufe", "Level")} ${L.id} · ${L.name} (${counts[L.id]})</option>`).join("");
   sel.value = [...sel.options].some((o) => o.value === f) ? f : "all";
   const rows = histRows();
   const spark = $("#spark");
   $("#progBody").innerHTML = LEVELS.filter((L) => counts[L.id]).map((L) => {
     const p = progressOf(L.id);
-    const stand = (S.passes[L.id] || 0) >= PASS_ROUNDS ? "geschafft ✓" : L.id === S.level ? "läuft" : "begonnen";
-    if (!p.enough) return `<tr><td>${L.id} · ${L.name}</td><td>${p.n}</td><td colspan="5">ab 4 Runden</td><td>${stand}</td></tr>`;
+    const stand = (S.passes[L.id] || 0) >= PASS_ROUNDS ? tr("geschafft ✓", "done ✓") : L.id === S.level ? tr("läuft", "current") : tr("begonnen", "started");
+    if (!p.enough) return `<tr><td>${L.id} · ${L.name}</td><td>${p.n}</td><td colspan="5">${tr("ab 4 Runden", "from 4 rounds")}</td><td>${stand}</td></tr>`;
     return `<tr><td>${L.id} · ${L.name}</td><td>${p.n}</td><td>${Math.round(p.a0)}</td><td>${Math.round(p.a1)}</td>
       <td class="${p.pct >= 5 ? "good" : p.pct <= -5 ? "bad" : ""}">${signed(p.pct)} %</td>
       <td>${fmt(p.c0, 1)} → ${fmt(p.c1, 1)} %</td><td>${signed(p.sl, 1)}</td><td>${stand}</td></tr>`;
-  }).join("") || `<tr><td colspan="8">Noch keine Runden.</td></tr>`;
+  }).join("") || `<tr><td colspan="8">${tr("Noch keine Runden.", "No rounds yet.")}</td></tr>`;
   renderStanding();
   if (!rows.length) {
-    spark.innerHTML = `<text x="320" y="80" text-anchor="middle">Noch keine Runden. Nach deiner ersten Runde erscheint hier deine Kurve.</text>`;
+    spark.innerHTML = `<text x="320" y="80" text-anchor="middle">${tr("Noch keine Runden. Nach deiner ersten Runde erscheint hier deine Kurve.", "No rounds yet. Your curve appears here after your first round.")}</text>`;
     $("#histSummary").textContent = "";
     $("#histBody").innerHTML = "";
     return;
@@ -1781,39 +2098,39 @@ function renderHistory() {
   const y = (v) => Y0 - (v / maxY) * (Y0 - Y1);
   let g = `<line class="axis" x1="${X0}" x2="${X1}" y1="${Y0}" y2="${Y0}"/>`;
   g += `<text x="${X0 - 8}" y="${Y0 + 4}" text-anchor="end">0</text><text x="${X0 - 8}" y="${y(maxY / 1.15) + 4}" text-anchor="end">${Math.round(maxY / 1.15)}</text>`;
-  if (L) g += `<line class="goal" x1="${X0}" x2="${X1}" y1="${y(speedGoal(L))}" y2="${y(speedGoal(L))}"/><text x="${X1}" y="${y(speedGoal(L)) - 6}" text-anchor="end">Ziel ${speedGoal(L)}</text>`;
+  if (L) g += `<line class="goal" x1="${X0}" x2="${X1}" y1="${y(speedGoal(L))}" y2="${y(speedGoal(L))}"/><text x="${X1}" y="${y(speedGoal(L)) - 6}" text-anchor="end">${tr("Ziel", "Target")} ${speedGoal(L)}</text>`;
   g += `<polyline points="${pts.map((h, i) => x(i) + "," + y(h.apm)).join(" ")}"/>`;
-  g += pts.map((h, i) => `<circle cx="${x(i)}" cy="${y(h.apm)}" r="4.5" class="${h.acc >= ACC_GOAL() ? "ok" : "bad"}"><title>Stufe ${h.lvl}: ${h.apm} Anschläge/min, ${fmt(h.acc, 1)} %</title></circle>`).join("");
+  g += pts.map((h, i) => `<circle cx="${x(i)}" cy="${y(h.apm)}" r="4.5" class="${h.acc >= ACC_GOAL() ? "ok" : "bad"}"><title>${tr("Stufe", "Level")} ${h.lvl}: ${h.apm} ${tr("Anschläge/min", "keystrokes/min")}, ${fmt(h.acc, 1)} %</title></circle>`).join("");
   spark.innerHTML = g;
   const best = Math.max(...rows.map((h) => h.apm));
   const avgApm = rows.slice(-10).reduce((a, h) => a + h.apm, 0) / Math.min(rows.length, 10);
   const avgAcc = rows.slice(-10).reduce((a, h) => a + h.acc, 0) / Math.min(rows.length, 10);
   const daysPlayed = new Set(S.history.map((h) => new Date(h.t).toDateString())).size;
   const totalMin = Math.round(Object.values(S.days).reduce((a, b) => a + b, 0) / 60000);
-  $("#histSummary").textContent = `Insgesamt ${S.history.length} Runden an ${daysPlayed} ${daysPlayed === 1 ? "Tag" : "Tagen"}, ${totalMin} Minuten aktiv getippt. Auswahl: ${rows.length} Runden · Bestwert ${best} Anschläge/min · Schnitt ${Math.min(rows.length, 10) === 1 ? "der letzten Runde" : "der letzten " + Math.min(rows.length, 10) + " Runden"} ${Math.round(avgApm)} Anschläge/min bei ${fmt(avgAcc, 1)} % Genauigkeit. Grüne Punkte: Genauigkeit im Ziel, rote: darunter.`;
+  $("#histSummary").textContent = EN ? `In total ${S.history.length} rounds on ${daysPlayed} ${daysPlayed === 1 ? "day" : "days"}, ${totalMin} minutes of active typing. Selection: ${rows.length} rounds · best ${best} keystrokes/min · average of ${Math.min(rows.length, 10) === 1 ? "the last round" : "the last " + Math.min(rows.length, 10) + " rounds"} ${Math.round(avgApm)} keystrokes/min at ${fmt(avgAcc, 1)} % accuracy. Green dots: accuracy on target, red: below.` : `Insgesamt ${S.history.length} Runden an ${daysPlayed} ${daysPlayed === 1 ? "Tag" : "Tagen"}, ${totalMin} Minuten aktiv getippt. Auswahl: ${rows.length} Runden · Bestwert ${best} Anschläge/min · Schnitt ${Math.min(rows.length, 10) === 1 ? "der letzten Runde" : "der letzten " + Math.min(rows.length, 10) + " Runden"} ${Math.round(avgApm)} Anschläge/min bei ${fmt(avgAcc, 1)} % Genauigkeit. Grüne Punkte: Genauigkeit im Ziel, rote: darunter.`;
   $("#histBody").innerHTML = rows.slice().reverse().slice(0, 150).map((h) => {
     const d = new Date(h.t);
-    const when = d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const when = d.toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
     const ok = h.ok !== undefined ? h.ok : (h.acc >= ACC_GOAL() && h.apm >= LEVELS[h.lvl - 1].goal);
     return `<tr><td>${when}</td><td>${h.lvl}</td><td>${h.apm}</td><td>${Math.round(h.apm / 5)}</td>
-      <td class="${h.acc >= ACC_GOAL() ? "good" : "bad"}">${fmt(h.acc, 1)} %</td><td>${LEVELS[h.lvl - 1].pub ? rateSpeed(h.apm)[2] : "Übung"}</td><td>${ok ? "✓" : "–"}</td></tr>`;
+      <td class="${h.acc >= ACC_GOAL() ? "good" : "bad"}">${fmt(h.acc, 1)} %</td><td>${LEVELS[h.lvl - 1].pub ? rateSpeed(h.apm)[2] : tr("Übung", "Practice")}</td><td>${ok ? "✓" : "–"}</td></tr>`;
   }).join("");
 }
 function renderScaleAndStanding() { renderScale(); renderStanding(); }
 function renderScale() {
   $("#scaleBody").innerHTML = SPEED_BANDS.map(([lo, hi, label, text]) =>
-    `<tr><td>${hi === Infinity ? "ab " + lo : lo + "–" + (hi - 1)}</td><td>${hi === Infinity ? "ab " + lo / 5 : lo / 5 + "–" + Math.round(hi / 5 - 1)}</td><td>${label}</td><td>${text}</td></tr>`).join("");
+    `<tr><td>${hi === Infinity ? tr("ab ", "from ") + lo : lo + "–" + (hi - 1)}</td><td>${hi === Infinity ? tr("ab ", "from ") + lo / 5 : lo / 5 + "–" + Math.round(hi / 5 - 1)}</td><td>${label}</td><td>${text}</td></tr>`).join("");
   const B = accBands();
   $("#accBody").innerHTML = B.map(([lo, label, text], i) =>
-    `<tr><td>${i === 0 ? "ab " + lo + " %" : lo === 0 ? "unter " + B[i - 1][0] + " %" : lo + "–" + B[i - 1][0] + " %"}</td><td>${label}</td><td>${text}</td></tr>`).join("");
+    `<tr><td>${i === 0 ? tr("ab ", "from ") + lo + " %" : lo === 0 ? tr("unter ", "below ") + B[i - 1][0] + " %" : lo + "–" + B[i - 1][0] + " %"}</td><td>${label}</td><td>${text}</td></tr>`).join("");
 }
 function renderHelp() {
   document.body.classList.remove("help-voll", "help-finger", "help-aus");
   document.body.classList.add("help-" + S.help);
   document.querySelectorAll("[data-help]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.help === S.help)));
-  $("#helpNote").textContent = S.help === "voll" ? (CLASSIC ? "Zeigt die nächste Taste auf der Tastatur. Gut" : "Zeigt die nächste Taste auf der Defy. Gut") + " zum Einstieg in eine neue Stufe."
-    : S.help === "finger" ? "Zeigt nur noch den Finger. Die Taste musst du selbst finden."
-    : "Keine Hilfe. So tippst du später im Alltag: ohne hinzusehen.";
+  $("#helpNote").textContent = S.help === "voll" ? tr((CLASSIC ? "Zeigt die nächste Taste auf der Tastatur. Gut" : "Zeigt die nächste Taste auf der Defy. Gut") + " zum Einstieg in eine neue Stufe.", "Shows the next key on the keyboard. Good for starting a new level.")
+    : S.help === "finger" ? tr("Zeigt nur noch den Finger. Die Taste musst du selbst finden.", "Shows only the finger. You find the key yourself.")
+    : tr("Keine Hilfe. So tippst du später im Alltag: ohne hinzusehen.", "No help. This is how you will type every day: without looking.");
 }
 
 // ---------- Bedienung ----------
@@ -1828,12 +2145,12 @@ $("#btnAgain").addEventListener("click", () => newRound());
 $("#histFilter").addEventListener("change", (e) => { S.histFilter = e.target.value; saveStore(); renderHistory(); });
 function copyCsv() {
   const lines = ["Datum;Stufe;Anschlaege pro Minute;Woerter pro Minute;Genauigkeit;Sekunden;Fehlanschlaege;Bestanden"].concat(
-    histRows().map((h) => [new Date(h.t).toLocaleString("de-DE"), h.lvl, h.apm, Math.round(h.apm / 5), fmt(h.acc, 1), h.secs ?? "", h.wrong ?? "",
+    histRows().map((h) => [new Date(h.t).toLocaleString(LOC), h.lvl, h.apm, Math.round(h.apm / 5), fmt(h.acc, 1), h.secs ?? "", h.wrong ?? "",
       (h.ok ?? (h.acc >= ACC_GOAL() && h.apm >= LEVELS[h.lvl - 1].goal)) ? "ja" : "nein"].join(";")));
   const btn = $("#btnCsv");
   const done = (t) => { btn.textContent = t; toast(t); setTimeout(() => { btn.textContent = "Als Tabelle kopieren"; }, 2000); };
-  try { navigator.clipboard.writeText(lines.join("\n")).then(() => done("Verlauf kopiert"), () => done("Kopieren nicht möglich")); }
-  catch (err) { done("Kopieren nicht möglich"); }
+  try { navigator.clipboard.writeText(lines.join("\n")).then(() => done(tr("Verlauf kopiert", "History copied")), () => done(tr("Kopieren nicht möglich", "Copying not possible"))); }
+  catch (err) { done(tr("Kopieren nicht möglich", "Copying not possible")); }
 }
 $("#btnCsv").addEventListener("click", copyCsv);
 function acceptRec() {
@@ -1856,7 +2173,7 @@ function toast(msg) {
 }
 function goLevel(n) {
   if (n < 1 || n > LEVELS.length) return;
-  if (n > S.unlocked) { toast(`Stufe ${n} ist noch gesperrt. Frei sind die Stufen 1 bis ${S.unlocked}.`); return; }
+  if (n > S.unlocked) { toast(tr(`Stufe ${n} ist noch gesperrt. Frei sind die Stufen 1 bis ${S.unlocked}.`, `Level ${n} is still locked. Levels 1 to ${S.unlocked} are unlocked.`)); return; }
   S.mode = "stufe"; S.level = n; saveStore(); renderLevels(); newRound();
 }
 function cycleHelp() {
@@ -1864,14 +2181,14 @@ function cycleHelp() {
   S.help = order[(order.indexOf(S.help) + 1) % order.length];
   saveStore(); renderHelp(); updateMenuHelp();
   if (R && !R.done) markCurrent();
-  toast(`Hilfe: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"}`);
+  toast(`${tr("Hilfe", "Help")}: ${S.help === "voll" ? tr("Taste zeigen", "Show key") : S.help === "finger" ? tr("Nur Finger", "Finger only") : tr("Aus", "Off")}`);
 }
 function cycleFilter() {
   const opts = [...$("#histFilter").options].map((o) => o.value);
   const i = opts.indexOf(S.histFilter || "all");
   S.histFilter = opts[(i + 1) % opts.length];
   saveStore(); renderHistory();
-  toast(`Verlauf: ${$("#histFilter").selectedOptions[0].textContent}`);
+  toast(`${tr("Verlauf", "History")}: ${$("#histFilter").selectedOptions[0].textContent}`);
 }
 const jump = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
 // ---------- Tastenbelegung anpassen ----------
@@ -2172,11 +2489,19 @@ function renderBookInfo() {
   const b = BK.cur, { k, a } = BK.at, kap = b.kapitel[k], st = bookPos(b.id);
   const name = /^(Teil \d+|Text)$/.test(kap.titel) ? "" : ` (${escH(kap.titel)})`;
   $("#lvlTitle").textContent = b.titel;
-  $("#lvlGoal").innerHTML = `${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`;
-  const sum = st.n ? ` In diesem Buch bisher: ${fmt(st.f || 0)} Fehler in ${fmt(st.n)} ${st.n === 1 ? "Abschnitt" : "Abschnitten"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % Genauigkeit.` : "";
-  const regel = ` Weiter geht es mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen.`;
+  $("#lvlGoal").innerHTML = tr(`${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`,
+    `${escH(b.autor)} · chapter ${k + 1} of ${b.kapitel.length}${name} · passage ${a + 1} of ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % of the book`);
+  const sum = st.n ? tr(` In diesem Buch bisher: ${fmt(st.f || 0)} Fehler in ${fmt(st.n)} ${st.n === 1 ? "Abschnitt" : "Abschnitten"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % Genauigkeit.`,
+    ` In this book so far: ${fmt(st.f || 0)} errors in ${fmt(st.n)} ${st.n === 1 ? "passage" : "passages"}, ${fmt((st.z / (st.z + st.f)) * 100, 1)} % accuracy.`) : "";
+  const regel = tr(` Weiter geht es mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen.`, ` You move on with at most ${100 - ACC_GOAL()} errors per 100 characters.`);
+  if (EN) { $("#lvlNote").textContent = BK.last
+    ? `Last passage: ${BK.last.wrong} errors, ${fmt(BK.last.acc, 1)} % accuracy, ${BK.last.perfect} of ${BK.last.saetze} sentences error-free${BK.last.nochmal ? ", too many errors: once more" : ""}.${sum}${regel}`
+    : S.voice.mode === "abschnitt" ? `Listen to the passage first, then type it.${regel} Then you hear the next passage.${sum} Esc opens the menu, then U for the books.`
+    : `Error-free sentences play as an audio drama, with one error they are only read plainly, with more they stay silent.${regel}${sum} Esc opens the menu, then U for the books.`; }
+  else
   $("#lvlNote").textContent = BK.last
     ? `Letzter Abschnitt: ${BK.last.wrong} Fehler, ${fmt(BK.last.acc, 1)} % Genauigkeit, ${BK.last.perfect} von ${BK.last.saetze} Sätzen fehlerfrei${BK.last.nochmal ? ", zu viele Fehler: noch einmal" : ""}.${sum}${regel}`
+    : S.voice.mode === "abschnitt" ? `Erst zuhören, dann tippen.${regel} Dann hörst du den nächsten Abschnitt.${sum} Esc öffnet das Menü, dort U für die Bücher.`
     : `Fehlerfreie Sätze kommen als Hörspiel, mit einem Fehler nur schlicht vorgelesen, mit mehr bleiben sie still.${regel}${sum} Esc öffnet das Menü, dort U für die Bücher.`;
 }
 // Abschnitt fertig: Stand merken und ohne Ergebnisseite weiter, damit der Lesefluss bleibt
@@ -2188,7 +2513,7 @@ function finishPassage(now) {
   if (BK.last.nochmal) {                 // zu viele Fehler: derselbe Abschnitt noch einmal, der Stand bleibt
     S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
     saveStore(); renderWeak(); renderToday(); newRound();
-    $("#satzInfo").innerHTML = `<b class="retry">Zu viele Fehler: ${BK.last.wrong} (erlaubt ${erlaubt}).</b> Dieser Abschnitt kommt noch einmal.`;
+    $("#satzInfo").innerHTML = tr(`<b class="retry">Zu viele Fehler: ${BK.last.wrong} (erlaubt ${erlaubt}).</b> Dieser Abschnitt kommt noch einmal.`, `<b class="retry">Too many errors: ${BK.last.wrong} (allowed ${erlaubt}).</b> This passage comes again.`);
     return;
   }
   let k = BK.at.k, a = BK.at.a + 1;
@@ -2200,7 +2525,7 @@ function finishPassage(now) {
   if (k >= b.kapitel.length) {            // letzte Seite: zurück zu den Stufen, die Auswahl zeigt das Buch als gelesen
     R.done = true;
     S.mode = "stufe"; saveStore(); renderLevels(); newRound(); openBooks();
-    toast(`„${b.titel}“ ist zu Ende gelesen.`);
+    toast(tr(`„${b.titel}“ ist zu Ende gelesen.`, `You have finished “${b.titel}”.`));
     return;
   }
   newRound();
@@ -2214,7 +2539,7 @@ function bookStep(d, chapter) {
     else if (a >= b.kapitel[k].abschnitte.length) { if (k === b.kapitel.length - 1) a -= 1; else { k += 1; a = 0; } }
   }
   const st = bookPos(b.id), mk = st.mk ?? st.k ?? 0, ma = st.ma ?? st.a ?? 0;   // vorspringen nur bis zum weitesten geschafften Abschnitt
-  if (k > mk || (k === mk && a > ma)) { k = mk; a = ma; toast(`Weiter geht es erst, wenn dieser Abschnitt mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen geschafft ist.`); }
+  if (k > mk || (k === mk && a > ma)) { k = mk; a = ma; toast(tr(`Weiter geht es erst, wenn dieser Abschnitt mit höchstens ${100 - ACC_GOAL()} Fehlern auf 100 Zeichen geschafft ist.`, `You can only move on once this passage is done with at most ${100 - ACC_GOAL()} errors per 100 characters.`)); }
   setBookPos(k, a); BK.last = null; newRound();
 }
 function openBook(id) {
@@ -2225,8 +2550,8 @@ function openBook(id) {
   }, () => {
     S.mode = "stufe"; saveStore(); renderLevels();
     if (!R) newRound();
-    const msg = isOwn(id) ? "Der eigene Text ist in diesem Browser nicht mehr gespeichert."
-      : "Das Buch konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite.";
+    const msg = isOwn(id) ? tr("Der eigene Text ist in diesem Browser nicht mehr gespeichert.", "Your own text is no longer stored in this browser.")
+      : tr("Das Buch konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite.", "The book could not be loaded. The books need a web server: python3 start.py or the online page.");
     if (BK.open) $("#bookInfo").textContent = msg; else toast(msg);
   });
 }
@@ -2236,16 +2561,16 @@ function renderBooks() {
   for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
   const entry = (b, i) => {
     const st = S.books[b.id], p = st ? st.p || 0 : 0, read = st && st.k >= b.kapitel;
-    const stand = !st ? "noch nicht begonnen" : read ? "zu Ende gelesen, Auswahl beginnt von vorn"
-      : `${pct(p)} % gelesen, weiter in Kapitel ${st.k + 1} von ${b.kapitel}`;
+    const stand = !st ? tr("noch nicht begonnen", "not started yet") : read ? tr("zu Ende gelesen, Auswahl beginnt von vorn", "finished; choosing it starts again from the beginning")
+      : tr(`${pct(p)} % gelesen, weiter in Kapitel ${st.k + 1} von ${b.kapitel}`, `${pct(p)} % read, continue in chapter ${st.k + 1} of ${b.kapitel}`);
     const meta = isOwn(b.id)
-      ? `Eigener Text, nur in diesem Browser · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`
-      : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? "Deutsch" : "Englisch"} · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten` +
-        (b.ton ? ` · eingesprochen` : "") + (missingChars(b.sprache).length ? ` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>` : "");
+      ? tr(`Eigener Text, nur in diesem Browser · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`, `Your own text, only in this browser · ${fmt(b.zeichen)} characters in ${fmt(b.abschnitte)} passages`)
+      : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? tr("Deutsch", "German") : tr("Englisch", "English")} · ${fmt(b.zeichen)} ${tr("Zeichen in", "characters in")} ${fmt(b.abschnitte)} ${tr("Abschnitten", "passages")}` +
+        (b.hoerspiel ? tr(` · Hörspiel`, ` · audio drama`) : b.ton ? tr(` · eingesprochen`, ` · narrated`) : "") + (missingChars(b.sprache).length ? tr(` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>`, ` · <b>missing on this layout: ${missingChars(b.sprache).join(" ")}</b>`) : "");
     return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
       <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
       <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
-      isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">Entfernen</button></p>` : ""}</li>`;
+      isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
   };
   const books = (BK.list || []).filter((b) => b.sprache === S.lang), own = BK.own || [];
   $("#bookList").innerHTML = books.map(entry).join("");
@@ -2259,11 +2584,12 @@ function openBooks() {
   $("#menu").hidden = true;
   BK.open = true; $("#books").hidden = false; syncFull();
   renderBooks();
-  $("#bookInfo").textContent = BK.list ? "" : "Bücherliste wird geladen …";
+  $("#bookInfo").textContent = BK.list ? "" : tr("Bücherliste wird geladen …", "Loading the book list …");
   loadBookList().then(() => {
     renderBooks();
-    $("#bookInfo").innerHTML = `Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`;
-  }, () => { renderBooks(); $("#bookInfo").textContent = "Die Bücherliste konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite. Eigene Texte gehen trotzdem."; });
+    $("#bookInfo").innerHTML = tr(`Alle Bücher sind gemeinfrei. Quelle und Lizenz je Buch: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typografische Zeichen sind durch die Zeichen deiner Tastatur ersetzt.`,
+      `All books are in the public domain. Source and licence of each book: <a href="${BOOK_DIR}QUELLEN.md" target="_blank" rel="noopener">buecher/QUELLEN.md</a>. Typographic characters are replaced by the characters of your keyboard.`);
+  }, () => { renderBooks(); $("#bookInfo").textContent = tr("Die Bücherliste konnte nicht geladen werden. Die Bücher brauchen einen Webserver: python3 start.py oder die Online-Seite. Eigene Texte gehen trotzdem.", "The book list could not be loaded. The books need a web server: python3 start.py or the online page. Your own texts still work."); });
 }
 function closeBooks(quiet) {
   if (!BK.open) return;
@@ -2369,12 +2695,12 @@ function txFremd(raw) {
   for (const [ch, k] of [...count].sort((a, b) => b[1] - a[1])) {
     const to = txSauber("a" + ch + "a").slice(1, -1);
     n += k;
-    if (to.trim() || /\s/.test(ch) || to === " ") { ersetzt += k; if (bsp.length < 5 && to.trim()) bsp.push(`${ch} wird ${to.trim()}`); }
+    if (to.trim() || /\s/.test(ch) || to === " ") { ersetzt += k; if (bsp.length < 5 && to.trim()) bsp.push(tr(`${ch} wird ${to.trim()}`, `${ch} becomes ${to.trim()}`)); }
     else { entfernt += k; if (weg.length < 5 && ch.trim() && !/\p{C}/u.test(ch)) weg.push(ch); }
   }
-  if (!n) return "Alle Zeichen liegen auf deiner Tastatur.";
-  return `${fmt(n)} Zeichen lagen nicht auf deiner Tastatur: ${fmt(ersetzt)} ersetzt${bsp.length ? " (" + bsp.join(", ") + ")" : ""}, ` +
-    `${fmt(entfernt)} entfernt${weg.length ? " (" + weg.join(" ") + ")" : entfernt ? " (unsichtbare Zeichen)" : ""}.`;
+  if (!n) return tr("Alle Zeichen liegen auf deiner Tastatur.", "All characters are on your keyboard.");
+  return tr(`${fmt(n)} Zeichen lagen nicht auf deiner Tastatur: ${fmt(ersetzt)} ersetzt`, `${fmt(n)} characters were not on your keyboard: ${fmt(ersetzt)} replaced`) + `${bsp.length ? " (" + bsp.join(", ") + ")" : ""}, ` +
+    `${fmt(entfernt)} ${tr("entfernt", "removed")}${weg.length ? " (" + weg.join(" ") + ")" : entfernt ? tr(" (unsichtbare Zeichen)", " (invisible characters)") : ""}.`;
 }
 const TX_KAPITEL = /^(?:(?:kapitel|chapter|teil|part|buch|book)\s+\S+.{0,60}|\S+ (?:kapitel|buch|teil)\.?|[IVXLC]+\.?)$/i;
 // Macht aus rohem Text Kapitel mit Abschnitten; gibt zwischendurch den Browser frei, damit die Seite bei großen Dateien bedienbar bleibt
@@ -2438,26 +2764,27 @@ async function ownAdd() {
   try {
     let raw = $("#ownText").value;
     if (file) {
-      if (file.size > TX_LIMIT * 4) { say(`Die Datei ist zu groß (höchstens ${fmt(TX_LIMIT)} Zeichen).`, true); return; }
+      if (file.size > TX_LIMIT * 4) { say(tr(`Die Datei ist zu groß (höchstens ${fmt(TX_LIMIT)} Zeichen).`, `The file is too large (at most ${fmt(TX_LIMIT)} characters).`), true); return; }
       const buf = await file.arrayBuffer();
       raw = new TextDecoder("utf-8").decode(buf);
       if (raw.includes("\ufffd")) raw = new TextDecoder("windows-1252").decode(buf);     // ältere Windows-Textdatei
     }
-    if (!raw.trim()) { say("Wähle eine .txt-Datei oder füge Text in das Feld ein.", true); return; }
-    if (raw.length > TX_LIMIT) { say(`Der Text hat ${fmt(raw.length)} Zeichen, höchstens ${fmt(TX_LIMIT)} sind möglich.`, true); return; }
-    say("Text wird vorbereitet …");
-    const kapitel = await txBuild(raw, S.lang, (teil) => say(`Text wird vorbereitet … ${Math.round(teil * 100)} %`));
+    if (!raw.trim()) { say(tr("Wähle eine .txt-Datei oder füge Text in das Feld ein.", "Choose a .txt file or paste text into the field."), true); return; }
+    if (raw.length > TX_LIMIT) { say(tr(`Der Text hat ${fmt(raw.length)} Zeichen, höchstens ${fmt(TX_LIMIT)} sind möglich.`, `The text has ${fmt(raw.length)} characters; at most ${fmt(TX_LIMIT)} are possible.`), true); return; }
+    say(tr("Text wird vorbereitet …", "Preparing the text …"));
+    const kapitel = await txBuild(raw, S.lang, (teil) => say(`${tr("Text wird vorbereitet …", "Preparing the text …")} ${Math.round(teil * 100)} %`));
     const alle = kapitel.reduce((n, kap) => n + kap.abschnitte.length, 0);
-    if (!alle) { say("In diesem Text ist nichts, das sich auf deiner Tastatur tippen lässt.", true); return; }
+    if (!alle) { say(tr("In diesem Text ist nichts, das sich auf deiner Tastatur tippen lässt.", "There is nothing in this text that can be typed on your keyboard."), true); return; }
     const id = "eigen-" + Date.now().toString(36);
-    const titel = $("#ownTitle").value.trim() || (file ? file.name.replace(/\.[^.]+$/, "") : raw.trim().split(/\s+/).slice(0, 5).join(" ")) || "Eigener Text";
-    const meta = { id, titel, autor: "Eigener Text", sprache: S.lang, kapitel: kapitel.length, abschnitte: alle, t: Date.now(),
+    const titel = $("#ownTitle").value.trim() || (file ? file.name.replace(/\.[^.]+$/, "") : raw.trim().split(/\s+/).slice(0, 5).join(" ")) || tr("Eigener Text", "Own text");
+    const meta = { id, titel, autor: tr("Eigener Text", "Own text"), sprache: S.lang, kapitel: kapitel.length, abschnitte: alle, t: Date.now(),
       zeichen: kapitel.reduce((n, kap) => n + kap.abschnitte.reduce((x, t) => x + t.length, 0), 0), fremd: txFremd(raw) };
     await ownDb("readwrite", (m, t) => { m.put(meta); t.put({ id, titel, autor: meta.autor, sprache: meta.sprache, kapitel }); });
     BK.own = (BK.own || []).concat(meta);
     $("#ownText").value = ""; $("#ownTitle").value = ""; $("#ownFile").value = "";
     renderBooks();
-    say(`„${titel}“ ist übernommen: ${fmt(meta.zeichen)} Zeichen in ${fmt(alle)} Abschnitten, ${kapitel.length} Kapitel. ${meta.fremd} Wähle ihn oben in der Liste.`);
+    say(tr(`„${titel}“ ist übernommen: ${fmt(meta.zeichen)} Zeichen in ${fmt(alle)} Abschnitten, ${kapitel.length} Kapitel. ${meta.fremd} Wähle ihn oben in der Liste.`,
+      `“${titel}” has been added: ${fmt(meta.zeichen)} characters in ${fmt(alle)} passages, ${kapitel.length} chapters. ${meta.fremd} Choose it in the list above.`));
   } catch (err) {
     say("Der Text konnte in diesem Browser nicht gespeichert werden (Speicher voll oder gesperrt).", true);
   } finally { BK.busy = false; }
@@ -2465,7 +2792,7 @@ async function ownAdd() {
 function ownRemove(id) {
   const meta = (BK.own || []).find((b) => b.id === id);
   if (!meta) return;
-  if (BK.delArm !== id) { BK.delArm = id; $("#ownInfo").textContent = `„${meta.titel}“ wirklich entfernen? Dann noch einmal auf Entfernen klicken. Text und Lesestand werden gelöscht.`; return; }
+  if (BK.delArm !== id) { BK.delArm = id; $("#ownInfo").textContent = tr(`„${meta.titel}“ wirklich entfernen? Dann noch einmal auf Entfernen klicken. Text und Lesestand werden gelöscht.`, `Really remove “${meta.titel}”? Then click Remove once more. The text and reading position will be deleted.`); return; }
   BK.delArm = null;
   ownDb("readwrite", (m, t) => { m.delete(id); t.delete(id); }).then(() => {
     BK.own = BK.own.filter((b) => b.id !== id); delete BK.data[id];
@@ -2474,19 +2801,20 @@ function ownRemove(id) {
     delete S.books[id];
     if (S.book === id) { S.book = null; if (S.mode === "buch") { S.mode = "stufe"; BK.cur = null; renderLevels(); newRound(); } }
     saveStore(); renderBooks();
-    $("#ownInfo").textContent = `„${meta.titel}“ ist entfernt.`;
+    $("#ownInfo").textContent = tr(`„${meta.titel}“ ist entfernt.`, `“${meta.titel}” has been removed.`);
   }, () => { $("#ownInfo").textContent = "Der Text konnte nicht entfernt werden."; });
 }
 function syncFull() { $(".work").classList.toggle("full", !$("#results").hidden || !$("#menu").hidden || !$("#books").hidden); }
 function updateMenuHelp() {
-  $("#menuUnit").textContent = `Einheit im Vergleich umschalten (jetzt: ${S.unit === "wpm" ? "WPM" : "Anschläge/min"})`;
-  $("#menuFocus").textContent = `Schwerpunkt umschalten (jetzt: ${focusName()})`;
+  const now = tr("jetzt", "now");
+  $("#menuUnit").textContent = `${tr("Einheit im Vergleich umschalten", "Switch the comparison unit")} (${now}: ${S.unit === "wpm" ? "WPM" : tr("Anschläge/min", "keystrokes/min")})`;
+  $("#menuFocus").textContent = `${tr("Schwerpunkt umschalten", "Switch focus")} (${now}: ${focusName()})`;
   const t = targetRef();
-  $("#menuTarget").textContent = `Ziel ändern (jetzt: ${t.short} ${t.apm} Anschläge/min)`;
-  $("#menuArrows").textContent = inBook() ? "Abschnitt zurück oder vor, mit Shift ein ganzes Kapitel" : "Stufe zurück oder vor";
-  $("#menuVoice").textContent = `Vorlesen umschalten (jetzt: ${VOICE_MODES[S.voice.mode]})`;
-  $("#menuAtmo").textContent = `Atmosphäre und Geräusche (jetzt: ${S.voice.atmo ? "an" : "aus"})`;
-  $("#menuHelp").textContent = `Hilfe umschalten (jetzt: ${S.help === "voll" ? "Taste zeigen" : S.help === "finger" ? "Nur Finger" : "Aus"})`;
+  $("#menuTarget").textContent = `${tr("Ziel ändern", "Change target")} (${now}: ${t.short} ${t.apm} ${tr("Anschläge/min", "keystrokes/min")})`;
+  $("#menuArrows").textContent = inBook() ? tr("Abschnitt zurück oder vor, mit Shift ein ganzes Kapitel", "Passage back or forward, with Shift a whole chapter") : tr("Stufe zurück oder vor", "Level back or forward");
+  $("#menuVoice").textContent = `${tr("Vorlesen umschalten", "Switch reading aloud")} (${now}: ${VOICE_MODES[S.voice.mode]})`;
+  $("#menuAtmo").textContent = `${tr("Atmosphäre und Geräusche", "Atmosphere and sounds")} (${now}: ${S.voice.atmo ? tr("an", "on") : tr("aus", "off")})`;
+  $("#menuHelp").textContent = `${tr("Hilfe umschalten", "Switch help")} (${now}: ${S.help === "voll" ? tr("Taste zeigen", "Show key") : S.help === "finger" ? tr("Nur Finger", "Finger only") : tr("Aus", "Off")})`;
 }
 function openMenu() {
   if (R && R.start && !R.done) R.pauseAt = performance.now();
@@ -2508,13 +2836,13 @@ function digitCommand(d) {
   if (digitBuf !== null) {
     clearTimeout(digitTimer);
     const n = digitBuf * 10 + d; digitBuf = null;
-    if (n >= 1 && n <= LEVELS.length) goLevel(n); else toast(`Stufe ${n} gibt es nicht, es gibt 1 bis ${LEVELS.length}.`);
+    if (n >= 1 && n <= LEVELS.length) goLevel(n); else toast(tr(`Stufe ${n} gibt es nicht, es gibt 1 bis ${LEVELS.length}.`, `There is no level ${n}; there are 1 to ${LEVELS.length}.`));
     return;
   }
   if (d === 0) return;
   if (d * 10 > LEVELS.length) { goLevel(d); return; }
   digitBuf = d;
-  toast(`Stufe ${d} … oder gleich eine zweite Ziffer für ${d}0 bis ${Math.min(d * 10 + 9, LEVELS.length)}`);
+  toast(tr(`Stufe ${d} … oder gleich eine zweite Ziffer für ${d}0 bis ${Math.min(d * 10 + 9, LEVELS.length)}`, `Level ${d} … or type a second digit right away for ${d}0 to ${Math.min(d * 10 + 9, LEVELS.length)}`));
   digitTimer = setTimeout(() => { digitBuf = null; goLevel(d); }, 700);
 }
 function sharedCommand(k) {
@@ -2535,6 +2863,7 @@ function sharedCommand(k) {
     case "u": return () => openBooks();
     case "a": return () => { cycleVoice(); updateMenuHelp(); };
     case "r": return () => { setAtmo(!S.voice.atmo); updateMenuHelp(); };
+    case "d": return () => setUi(EN ? "de" : "en");
   }
   return null;
 }
@@ -2587,10 +2916,13 @@ window.addEventListener("storage", (e) => {
 // ---------- Vorlesen (Stimme des Browsers, Web Speech API) ----------
 // Aus | Danach: jeder fertig getippte Satz wird vorgelesen (Hörbuch beim Tippen) | Vorher: der nächste Satz wird
 // vorgelesen, bevor du ihn tippst | Wort: jedes fertig getippte Wort. Tab liest den aktuellen Satz jederzeit vor.
-const VOICE_MODES = { aus: "Aus", nach: "Danach", vor: "Vorher", wort: "Wort" };
+// Abschnitt: jeder neue Buchabschnitt wird zuerst ganz vorgelesen (Hörspiel, wo eingesprochen), dann tippst du ihn;
+// wer ihn schafft, hört als Nächstes den neuen Abschnitt. Standard bei Büchern.
+const VOICE_MODES = EN ? { aus: "Off", abschnitt: "Passage", nach: "After", vor: "Before", wort: "Word" } : { aus: "Aus", abschnitt: "Abschnitt", nach: "Danach", vor: "Vorher", wort: "Wort" };
 const TTS = window.speechSynthesis || null;
 let voiceQueue = 0;
-if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "nach", rate: 1, names: {}, atmo: true };
+if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "abschnitt", rate: 1, names: {}, atmo: true, v: 2 };
+if (!S.voice.v) { if (S.voice.mode === "nach") S.voice.mode = "abschnitt"; S.voice.v = 2; }   // einmalig: alter Standard "Danach" wird "Abschnitt"
 if (S.voice.atmo === undefined) S.voice.atmo = true;
 S.voice.names = S.voice.names || {};
 // Satzgrenzen im Text: Satzzeichen (mit schließenden Anführungszeichen), danach Ende oder Leerzeichen und ein
@@ -2617,7 +2949,7 @@ function voicesFor(lang) {
   return TTS.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
 }
 function speak(txt, opts = {}) {
-  if (!TTS || !txt || !txt.trim()) return;
+  if (!TTS || !txt || !txt.trim()) { if (opts.onend) opts.onend(); return; }
   if (opts.cut || voiceQueue > 2) { TTS.cancel(); voiceQueue = 0; }
   const lang = voiceLang(), u = new SpeechSynthesisUtterance(txt.trim());
   u.lang = lang === "en" ? "en-GB" : "de-DE";
@@ -2625,7 +2957,7 @@ function speak(txt, opts = {}) {
   if (v) { u.voice = v; u.lang = v.lang; }
   u.rate = S.voice.rate || 1;
   voiceQueue += 1;
-  u.onend = u.onerror = () => { voiceQueue = Math.max(0, voiceQueue - 1); };
+  u.onend = u.onerror = () => { voiceQueue = Math.max(0, voiceQueue - 1); if (opts.onend) opts.onend(); };
   TTS.speak(u);
 }
 const sentIndexAt = (pos) => R.sents.findIndex(([a, b]) => pos >= a && pos < b);
@@ -2637,7 +2969,10 @@ function tonLaden(id) {
   const e = (BK.list || []).find((b) => b.id === id);
   if (isOwn(id) || id in TON || !e || !e.ton) return;
   TON[id] = null;
-  fetch(BOOK_DIR + "ton/" + id + "/index.json").then((r) => (r.ok ? r.json() : null)).then((j) => { TON[id] = j; renderVoice(); atmoUpdate(); }, () => {});
+  fetch(BOOK_DIR + "ton/" + id + "/index.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
+    TON[id] = j; renderVoice(); atmoUpdate();
+    if (R && R.passageWait && inBook() && BK.cur.id === id) { R.passageWait = false; speakPassage(); }   // Aufnahmen kamen nach dem Start
+  }, () => { if (R && R.passageWait) { R.passageWait = false; speakPassage(); } });
 }
 function satzKey(s) {                     // FNV-1a über die UTF-16-Zeichen, dazu die Länge
   let h = 0x811c9dc5;
@@ -2646,11 +2981,24 @@ function satzKey(s) {                     // FNV-1a über die UTF-16-Zeichen, da
 }
 const tonDatei = (txt) => { const t = inBook() && TON[BK.cur.id]; const f = t && t.saetze && t.saetze[satzKey(txt)]; return f ? `${BOOK_DIR}ton/${BK.cur.id}/${f}` : null; };
 const AUD = { el: null, q: [] };
-function stopAudio() { AUD.q = []; if (AUD.el) { AUD.el.onended = AUD.el.onerror = null; AUD.el.pause(); AUD.el = null; } }
+function markReading(i) {
+  if (!R || !R.spans) return;
+  for (const s of R.spans) s && s.classList.remove("reading");
+  if (i === undefined || !R.sents[i]) return;
+  const [a, b] = R.sents[i]; for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("reading");
+}
+function stopAudio() {
+  AUD.q = [];
+  if (AUD.el) { if (AUD.el.pause) { AUD.el.onended = AUD.el.onerror = null; AUD.el.pause(); } else if (TTS) { TTS.cancel(); voiceQueue = 0; } AUD.el = null; }
+  markReading();
+}
 function nextAudio() {
   const it = AUD.q.shift();
-  if (!it) { AUD.el = null; return; }
-  const a = new Audio(it.url), fallback = () => { if (AUD.el !== a) return; speak(it.txt); nextAudio(); };
+  if (!it) { AUD.el = null; markReading(); return; }
+  if (it.i !== undefined) markReading(it.i);
+  const sprich = () => { const tok = {}; AUD.el = tok; speak(it.txt, { onend: () => { if (AUD.el === tok) nextAudio(); } }); };
+  if (!it.url) { sprich(); return; }                    // nicht eingesprochen: Browserstimme, danach geht es weiter
+  const a = new Audio(it.url), fallback = () => { if (AUD.el !== a) return; sprich(); };
   a.playbackRate = S.voice.rate || 1;
   AUD.el = a; a.onended = () => { if (AUD.el === a) nextAudio(); }; a.onerror = fallback;
   const p = a.play(); if (p && p.catch) p.catch(fallback);
@@ -2683,7 +3031,7 @@ function atmoUpdate() {
     if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); }    // vor dem ersten Tastendruck blockt der Browser: später erneut
   }
 }
-function setAtmo(on) { S.voice.atmo = on; saveStore(); renderVoice(); atmoUpdate(); toast(`Atmosphäre und Geräusche: ${on ? "an" : "aus"}`); }
+function setAtmo(on) { S.voice.atmo = on; saveStore(); renderVoice(); atmoUpdate(); toast(`${tr("Atmosphäre und Geräusche", "Atmosphere and sounds")}: ${on ? tr("an", "on") : tr("aus", "off")}`); }
 // Belohnung für sauberes Tippen: fehlerfrei = Hörspiel in voller Qualität, 1 Fehler = schlicht vorgelesen
 // (Browserstimme), 2 oder mehr Fehler = Stille. Die Unterstreichung zeigt es im Text: gold, grau, rot gepunktet.
 const satzStufe = (i) => { const w = R.sentWrong[i] || 0; return w === 0 ? "gold" : w === 1 ? "ok" : "still"; };
@@ -2694,7 +3042,16 @@ function satzFertig() {
   for (let j = a; j < b; j++) R.spans[j] && R.spans[j].classList.add("s-" + st);
   R.sentsDone += 1; if (st === "gold") R.perfect += 1;
   const w = R.sentWrong[i] || 0, hs = inBook() && TON[BK.cur.id] && TON[BK.cur.id].hoerspiel;
-  $("#satzInfo").innerHTML = st === "gold" ? `<b class="gold">Fehlerfrei.</b> ${hs ? "Der Satz kommt als Hörspiel." : "Der Satz wird vorgelesen."}`
+  if (S.voice.mode === "abschnitt") {
+    const rest = tr(`Zum nächsten Abschnitt (und zu seinem Vorlesen): höchstens ${100 - ACC_GOAL()} Fehler auf 100 Zeichen.`, `To unlock the next passage (and hear it): at most ${100 - ACC_GOAL()} errors per 100 characters.`);
+    $("#satzInfo").innerHTML = (st === "gold" ? `<b class="gold">${tr("Fehlerfrei.", "Error-free.")}</b> ` : `<b class="${st === "ok" ? "ok" : "still"}">${w} ${w === 1 ? tr("Fehler", "error") : tr("Fehler", "errors")}.</b> `) + rest;
+    return;
+  }
+  $("#satzInfo").innerHTML = EN
+    ? (st === "gold" ? `<b class="gold">Error-free.</b> ${hs ? "The sentence plays as an audio drama." : "The sentence is read aloud."}`
+      : st === "ok" ? `<b class="ok">1 error.</b> The sentence is only read plainly${hs ? ", without the audio drama" : ""}.`
+      : `<b class="still">${w} errors.</b> This sentence stays silent. Error-free earns ${hs ? "the audio drama" : "the voice"}.`)
+    : st === "gold" ? `<b class="gold">Fehlerfrei.</b> ${hs ? "Der Satz kommt als Hörspiel." : "Der Satz wird vorgelesen."}`
     : st === "ok" ? `<b class="ok">1 Fehler.</b> Der Satz wird nur schlicht vorgelesen${hs ? ", ohne Hörspiel" : ""}.`
     : `<b class="still">${w} Fehler.</b> Dieser Satz bleibt still. Fehlerfrei gibt es ${hs ? "das Hörspiel" : "die Stimme"}.`;
 }
@@ -2703,8 +3060,22 @@ function belohnen(i) {
   if (st === "gold") speakSentence(i);
   else if (st === "ok") speak(R.text.slice(a, b));
 }
+function speakPassage() {
+  if (!R || !R.sents.length) return;
+  stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; }
+  AUD.q = R.sents.map(([a, b], i) => { const txt = R.text.slice(a, b); return { url: tonDatei(txt), txt, i }; });
+  nextAudio();
+}
 function voiceRoundStart() {
   atmoUpdate();
+  if (S.voice.mode === "abschnitt") {
+    if (!inBook() || !R || !R.sents.length) { stopAudio(); return; }
+    if (BK.last && BK.last.nochmal) { stopAudio(); return; }      // Wiederholung: schon gehört, Tab liest den Satz
+    const e = (BK.list || []).find((b) => b.id === BK.cur.id);
+    if (e && e.ton && !TON[BK.cur.id] && !isOwn(BK.cur.id)) { stopAudio(); R.passageWait = true; tonLaden(BK.cur.id); return; }
+    speakPassage();
+    return;
+  }
   if (S.voice.mode !== "vor" || !R || !R.sents.length) return;
   const i = Math.max(0, sentIndexAt(R.pos));
   R.spoke.add(i); speakSentence(i, { cut: true });
@@ -2726,11 +3097,12 @@ function voiceAfterChar() {
   const i = R.sents.findIndex(([, b]) => b === p);
   if (i < 0) return;
   if (m === "nach") belohnen(i);
+  // Modus Abschnitt: der Abschnitt wurde vorher gehört; der Satz wird nur bewertet (Unterstreichung, Hinweis)
   else if (m === "vor" && i + 1 < R.sents.length && !R.spoke.has(i + 1)) { R.spoke.add(i + 1); speakSentence(i + 1); }
 }
 function speakCurrent() {
   if (!R || !R.sents.length) return;
-  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast("Dieser Browser kann nicht vorlesen."); return; }
+  if (!TTS && !(inBook() && TON[BK.cur.id])) { toast(tr("Dieser Browser kann nicht vorlesen.", "This browser cannot read aloud.")); return; }
   speakSentence(Math.max(0, sentIndexAt(Math.min(R.pos, R.text.length - 1))), { cut: true });
 }
 function setVoiceMode(mode) {
@@ -2738,23 +3110,34 @@ function setVoiceMode(mode) {
   if (TTS) { TTS.cancel(); voiceQueue = 0; }
   stopAudio(); atmoUpdate();
   if (mode === "vor" && R && !R.done) { R.spoke.clear(); voiceRoundStart(); }
+  if (mode === "abschnitt" && R && !R.done && inBook()) speakPassage();
 }
 function cycleVoice() {
   const keys = Object.keys(VOICE_MODES);
   setVoiceMode(keys[(keys.indexOf(S.voice.mode) + 1) % keys.length]);
-  toast(`Vorlesen: ${VOICE_MODES[S.voice.mode]}`);
+  toast(`${tr("Vorlesen", "Read aloud")}: ${VOICE_MODES[S.voice.mode]}`);
 }
 function renderVoice() {
   document.querySelectorAll("[data-voice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.voice === S.voice.mode)));
   $("#voiceRate").value = S.voice.rate || 1;
   $("#atmoOn").checked = !!S.voice.atmo;
   const lang = voiceLang(), sel = $("#voiceName"), list = voicesFor(lang);
-  sel.innerHTML = `<option value="">Standard (${lang === "en" ? "Englisch" : "Deutsch"})</option>` +
+  sel.innerHTML = `<option value="">${tr("Standard", "Default")} (${lang === "en" ? tr("Englisch", "English") : tr("Deutsch", "German")})</option>` +
     list.map((v) => `<option value="${escH(v.name)}">${escH(v.name)}</option>`).join("");
   sel.value = list.some((v) => v.name === S.voice.names[lang]) ? S.voice.names[lang] : "";
   const m = S.voice.mode;
+  if (EN) { $("#voiceNote").textContent = !TTS ? "This browser cannot read aloud."
+    : (m === "abschnitt" ? "Each new book passage is read aloud first, then you type it. Pass it and you hear the next one. Tab reads the current sentence."
+      : m === "aus" ? "No reading aloud. Tab still reads the current sentence."
+      : m === "nach" ? "Every sentence you have finished typing is read aloud: an audiobook while you type."
+      : m === "vor" ? "The next sentence is read aloud before you type it."
+      : "Every finished word is read aloud.") +
+      (inBook() && TON[BK.cur.id] ? ` This book is narrated (${Object.keys(TON[BK.cur.id].saetze || {}).length} sentences, narrator and characters with their own voices); where a sentence is missing, the browser reads.` : "") +
+      (TTS && !list.length ? ` No ${lang === "en" ? "English" : "German"} voice installed; the browser uses its default voice.` : "") +
+      (TTS ? " Key A in the menu switches." : ""); return; }
   $("#voiceNote").textContent = !TTS ? "Dieser Browser kann nicht vorlesen."
-    : (m === "aus" ? "Kein Vorlesen. Tab liest trotzdem den aktuellen Satz vor."
+    : (m === "abschnitt" ? "Jeder neue Buchabschnitt wird zuerst vorgelesen, dann tippst du ihn. Schaffst du ihn, hörst du den nächsten. Tab liest den aktuellen Satz."
+      : m === "aus" ? "Kein Vorlesen. Tab liest trotzdem den aktuellen Satz vor."
       : m === "nach" ? "Jeder Satz, den du fertig getippt hast, wird vorgelesen: Hörbuch beim Tippen."
       : m === "vor" ? "Der nächste Satz wird vorgelesen, bevor du ihn tippst."
       : "Jedes fertig getippte Wort wird vorgelesen.") +

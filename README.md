@@ -125,5 +125,5 @@ Unter [`taletyper/`](https://mendeltem.github.io/defy-tipptrainer/taletyper/) li
 Länder-Tastaturen (DE, UK, US, FR, ES), Start mit der Bücherwahl, Buch-Themen, Pride and Prejudice Kapitel 1 bis 3
 als Hörspiel mit Figurenstimmen und CC0-Geräuschen. Fehler statt Tempo: Ein fehlerfreier Satz kommt als Hörspiel,
 mit einem Fehler schlicht vorgelesen, mit mehr Fehlern gar nicht; ein Abschnitt mit zu vielen Fehlern kommt noch
-einmal. Sie nutzt dieselben Bücher unter `buecher/` (Hörspiel-Skripte in `buecher/hoerspiel/`, Erzeugung mit
+einmal. Bei Büchern wird jeder neue Abschnitt zuerst vorgelesen (Hörspiel, wo eingesprochen), dann getippt; wer ihn schafft, hört den nächsten. Die Bedienung gibt es auf Deutsch und Englisch (Knopf DE/EN oben, Taste D im Menü), die Übungstexte der Stufen folgen der gewählten Sprache. Sie nutzt dieselben Bücher unter `buecher/` (Hörspiel-Skripte in `buecher/hoerspiel/`, Erzeugung mit
 `buecher/hoerspiel.py`, Geräusche mit `buecher/geraeusche.py`).
