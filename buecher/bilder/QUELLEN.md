@@ -65,3 +65,9 @@ All files come from Wikimedia Commons. Each licence was checked on the file page
 | pipe-and-newspaper-1888.jpg | morning paper and pipe in the sitting room | Table Top with Pitcher, Pipe and New York Herald | William Michael Harnett | 1888 | Public domain (Wikimedia Commons: Public domain) | [link](https://commons.wikimedia.org/wiki/File:William_Michael_Harnett_Table_Top_with_Pitcher,_Pipe_and_New_York_Herald_1888.jpeg) |
 | pipe-and-mug.jpg | meerschaum pipe, a three-pipe problem | Still-life with Pipe and Mug | William Michael Harnett | c. 1880s | CC0 (Wikimedia Commons: CC0) | [link](https://commons.wikimedia.org/wiki/File:%27Still-life_with_Pipe_and_Mug%27_by_William_Michael_Harnett,_Cincinnati_Art_Museum.JPG) |
 | old-violin-1886.jpg | Holmes's violin | The Old Violin | William Michael Harnett | 1886 | CC0 (Wikimedia Commons: CC0) | [link](https://commons.wikimedia.org/wiki/File:William_Michael_Harnett,_The_Old_Violin,_1886,_NGA_79531.jpg) |
+
+## Selbst erzeugte Raumbilder
+
+Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-diffusion.cpp auf der CPU, 8 Schritte, ohne Personen. Die Bilder stehen unter CC0.
+
+- `austen-pride/longbourn-wohnzimmer.jpg`
