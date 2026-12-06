@@ -71,3 +71,4 @@ All files come from Wikimedia Commons. Each licence was checked on the file page
 Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-diffusion.cpp auf der CPU, 8 Schritte, ohne Personen. Die Bilder stehen unter CC0.
 
 - `austen-pride/longbourn-wohnzimmer.jpg`
+- `austen-pride/longbourn-fruehstueck.jpg`

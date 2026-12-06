@@ -32,8 +32,8 @@
   {
    "ab": 12,
    "a": 0,
-   "bild": "folding-fan-1800.jpg",
-   "art": "objekt"
+   "bild": "longbourn-fruehstueck.jpg",
+   "art": "raum"
   },
   {
    "ab": 16,
@@ -46,6 +46,12 @@
    "a": 0,
    "bild": "pedal-harp-1800.jpg",
    "art": "objekt"
+  },
+  {
+   "ab": 18,
+   "a": 0,
+   "bild": "longbourn-fruehstueck.jpg",
+   "art": "raum"
   },
   {
    "ab": 19,
@@ -119,6 +125,12 @@
    "ab": 55,
    "a": 0,
    "bild": "wivenhoe-park-1816.jpg"
+  },
+  {
+   "ab": 56,
+   "a": 0,
+   "bild": "longbourn-fruehstueck.jpg",
+   "art": "raum"
   },
   {
    "ab": 58,
