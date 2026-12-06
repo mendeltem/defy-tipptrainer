@@ -995,6 +995,25 @@ function layoutRows(id) {
     { y: 387, x: 400, keys: [["lp", 1.25, ka("Shift", 0, 0, 0, "LS")], ...L[3], ["rp", 2.75, ka("Shift", 0, 0, 0, "RS")]] },
   ];
 }
+// Tippen nach Tastenposition: die Seite liest e.code (die physische Taste) und nimmt das Zeichen aus dem gewählten Layout.
+// So stimmt es auch, wenn das Betriebssystem auf eine andere Belegung eingestellt ist (deutsche Tastatur, System englisch).
+const CODE_ROWS = [
+  "Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal",
+  "KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight",
+  "KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Backslash",
+  "IntlBackslash KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash"].map((r) => r.split(" "));
+const CODE_CHAR = {};
+LAYOUTS[LAYOUT_ID].rows.forEach((r, ri) => r.split("¦").forEach((t, i) => {
+  const c = CODE_ROWS[ri][i]; if (c) CODE_CHAR[c] = t.split(" ").map((x) => (x === "_" || x === undefined ? null : x));
+}));
+function zeichenAusCode(e) {
+  const z = e.code && CODE_CHAR[e.code]; if (!z) return null;
+  const gs = (m) => e.getModifierState && e.getModifierState(m);
+  if (gs("AltGraph") || (e.ctrlKey && e.altKey)) return z[2];
+  let shift = e.shiftKey;
+  if (z[0] && /^\p{L}$/u.test(z[0]) && gs("CapsLock")) shift = !shift;
+  return shift ? z[1] : z[0];
+}
 // Position (Spalte) jedes Zeichens auf dem deutschen Layout: daran hängen die Stufen (chars in LEVELS sind deutsch)
 const DE_POS = {};
 layoutRows("de").flatMap((r) => r.keys).forEach(([, , key], ci) => { if (key.b) DE_POS[key.b] = ci; });
@@ -3010,7 +3029,7 @@ window.addEventListener("keydown", (e) => {
     if (k === "Escape") cmd = openMenu;
     else if (k === "Enter" && inBook() && !inControl) cmd = neustartAbschnitt;   // Häppchen sofort von vorn, Fehler auf null
     else if (k === "Tab" && !e.shiftKey && !inControl) cmd = speakCurrent;
-    else if (k.length === 1) { e.preventDefault(); handleChar(k); return; }
+    else if (k.length === 1) { e.preventDefault(); handleChar(zeichenAusCode(e) || k); return; }
   } else if (mode === "menu") {
     if (k === "Escape" || k === "Enter") cmd = closeMenu;
     else if (k.toLowerCase() === "n") cmd = () => newRound();
