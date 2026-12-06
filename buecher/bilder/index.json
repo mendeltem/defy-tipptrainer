@@ -27,7 +27,8 @@
   {
    "ab": 6,
    "a": 0,
-   "bild": "flower-garden-1815.jpg"
+   "bild": "landstrasse.jpg",
+   "art": "raum"
   },
   {
    "ab": 7,
@@ -72,6 +73,12 @@
    "art": "raum"
   },
   {
+   "ab": 26,
+   "a": 0,
+   "bild": "landstrasse.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 27,
    "a": 0,
    "bild": "hunsford-pfarrhaus.jpg",
@@ -111,6 +118,12 @@
    "ab": 39,
    "a": 0,
    "bild": "longbourn-wohnzimmer.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 41,
+   "a": 0,
+   "bild": "landstrasse.jpg",
    "art": "raum"
   },
   {
@@ -183,6 +196,12 @@
    "ab": 56,
    "a": 0,
    "bild": "longbourn-fruehstueck.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 57,
+   "a": 0,
+   "bild": "landstrasse.jpg",
    "art": "raum"
   },
   {
