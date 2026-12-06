@@ -102,6 +102,12 @@
    "art": "raum"
   },
   {
+   "ab": 38,
+   "a": 0,
+   "bild": "gasthof.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 39,
    "a": 0,
    "bild": "longbourn-wohnzimmer.jpg",
@@ -114,9 +120,21 @@
    "art": "raum"
   },
   {
+   "ab": 43,
+   "a": 0,
+   "bild": "gasthof.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 44,
    "a": 0,
    "bild": "pemberley-salon.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 45,
+   "a": 0,
+   "bild": "gasthof.jpg",
    "art": "raum"
   },
   {
