@@ -2532,7 +2532,7 @@ function renderBookInfo() {
   // Nur der letzte Abschnitt zählt hier, keine Summe über das ganze Buch (Nutzerwunsch 06.12.)
   const e = erlaubtFuer(R && R.text ? R.text.length : 100), L0 = BK.last;
   const regel = tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
-  const letzter = !L0 ? "" : L0.nochmal ? tr(`Zu viele Fehler (${L0.wrong}, erlaubt ${L0.erlaubt}): noch einmal.`, `Too many errors (${L0.wrong}, allowed ${L0.erlaubt}): once more.`)
+  const letzter = !L0 ? "" : L0.nochmal ? tr("Noch einmal, die Fehler zählen von vorn.", "Once more; errors count from zero.")
     : L0.wrong === 0 ? tr("Letzter Abschnitt fehlerfrei ✓", "Last passage error-free ✓") : tr(`Letzter Abschnitt geschafft, ${L0.wrong} Fehler.`, `Last passage done, ${L0.wrong} ${L0.wrong === 1 ? "error" : "errors"}.`);
   $("#lvlNote").textContent = (letzter || tr("Erst zuhören, dann tippen. Wer den Abschnitt schafft, hört den nächsten.", "Listen first, then type. Pass the passage and you hear the next one.")) + regel;
 }
@@ -2545,7 +2545,7 @@ function finishPassage(now) {
   if (BK.last.nochmal) {                 // zu viele Fehler: derselbe Abschnitt noch einmal, der Stand bleibt
     S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
     saveStore(); renderWeak(); renderToday(); newRound();
-    $("#satzInfo").innerHTML = tr(`<b class="retry">Zu viele Fehler: ${BK.last.wrong} (erlaubt ${erlaubt}).</b> Dieser Abschnitt kommt noch einmal.`, `<b class="retry">Too many errors: ${BK.last.wrong} (allowed ${erlaubt}).</b> This passage comes again.`);
+    $("#satzInfo").innerHTML = tr(`<b class="retry">Voriger Versuch: ${BK.last.wrong} Fehler (erlaubt ${erlaubt}).</b> Noch einmal, die Zählung beginnt neu.`, `<b class="retry">Last try: ${BK.last.wrong} errors (allowed ${erlaubt}).</b> Once more; counting starts fresh.`);
     return;
   }
   let k = BK.at.k, a = BK.at.a + 1;
@@ -3120,7 +3120,7 @@ function voiceRoundStart() {
 }
 function voiceAfterChar() {
   const m = S.voice.mode;
-  if (R.pos === 1) atmoUpdate();                       // erster Tastendruck: jetzt darf der Browser Ton abspielen
+  if (R.pos === 1) { atmoUpdate(); if (inBook() && $("#satzInfo").querySelector(".retry")) $("#satzInfo").innerHTML = ""; }   // Hinweis zum vorigen Versuch weg, sobald neu getippt wird                       // erster Tastendruck: jetzt darf der Browser Ton abspielen
   if (m === "aus" || !TTS) return;
   const p = R.pos, t = R.text;
   if (m === "wort") {
