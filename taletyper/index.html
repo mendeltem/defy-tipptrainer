@@ -1880,7 +1880,8 @@ if (CLASSIC) {
   const y0 = Math.min(...ys.map((v) => v[0])) - 12, y1 = Math.max(...ys.map((v) => v[1])) + 12;
   svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   svg.setAttribute("aria-label", tr(`Tastatur, ${LAYOUTS[LAYOUT_ID].name}, mit Fingerfarben`, `Keyboard, ${LAYOUTS[LAYOUT_ID].name}, with finger colours`));
-  $("#btnLayout").closest("section").hidden = true;
+  $("#btnLayout").hidden = true;                         // Bazecor-Belegung gibt es nur für die Defy; die Layoutwahl bleibt
+  if (STORY) { const ks = $("#layoutSel").closest("section"); $("#sidePanels").prepend(ks); }   // Tastatur zuerst in den Einstellungen
   const dtB = [...document.querySelectorAll("#menu dt")].find((d) => d.textContent.trim() === "B");
   if (dtB) { dtB.hidden = true; if (dtB.nextElementSibling) dtB.nextElementSibling.hidden = true; }
   const own = [...document.querySelectorAll(".history h3")].find((h) => h.textContent === "Eigene Tastenbelegung");
