@@ -2485,12 +2485,15 @@ if (!S.voice || !VOICE_MODES[S.voice.mode]) S.voice = { mode: "aus", rate: 1, na
 S.voice.names = S.voice.names || {};
 // Satzgrenzen im Text: Satzzeichen (mit schließenden Anführungszeichen), danach Ende oder Leerzeichen und ein
 // Großbuchstabe, eine Ziffer, ein Anführungszeichen oder ein Strich. So bleibt "am 3. mai" und "z. b." meist zusammen.
+const SATZ_ABK = /(?:^|[^\p{L}])(?:Mr|Mrs|Ms|Dr|St|Messrs|Mme|Mlle|Prof|Hr|Fr|Nr|No|Co|Jr|Sr|Capt|Col|Gen|Lt|Rev|Esq)$/u;
 function splitSentences(text) {
   const out = []; let from = 0;
   const re = /[.!?…:;]+["'»«“”‘’)\]]*(?=$| +["'»«“”‘’(\[\-–—]?[\p{Lu}\d])/gu;
   let m;
   while ((m = re.exec(text))) {
     if (m[0].startsWith(":") || m[0].startsWith(";")) continue;
+    if (m[0] === "." && SATZ_ABK.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;   // Mr. Bennet, Dr. Watson
+
     const end = m.index + m[0].length;
     if (text.slice(from, end).trim()) out.push([from, end]);
     from = end; while (text[from] === " ") from++;

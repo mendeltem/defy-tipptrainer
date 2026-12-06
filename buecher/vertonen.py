@@ -109,7 +109,9 @@ def laeufe(text, offen):
     """Teilt einen Abschnitt in Erzähl- und Redestücke: [(ist_rede, von, bis)]. Ein Anführungszeichen nach Leerzeichen
     oder am Anfang öffnet, sonst schließt es; steht das erste schließende vor jedem öffnenden, begann der Abschnitt in einer Rede."""
     out, von = [], 0
-    art = ["auf" if i == 0 or text[i - 1] in " (-" else "zu" for i, c in enumerate(text) if c == '"']
+    # öffnend: am Anfang oder nach Leerzeichen/Klammer/Strich UND vor einem Zeichen; sonst schließend ('gown -"' schließt)
+    art = ["auf" if (i == 0 or text[i - 1] in " (-") and i + 1 < len(text) and text[i + 1] != " " else "zu"
+           for i, c in enumerate(text) if c == '"']
     drin = art[0] == "zu" if art else offen
     j = 0
     for i, c in enumerate(text):

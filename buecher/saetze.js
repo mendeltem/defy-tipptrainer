@@ -2,7 +2,7 @@
 // Aufruf: node buecher/saetze.js buecher/<id>.json  ->  JSON [{k, a, s: [[von, bis], ...]}, ...]
 const fs = require("fs"), path = require("path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const a = html.indexOf("function splitSentences"), b = html.indexOf("const voiceLang");
+const a = html.indexOf("const SATZ_ABK"), b = html.indexOf("const voiceLang");   // Abkürzungsliste + splitSentences
 const splitSentences = new Function(html.slice(a, b) + "; return splitSentences;")();
 const buch = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const out = [];
