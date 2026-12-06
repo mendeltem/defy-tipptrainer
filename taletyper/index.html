@@ -335,6 +335,9 @@ body.help-aus .kb { opacity: .28; }
 .settings-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px;
   background: transparent; color: var(--ink); cursor: pointer; opacity: .8; }
 .settings-btn[aria-expanded="true"] { opacity: 1; background: var(--ink); color: var(--bg); }
+.reset-note { margin: 4px 0 0 34px; }
+.reset-note button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.reset-note button:hover, .reset-note button:focus-visible { color: var(--ink); border-color: var(--ink); }
 .save-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .save-btns button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
 .save-btns button:hover, .save-btns button:focus-visible { border-color: var(--ink); }
@@ -2558,6 +2561,16 @@ function bookText() {
   BK.at = { k, a };
   return b.kapitel[k].abschnitte[a];
 }
+// Geschichte von vorn: zweimal klicken; der neue Stand bekommt die jüngste Zeit, damit er beim Zusammenführen gewinnt
+function bookReset(id) {
+  if (BK.resetArm !== id) { BK.resetArm = id; renderBooks(); return; }
+  BK.resetArm = null;
+  S.books[id] = { k: 0, a: 0, mk: 0, ma: 0, p: 0, n: 0, z: 0, f: 0, ms: 0, t: Date.now() };
+  saveStore();
+  if (inBook() && BK.cur.id === id) { BK.last = null; newRound(); }
+  renderBooks();
+  toast(tr("Die Geschichte beginnt von vorn.", "The story starts over."));
+}
 function setBookPos(k, a, more) {
   const b = BK.cur;
   S.books[b.id] = { ...bookPos(b.id), ...more, k, a, t: Date.now(), p: Math.round(bookPercent(b, k, a) * 10) / 10 };
@@ -2642,6 +2655,7 @@ function renderBooks() {
     return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
       <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
       <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}</small></button>${
+      st && !isOwn(b.id) ? `<p class="reset-note"><button type="button" data-reset="${escH(b.id)}">${BK.resetArm === b.id ? tr("Wirklich von vorn? Noch einmal klicken", "Really start over? Click again") : tr("Von vorn beginnen", "Start over")}</button></p>` : ""}${
       isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
   };
   const books = (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)), own = BK.own || [];
@@ -2692,6 +2706,8 @@ function booksKey(e) {
 }
 $("#books").addEventListener("click", (e) => {
   const book = e.target.closest("[data-book]"), act = e.target.closest("[data-act]"), lang = e.target.closest("[data-lang]"), del = e.target.closest("[data-own-del]");
+  const reset = e.target.closest("[data-reset]");
+  if (reset) { bookReset(reset.dataset.reset); return; }
   if (del) ownRemove(del.dataset.ownDel);
   else if (book) openBook(book.dataset.book);
   else if (lang) setBookLang(lang.dataset.lang);
