@@ -272,6 +272,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
 .book { width: 100%; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; text-align: left; }
 .book .n { font: 600 14px/1.5 var(--font-mono); color: var(--muted); grid-row: span 3; }
+.book .cover { width: 92px; height: 92px; object-fit: cover; border-radius: 6px; display: block; filter: sepia(.25); }
+.story-only .book-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.story-only .book { padding: 12px; gap: 6px 14px; }
+.story-only .book b { font-size: 19px; }
 .book b { display: block; font: 700 16px/1.25 var(--font-display); }
 .book .meta { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
 .book small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
@@ -462,7 +466,7 @@ body:not(.in-book) .live .book-only { display: none; }
     <div class="brand">
       <span class="name">TaleTyper</span>
       <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
-      <a class="switch" id="btnBooksTop" href="#" data-buch>Bücher wählen (Esc, dann U)</a>
+      <a class="switch" id="btnBooksTop" href="#" data-buch>Hauptmenü</a>
       <button type="button" class="settings-btn" id="btnSettings" aria-expanded="false" aria-controls="sidePanels">Einstellungen</button>
       <span class="ui-lang" role="group" aria-label="Sprache der Seite"><button type="button" data-ui="de" lang="de">DE</button><button type="button" data-ui="en" lang="en">EN</button></span>
     </div>
@@ -524,7 +528,7 @@ body:not(.in-book) .live .book-only { display: none; }
         </dl>
       </div>
       <div class="books" id="books" hidden aria-label="Bücher">
-        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" class="own-toggle" id="btnOwn" aria-expanded="false">Eigener Text</button><button type="button" data-act="books-close">Schließen (Esc)</button></div>
+        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" class="own-toggle" id="btnOwn" aria-expanded="false">Eigener Text</button><button type="button" data-act="books-close">Zurück ins Buch</button></div>
         <p class="le-help">Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.</p>
         <div class="book-lang"><span>Sprache der Texte (S)</span>
           <div class="seg" role="group" aria-label="Sprache der Texte" id="bookLang">
@@ -750,7 +754,7 @@ const LOC = EN ? "en-GB" : "de-DE";
 function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l); S.zeigeDe = l === "de"; saveStore(); } catch (e) {} location.reload(); }   // DE zeigt auch die deutsche Übersetzung
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
-  "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
+  "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)", "Hauptmenü": "Main menu", "Zurück ins Buch": "Back to the book",
   "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
@@ -2809,6 +2813,7 @@ function openBook(id) {
   });
 }
 // Bücher der gewählten Sprache, danach die eigenen Texte; die Ziffern 1 bis 9 folgen dieser Reihenfolge
+const BUCHBILD = { "austen-pride": "square-piano-1797.jpg", "doyle-sherlock": "pipe-and-newspaper-1888.jpg" };   // Bild im Hauptmenü
 const bookEntries = () => (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)).concat(BK.own || []);
 function renderBooks() {
   for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
@@ -2821,7 +2826,7 @@ function renderBooks() {
       : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? tr("Deutsch", "German") : tr("Englisch", "English")} · ${fmt(b.zeichen)} ${tr("Zeichen in", "characters in")} ${fmt(b.abschnitte)} ${tr("Abschnitten", "passages")}` +
         (b.hoerspiel ? tr(` · Hörspiel`, ` · audio drama`) : b.ton ? tr(` · eingesprochen`, ` · narrated`) : "") + (missingChars(b.sprache).length ? tr(` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>`, ` · <b>missing on this layout: ${missingChars(b.sprache).join(" ")}</b>`) : "");
     return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
-      <span class="n">${i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
+      <span class="n">${STORY && BUCHBILD[b.id] ? `<img class="cover" alt="" src="${BOOK_DIR}bilder/${b.id}/${BUCHBILD[b.id]}">` : i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
       <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}${STORY && erf().fehlerfrei[b.id] ? ` · 🏅 ${tr(`${erf().fehlerfrei[b.id]} Kapitel fehlerfrei`, `${erf().fehlerfrei[b.id]} chapters error-free`)}` : ""}</small></button>${
       st && !isOwn(b.id) ? `<p class="reset-note"><button type="button" data-reset="${escH(b.id)}">${BK.resetArm === b.id ? tr("Wirklich von vorn? Noch einmal klicken", "Really start over? Click again") : tr("Von vorn beginnen", "Start over")}</button></p>` : ""}${
       isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
