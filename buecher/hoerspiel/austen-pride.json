@@ -23,14 +23,14 @@
    "tempo": 1.02
   },
   "kitty": {
-   "stimme": "bf_alice",
-   "hoehe": 1.1,
-   "tempo": 1.04
+   "stimme": "bf_lily,bf_emma",
+   "hoehe": 1.08,
+   "tempo": 1.05
   },
   "lydia": {
-   "stimme": "bf_alice",
-   "hoehe": 1.14,
-   "tempo": 1.1
+   "stimme": "bf_alice,bf_lily",
+   "hoehe": 1.1,
+   "tempo": 1.08
   },
   "bingley": {
    "stimme": "bm_lewis",

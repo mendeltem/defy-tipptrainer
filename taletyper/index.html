@@ -72,6 +72,7 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
 .brand .switch { justify-self: start; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
   border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; opacity: .8; }
 .brand .switch:hover, .brand .switch:focus-visible { opacity: 1; }
+.story-only #bookInfo { font-size: 11px; opacity: .65; margin-top: 2.5rem; }
 .ui-lang{display:inline-flex;gap:2px;margin-left:.6rem;vertical-align:middle}
 .ui-lang button{font:inherit;font-size:.75rem;padding:.1rem .45rem;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
 .ui-lang button[aria-pressed="true"]{opacity:1;font-weight:700}
@@ -319,6 +320,7 @@ body.help-aus .kb { opacity: .28; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .seg.seg4 { grid-template-columns: repeat(5, 1fr); }
 .story-only .seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.story-only .own-part, .story-only #ownEmpty, .story-only #ownList, .story-only .own-form, .story-only #ownInfo,
 .story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
 .story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
 .seg.seg4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
@@ -483,7 +485,7 @@ body:not(.in-book) .live .book-only { display: none; }
         <ol class="book-list" id="bookList"></ol>
         <div class="btns"><button type="button" id="btnLeaveBook" data-act="books-leave">Zurück zu den Stufen (0)</button></div>
         <p class="le-info" id="bookInfo"></p>
-        <h3 class="sub">Eigener Text</h3>
+        <h3 class="sub own-part">Eigener Text</h3>
         <p class="le-info" id="ownEmpty">Noch kein eigener Text. Lade unten eine .txt-Datei oder füge Text ein.</p>
         <ol class="book-list" id="ownList"></ol>
         <div class="own-form">
@@ -492,7 +494,7 @@ body:not(.in-book) .live .book-only { display: none; }
           <label class="wide">oder Text einfügen <textarea id="ownText" rows="3" placeholder="Text hier einfügen"></textarea></label>
           <div class="btns"><button type="button" class="primary" data-act="own-add">Text übernehmen</button></div>
         </div>
-        <p class="le-info">Der eigene Text bleibt in diesem Browser gespeichert und wird nirgendwohin hochgeladen. Er wird wie die Bücher in Abschnitte geteilt, mit den Satzregeln der oben gewählten Sprache. Höchstens 3.000.000 Zeichen je Text.</p>
+        <p class="le-info own-part">Der eigene Text bleibt in diesem Browser gespeichert und wird nirgendwohin hochgeladen. Er wird wie die Bücher in Abschnitte geteilt, mit den Satzregeln der oben gewählten Sprache. Höchstens 3.000.000 Zeichen je Text.</p>
         <p class="le-info" id="ownInfo" role="status"></p>
       </div>
       <div class="layout-ed" id="layoutEd" hidden aria-label="Tastenbelegung anpassen">
@@ -797,6 +799,7 @@ function translateStatic() {
 }
 translateStatic();
 if (STORY) {                                           // Menüzeilen der Stufen und des Verlaufs ausblenden
+  const bi = document.querySelector("#bookInfo"); if (bi) bi.parentElement.append(bi);   // Quellenhinweis klein ganz unten
   for (const dt of document.querySelectorAll("#menu dt")) {
     const k = dt.textContent.replace(/\s+/g, "");
     if (/^(N|1–23|Z|G|E|B|V|F|K|S|L|O|Bild↑Bild↓|Page↑Page↓)$/.test(k)) { dt.classList.add("menu-level"); dt.nextElementSibling && dt.nextElementSibling.classList.add("menu-level"); }

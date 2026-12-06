@@ -77,26 +77,42 @@ VERBEN = {
 STANDARD = {"de": "mann", "en": "mann"}
 # Bücher mit eigener Besetzung: Austen erzählt mit einer Frauenstimme, es gibt keinen Holmes
 # Austen: nur die acht britischen Kokoro-Stimmen, Isabella erzählt; jede Hauptfigur hat ihre feste Stimme (Nutzerwahl 06.12.)
-BESETZUNG = {"austen-pride": {"erzaehler": ("bf_isabella", 1.00, 0.98), "holmes": ("bm_george", 1.00, 1.00),
-                              "mann": ("bm_george", 1.00, 1.00), "frau": ("bf_emma", 0.97, 1.00),
+# Jede Figur eines Buchs hat ihre eigene Stimme. Acht britische Grundstimmen; weitere entstehen als Mischung zweier
+# Stimmen ("a,b": Kokoro mittelt die Stimmvektoren) und durch Tonhöhe. Erzählt eine Figur selbst (Watson), ist es ihre Stimme.
+BESETZUNG = {"austen-pride": {"erzaehler": ("bf_isabella", 1.00, 0.98), "holmes": ("bm_daniel,bm_lewis", 1.00, 1.00),
+                              "mann": ("bm_daniel,bm_lewis", 1.00, 1.00), "frau": ("bf_alice,bf_isabella", 1.00, 1.00),
                               "elizabeth": ("bf_lily", 1.00, 1.02), "jane": ("bf_alice", 0.98, 0.98),
-                              "mrsbennet": ("bf_emma", 1.05, 1.06), "lydia": ("bf_alice", 1.12, 1.08),
-                              "mary": ("bf_alice", 0.95, 0.94), "charlotte": ("bf_lily", 0.96, 0.98),
-                              "missbingley": ("bf_emma", 1.02, 1.00), "ladycatherine": ("bf_emma", 0.9, 0.9),
-                              "mrbennet": ("bm_george", 0.95, 0.92), "darcy": ("bm_daniel", 0.92, 0.9),
-                              "bingley": ("bm_lewis", 1.03, 1.08), "collins": ("bm_fable", 1.05, 1.06),
-                              "wickham": ("bm_fable", 0.97, 1.0), "gardiner": ("bm_lewis", 0.94, 0.96)}}
+                              "mrsbennet": ("bf_emma", 1.05, 1.06), "lydia": ("bf_alice,bf_lily", 1.10, 1.08),
+                              "kitty": ("bf_lily,bf_emma", 1.08, 1.05), "mary": ("bf_isabella,bf_alice", 0.95, 0.94),
+                              "charlotte": ("bf_emma,bf_isabella", 0.98, 0.98), "missbingley": ("bf_emma,bf_lily", 1.00, 1.00),
+                              "ladycatherine": ("bf_isabella,bf_emma", 0.90, 0.90), "mrbennet": ("bm_george", 0.95, 0.92),
+                              "darcy": ("bm_daniel", 0.92, 0.90), "bingley": ("bm_lewis", 1.03, 1.08),
+                              "collins": ("bm_fable", 1.05, 1.06), "wickham": ("bm_fable,bm_lewis", 0.97, 1.00),
+                              "gardiner": ("bm_george,bm_daniel", 0.94, 0.96)},
+             "doyle-sherlock": {"erzaehler": ("bm_george", 1.00, 1.00), "holmes": ("bm_lewis", 1.00, 1.00),
+                                "mann": ("bm_daniel", 1.00, 1.00), "frau": ("bf_emma", 1.00, 1.00),
+                                "lestrade": ("bm_fable", 1.00, 1.04), "irene": ("bf_lily", 1.00, 1.00),
+                                "maryw": ("bf_alice", 1.00, 1.00), "koenig": ("bm_george,bm_daniel", 0.92, 0.95),
+                                "helen": ("bf_isabella", 1.00, 1.00), "violet": ("bf_alice,bf_lily", 1.02, 1.02),
+                                "mrshudson": ("bf_emma,bf_isabella", 0.97, 0.98)}}
 # Namen je Buch (Wortpaare vorher zusammengezogen, z. B. "mrs. bennet" -> "mrsbennet")
 NAMEN = {"austen-pride": {
     "paare": [("mrs. bennet", "mrsbennet"), ("mr. bennet", "mrbennet"), ("miss bingley", "missbingley"), ("lady catherine", "ladycatherine"),
               ("miss bennet", "jane"), ("mr. darcy", "darcy"), ("mr. bingley", "bingley"), ("mr. collins", "collins"), ("mr. wickham", "wickham"),
               ("mr. gardiner", "gardiner"), ("mrs. gardiner", "frau"), ("miss lucas", "charlotte"), ("sir william", "mann"), ("her mother", "mrsbennet"),
               ("her father", "mrbennet"), ("his wife", "mrsbennet")],
-    "woerter": {"elizabeth": "elizabeth lizzy eliza", "jane": "jane", "mrsbennet": "mrsbennet", "lydia": "lydia kitty",
+    "woerter": {"elizabeth": "elizabeth lizzy eliza", "jane": "jane", "mrsbennet": "mrsbennet", "lydia": "lydia",
                 "mary": "mary", "charlotte": "charlotte", "missbingley": "missbingley caroline", "ladycatherine": "ladycatherine",
                 "mrbennet": "mrbennet", "darcy": "darcy", "bingley": "bingley", "collins": "collins", "wickham": "wickham",
-                "gardiner": "gardiner"},
-    "maennlich": {"mrbennet", "darcy", "bingley", "collins", "wickham", "gardiner"}}}
+                "gardiner": "gardiner", "kitty": "kitty"},
+    "maennlich": {"mrbennet", "darcy", "bingley", "collins", "wickham", "gardiner"}},
+  "doyle-sherlock": {
+    "paare": [("mrs. hudson", "mrshudson"), ("irene adler", "irene"), ("miss stoner", "helen"), ("miss hunter", "violet"),
+              ("violet hunter", "violet"), ("helen stoner", "helen"), ("mary sutherland", "frau"), ("your majesty", "koenig"),
+              ("the king", "koenig"), ("mrs. watson", "maryw"), ("my wife", "maryw")],
+    "woerter": {"lestrade": "lestrade", "irene": "irene adler", "helen": "helen", "violet": "violet", "mrshudson": "mrshudson",
+                "koenig": "koenig majesty", "maryw": "maryw"},
+    "maennlich": {"lestrade", "koenig"}, "ich_erzaehler": True}}
 PAARE = []
 ICH_ERZAEHLER = [True]                # Sherlock: Watson erzählt und redet mit
 
@@ -233,7 +249,7 @@ def main():
     lang = buch["sprache"]
     ROLLEN[lang] = {**ROLLEN[lang], **BESETZUNG.get(bid, {})}
     if bid in NAMEN:
-        PAARE[:] = NAMEN[bid]["paare"]; MAENNLICH.update(NAMEN[bid]["maennlich"]); ICH_ERZAEHLER[0] = False
+        PAARE[:] = NAMEN[bid]["paare"]; MAENNLICH.update(NAMEN[bid]["maennlich"]); ICH_ERZAEHLER[0] = NAMEN[bid].get("ich_erzaehler", False)
         LEX[lang].update({w: r for r, ws in NAMEN[bid]["woerter"].items() for w in ws.split()})
     nur_kap = {int(x) for x in opt("--kapitel").split(",")} if opt("--kapitel") else None
     probe = int(opt("--probe", 0))
@@ -242,7 +258,7 @@ def main():
     ziel = ORDNER / "ton" / bid; ziel.mkdir(parents=True, exist_ok=True)
     idx_datei = ziel / "index.json"
     idx = json.loads(idx_datei.read_text(encoding="utf-8")) if idx_datei.exists() else {}
-    dateien = idx.get("saetze", {})
+    dateien = {k: v for k, v in idx.get("saetze", {}).items() if (ziel / v).exists()}   # nur Einträge, deren Datei es gibt
     nur_index = "--nur-index" in arg
     piper_ordner = opt("--piper-ordner", os.environ.get("PIPER_VOICES"))
     if lang == "de" and not piper_ordner and not nur_index: raise SystemExit("Piper-Stimmen fehlen: --piper-ordner ORDNER oder PIPER_VOICES")
