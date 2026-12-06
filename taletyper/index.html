@@ -320,7 +320,12 @@ body.help-aus .kb { opacity: .28; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .seg.seg4 { grid-template-columns: repeat(5, 1fr); }
 .story-only .seg.seg4 { grid-template-columns: repeat(4, 1fr); }
-.story-only .own-part, .story-only #ownEmpty, .story-only #ownList, .story-only .own-form, .story-only #ownInfo,
+/* Eigener Text: in TaleTyper hinter dem Knopf "Eigener Text" oben in der Bücherwahl */
+.story-only:not(.own-open) .own-part, .story-only:not(.own-open) #ownEmpty, .story-only:not(.own-open) #ownList,
+.story-only:not(.own-open) .own-form, .story-only:not(.own-open) #ownInfo { display: none !important; }
+.own-toggle { display: none; }
+.story-only .own-toggle { display: inline-block; font: inherit; font-size: 12px; font-weight: 600; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.story-only.own-open .own-toggle { color: var(--ink); border-color: var(--ink); }
 /* TaleTyper: Kopf in einer flachen Reihe (Titel, Buch wählen, DE/EN, heute geübt) */
 .story-only .top { align-items: center; gap: 8px 18px; }
 .story-only .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
@@ -519,7 +524,7 @@ body:not(.in-book) .live .book-only { display: none; }
         </dl>
       </div>
       <div class="books" id="books" hidden aria-label="Bücher">
-        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" data-act="books-close">Schließen (Esc)</button></div>
+        <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" class="own-toggle" id="btnOwn" aria-expanded="false">Eigener Text</button><button type="button" data-act="books-close">Schließen (Esc)</button></div>
         <p class="le-help">Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.</p>
         <div class="book-lang"><span>Sprache der Texte (S)</span>
           <div class="seg" role="group" aria-label="Sprache der Texte" id="bookLang">
@@ -746,7 +751,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
@@ -3464,6 +3469,11 @@ document.addEventListener("click", (e) => {
 $("#voiceRate").addEventListener("change", (e) => { S.voice.rate = +e.target.value; saveStore(); speak(voiceLang() === "en" ? "This speed." : "Dieses Tempo.", { cut: true }); e.target.blur(); });
 $("#atmoOn").addEventListener("change", (e) => { setAtmo(e.target.checked); e.target.blur(); });
 $("#btnDe").addEventListener("click", (e) => { zeigeDeUmschalten(); e.currentTarget.blur(); });
+$("#btnOwn").addEventListener("click", (e) => {
+  const on = !document.body.classList.contains("own-open");
+  document.body.classList.toggle("own-open", on); e.currentTarget.setAttribute("aria-expanded", String(on)); e.currentTarget.blur();
+  if (on) $("#ownTitle").scrollIntoView({ block: "center", behavior: "smooth" });
+});
 $("#satzInfo").addEventListener("click", (e) => {
   const h = e.target.closest(".kap-hoeren"), s = e.target.closest(".kap-stop");
   if (h) { kapitelHoeren(+h.dataset.kap); h.blur(); }
