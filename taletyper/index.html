@@ -339,6 +339,8 @@ body.help-aus .kb { opacity: .28; }
 .szene { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; opacity: 0; transition: opacity .9s ease; pointer-events: none;
   filter: sepia(.35) saturate(.8); }
 .szene.an { opacity: .22; }
+.szene.objekt { background-size: auto 78%; background-position: right 6% center; }   /* Gegenstand ganz zeigen, rechts */
+.szene.objekt.an { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .szene { transition: none; } }
 .story-only .panel { background-color: color-mix(in srgb, var(--panel, #fbf6ea) 95%, transparent); }
 /* Übersetzung des aktuellen Häppchens (vorab übersetzt, buecher/uebersetzung/<id>.de.json) */
@@ -2787,8 +2789,9 @@ function szeneUpdate() {
     fetch(BOOK_DIR + "bilder/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { BILDER.liste = j || {}; szeneUpdate(); }, () => {});
     return;
   }
-  const l = BILDER.liste[BK.cur.id]; let bild = null;
-  for (const e of l || []) if (e.ab <= BK.at.k) bild = e.bild;
+  const l = BILDER.liste[BK.cur.id]; let bild = null, objekt = false;
+  for (const e of l || []) if (e.ab < BK.at.k || (e.ab === BK.at.k && (e.a || 0) <= BK.at.a)) { bild = e.bild; objekt = e.art === "objekt"; }   // ab Kapitel und Abschnitt
+  el.classList.toggle("objekt", objekt);
   if (!bild) { el.classList.remove("an"); return; }
   const url = `${BOOK_DIR}bilder/${BK.cur.id}/${bild}`;
   if (el.dataset.bild === url) { el.classList.add("an"); return; }
