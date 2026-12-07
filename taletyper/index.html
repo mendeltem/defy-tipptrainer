@@ -140,8 +140,14 @@ html body.holz .panel { border: 14px solid transparent; border-radius: 12px;
   background: linear-gradient(var(--panel), var(--panel)) padding-box, #5a321a url("../buecher/bilder/holz/mahagoni.jpg") center / 520px border-box;
   box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.25); }
 html body.holz .panel.board { background: linear-gradient(rgba(250,238,214,.28), rgba(250,238,214,.28)) padding-box,
-  url("../buecher/bilder/holz/eiche-hell.jpg") center / cover no-repeat padding-box, linear-gradient(#d6ad76, #d6ad76) padding-box, #5a321a url("../buecher/bilder/holz/mahagoni.jpg") center / 520px border-box; }
+  url("../buecher/bilder/holz/eiche-natur.jpg") center / cover no-repeat padding-box, linear-gradient(#d6ad76, #d6ad76) padding-box, #5a321a url("../buecher/bilder/holz/mahagoni.jpg") center / 520px border-box; }
 html body.holz .panel.board .legend, html body.holz .panel.board .legend * { color: #2e1d0f; }
+/* Tastatur: helle Eiche als Fläche, dunkler Nussbaum als Rahmen direkt um die Tasten (Nutzer 07.12.) */
+html body.holz .panel.board .kb { padding: 14px; border-radius: 14px; background: #3b2618 url("../buecher/bilder/holz/nussbaum.jpg") center / cover;
+  box-shadow: 0 8px 18px rgba(40,22,8,.45), inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,220,180,.12); }
+@media (min-width: 901px) and (min-height: 520px) {
+  html body.holz .board .kb { box-sizing: content-box; width: auto; max-width: calc(100% - 28px); height: calc(100% - 28px); aspect-ratio: var(--kb-ar, 944 / 462); justify-self: center; }
+}
 html body.holz .panel .panel { border-width: 1px; background: var(--panel); box-shadow: none; }
 body[class*="theme-"] .brand .name::after { content: " ❦"; color: var(--muted); font-weight: 400; }
 body.theme-regency .panel, body.theme-regency .stage { border: 1px solid var(--line); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); }
@@ -1958,6 +1964,7 @@ if (CLASSIC) {
   const x0 = Math.min(...xs.map((v) => v[0])) - 12, x1 = Math.max(...xs.map((v) => v[1])) + 12;
   const y0 = Math.min(...ys.map((v) => v[0])) - 12, y1 = Math.max(...ys.map((v) => v[1])) + 12;
   svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+  svg.style.setProperty("--kb-ar", `${x1 - x0} / ${y1 - y0}`);   // Holzrahmen liegt eng um die Tasten
   svg.setAttribute("aria-label", tr(`Tastatur, ${LAYOUTS[LAYOUT_ID].name}, mit Fingerfarben`, `Keyboard, ${LAYOUTS[LAYOUT_ID].name}, with finger colours`));
   $("#btnLayout").hidden = true;                         // Bazecor-Belegung gibt es nur für die Defy; die Layoutwahl bleibt
   if (STORY) { const ks = $("#layoutSel").closest("section"); $("#sidePanels").prepend(ks); }   // Tastatur zuerst in den Einstellungen
