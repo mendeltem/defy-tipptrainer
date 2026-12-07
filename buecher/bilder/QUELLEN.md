@@ -90,3 +90,4 @@ Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-d
 - `doyle-sherlock/london-strasse-tag.jpg`
 - `doyle-sherlock/bahnhof.jpg`
 - `doyle-sherlock/zugabteil.jpg`
+- `doyle-sherlock/landhaus-innen.jpg`
