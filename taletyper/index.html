@@ -128,6 +128,21 @@ body.theme-viktorianisch {
   body.theme-viktorianisch { --bg: #121614; --panel: #1a201d; --ink: #e2e7e1; --muted: #9aa69f; --line: #2c3530; --cap: #212824; --cap-ink: #dde3dc; }
 }
 body[class*="theme-"] .text { font-family: var(--font-body); letter-spacing: .01em; }
+html body.holz { background: #2b1a0e url("../buecher/bilder/holz/vertaefelung.jpg") center / cover fixed; }
+html body.holz .szene.an { opacity: .14; mix-blend-mode: soft-light; }
+html body.holz .top { padding: 8px 18px; border-radius: 10px; color: #f4e7cf;
+  background: #4a2a16 url("../buecher/bilder/holz/mahagoni.jpg") center / 640px; box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,230,190,.18); }
+html body.holz .top .name, html body.holz .top .lbl, html body.holz .top .lbl b { color: #f4e7cf; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+html body.holz .top .switch, html body.holz .top .settings-btn, html body.holz .top .ui-lang button { color: #f4e7cf; border-color: rgba(244,231,207,.65); background: rgba(0,0,0,.18); }
+html body.holz .top .ui-lang button[aria-pressed="true"] { background: #f4e7cf; color: #3a2414; }
+html body.holz .top .bar { background: rgba(0,0,0,.35); }
+html body.holz .panel { border: 14px solid transparent; border-radius: 12px;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, #5a321a url("../buecher/bilder/holz/mahagoni.jpg") center / 520px border-box;
+  box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.25); }
+html body.holz .panel.board { background: linear-gradient(rgba(250,238,214,.28), rgba(250,238,214,.28)) padding-box,
+  url("../buecher/bilder/holz/eiche-hell.jpg") center / cover no-repeat padding-box, linear-gradient(#d6ad76, #d6ad76) padding-box, #5a321a url("../buecher/bilder/holz/mahagoni.jpg") center / 520px border-box; }
+html body.holz .panel.board .legend, html body.holz .panel.board .legend * { color: #2e1d0f; }
+html body.holz .panel .panel { border-width: 1px; background: var(--panel); box-shadow: none; }
 body[class*="theme-"] .brand .name::after { content: " ❦"; color: var(--muted); font-weight: 400; }
 body.theme-regency .panel, body.theme-regency .stage { border: 1px solid var(--line); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); }
 .text {
@@ -644,6 +659,7 @@ body:not(.in-book) .nochmal-row { display: none; }
       <label class="vcheck"><input type="checkbox" id="autoNeu"> Bei zu vielen Fehlern sofort von vorn</label>
       <label class="vcheck"><input type="checkbox" id="fxTon"> Leiser Ton bei Fehlern und beim Neustart</label>
       <label class="vcheck"><input type="checkbox" id="dingeAn"> Gegenstände der Zeit am Rand zeigen</label>
+      <label class="vcheck"><input type="checkbox" id="holzAn"> Holzrahmen und Vertäfelung</label>
     </section>
     <section class="panel" id="voicePanel">
       <h2>Vorlesen</h2>
@@ -772,7 +788,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)", "Hauptmenü": "Main menu", "Zurück ins Buch": "Back to the book",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Holzrahmen und Vertäfelung": "Wooden frames and panelling", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage", "▶ Abschnitt noch einmal anhören": "▶ Listen to the passage again",
@@ -3542,6 +3558,9 @@ $("#satzInfo").addEventListener("click", (e) => {
   if (h) { kapitelHoeren(+h.dataset.kap); h.blur(); }
   else if (s) { stopAudio(); $("#satzInfo").innerHTML = ""; }
 });
+$("#holzAn").checked = S.holz !== false;
+document.body.classList.toggle("holz", STORY && S.holz !== false);
+$("#holzAn").addEventListener("change", (e) => { S.holz = e.target.checked; saveStore(); document.body.classList.toggle("holz", STORY && S.holz); e.target.blur(); });
 $("#dingeAn").checked = S.dingeAn !== false;
 $("#dingeAn").addEventListener("change", (e) => { S.dingeAn = e.target.checked; saveStore(); szeneUpdate(); e.target.blur(); });
 $("#fxTon").checked = S.fxTon !== false;
