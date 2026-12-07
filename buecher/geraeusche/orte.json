@@ -1,15 +1,86 @@
 {
  "austen-pride": {
-  "longbourn-wohnzimmer": ["kaminfeuer", "standuhr"], "longbourn-fruehstueck": ["standuhr"], "longbourn-garten": ["landschaft-voegel"],
-  "meryton-ballsaal": ["ballsaal-stimmen"], "meryton-strasse": ["strasse-pferde"], "netherfield-salon": ["kaminfeuer"],
-  "netherfield-ballsaal": ["ballsaal-stimmen"], "hunsford-pfarrhaus": ["standuhr", "landschaft-voegel"], "rosings-salon": ["kaminfeuer", "standuhr"],
-  "pemberley-aussen": ["bach", "landschaft-voegel"], "pemberley-galerie": ["standuhr"], "pemberley-salon": ["kaminfeuer"],
-  "gasthof": ["gasthaus", "kaminfeuer"], "london-stadthaus": ["strasse-pferde"], "landstrasse": ["kutsche-fahrt", "wind"]
+  "longbourn-wohnzimmer": [
+   "kaminfeuer"
+  ],
+  "longbourn-fruehstueck": [],
+  "longbourn-garten": [
+   "landschaft-voegel"
+  ],
+  "meryton-ballsaal": [
+   "ballsaal-stimmen"
+  ],
+  "meryton-strasse": [
+   "strasse-pferde"
+  ],
+  "netherfield-salon": [
+   "kaminfeuer"
+  ],
+  "netherfield-ballsaal": [
+   "ballsaal-stimmen"
+  ],
+  "hunsford-pfarrhaus": [
+   "landschaft-voegel"
+  ],
+  "rosings-salon": [
+   "kaminfeuer"
+  ],
+  "pemberley-aussen": [
+   "bach",
+   "landschaft-voegel"
+  ],
+  "pemberley-galerie": [],
+  "pemberley-salon": [
+   "kaminfeuer"
+  ],
+  "gasthof": [
+   "gasthaus",
+   "kaminfeuer"
+  ],
+  "london-stadthaus": [
+   "strasse-pferde"
+  ],
+  "landstrasse": [
+   "kutsche-fahrt",
+   "wind"
+  ]
  },
  "doyle-sherlock": {
-  "baker-street": ["kaminfeuer", "standuhr"], "london-nebel-nacht": ["nebelhorn", "regen-fenster"], "london-strasse-tag": ["strasse-pferde"],
-  "bahnhof": ["bahnhof-dampf"], "zugabteil": ["zug-fahrt"], "landhaus-innen": ["standuhr", "kaminfeuer"], "landhaus-aussen": ["wind"],
-  "schlafzimmer": ["regen-fenster", "standuhr"], "themse-kai": ["fluss-wasser", "nebelhorn"], "laden": ["standuhr", "strasse-pferde"],
-  "east-end-gasse": ["regen-fenster", "nebelhorn"]
+  "baker-street": [
+   "kaminfeuer"
+  ],
+  "london-nebel-nacht": [
+   "nebelhorn",
+   "regen-fenster"
+  ],
+  "london-strasse-tag": [
+   "strasse-pferde"
+  ],
+  "bahnhof": [
+   "bahnhof-dampf"
+  ],
+  "zugabteil": [
+   "zug-fahrt"
+  ],
+  "landhaus-innen": [
+   "kaminfeuer"
+  ],
+  "landhaus-aussen": [
+   "wind"
+  ],
+  "schlafzimmer": [
+   "regen-fenster"
+  ],
+  "themse-kai": [
+   "fluss-wasser",
+   "nebelhorn"
+  ],
+  "laden": [
+   "strasse-pferde"
+  ],
+  "east-end-gasse": [
+   "regen-fenster",
+   "nebelhorn"
+  ]
  }
 }
