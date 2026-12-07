@@ -2871,7 +2871,7 @@ function closeBooks(quiet) {
   if (!quiet) jump(".stage");
 }
 // Szenenbild je Kapitel: buecher/bilder/index.json {buch: [{ab: kapitel, bild}]}
-const BILDER = { liste: null };
+const BILDER = { liste: null }, ORT_TON = { liste: null };   // ORT_TON: Geräusche je Schauplatz
 // Übersetzung: je Buch einmal laden; Knopf oder Pfeil nach unten blendet sie ein und aus
 const UEB = {};
 function uebersUpdate() {
@@ -2902,7 +2902,9 @@ function szeneUpdate() {
   const l = BILDER.liste[BK.cur.id]; let bild = null, objekt = false;
   for (const e of l || []) if (e.ab < BK.at.k || (e.ab === BK.at.k && (e.a || 0) <= BK.at.a)) { bild = e.bild; objekt = e.art === "objekt"; }   // ab Kapitel und Abschnitt
   el.classList.toggle("objekt", objekt);
-  dingeUpdate(bild ? bild.replace(/\.jpg$/, "") : null);
+  const ort = bild ? bild.replace(/\.jpg$/, "") : null;
+  dingeUpdate(ort);
+  if (BILDER.ort !== ort) { BILDER.ort = ort; atmoUpdate(); }
   if (!bild) { el.classList.remove("an"); return; }
   const url = `${BOOK_DIR}bilder/${BK.cur.id}/${bild}`;
   if (el.dataset.bild === url) { el.classList.add("an"); return; }
@@ -3360,7 +3362,14 @@ const ATMO = { spielt: {} };
 function atmoWunsch() {
   if (!S.voice.atmo || S.voice.mode === "aus" || !inBook() || !BK.at) return [];
   const t = TON[BK.cur.id], liste = t && t.atmo && t.atmo[BK.at.k];
-  if (!liste) return [];
+  if (!liste) {                                   // ohne eigene Hörspiel-Atmosphäre: Geräusche des Schauplatzes
+    if (ORT_TON.liste === null) {
+      ORT_TON.liste = {};
+      fetch(BOOK_DIR + "geraeusche/orte.json").then((r) => (r.ok ? r.json() : {})).then((j) => { ORT_TON.liste = j || {}; atmoUpdate(); }, () => {});
+      return [];
+    }
+    return ((ORT_TON.liste[BK.cur.id] || {})[BILDER.ort] || []).slice();
+  }
   let loops = [];
   for (const e of liste) if (e.ab <= BK.at.a) loops = e.loops;
   return loops;

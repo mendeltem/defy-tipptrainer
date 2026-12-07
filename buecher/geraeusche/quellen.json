@@ -148,5 +148,105 @@
   "art": "fx",
   "suche": "#764074",
   "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "strasse-pferde": {
+  "url": "https://freesound.org/people/guynoland/sounds/549882/",
+  "vorschau": "https://cdn.freesound.org/previews/549/549882_8234803-hq.mp3",
+  "titel": "Horses Pavement Then Cobblestone.m4a",
+  "von": "guynoland",
+  "dauer": 67.8719,
+  "art": "loop",
+  "suche": "horse carriage cobblestones street",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "fluss-wasser": {
+  "url": "https://freesound.org/people/nicotep/sounds/843246/",
+  "vorschau": "https://cdn.freesound.org/previews/843/843246_7529214-hq.mp3",
+  "titel": "Venise_small_Boat_Lapping_water",
+  "von": "nicotep",
+  "dauer": 184.929,
+  "art": "loop",
+  "suche": "water lapping boat",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "bahnhof-dampf": {
+  "url": "https://freesound.org/people/richwise/sounds/871187/",
+  "vorschau": "https://cdn.freesound.org/previews/871/871187_1481531-hq.mp3",
+  "titel": "Steam train arriving at station",
+  "von": "richwise",
+  "dauer": 113.36,
+  "art": "loop",
+  "suche": "steam locomotive station",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "wind": {
+  "url": "https://freesound.org/people/Martin.Sadoux/sounds/422581/",
+  "vorschau": "https://cdn.freesound.org/previews/422/422581_8177280-hq.mp3",
+  "titel": "countryside birds insect bell wind",
+  "von": "Martin.Sadoux",
+  "dauer": 246.204,
+  "art": "loop",
+  "suche": "wind countryside",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "bach": {
+  "url": "https://freesound.org/people/farandjoun/sounds/826884/",
+  "vorschau": "https://cdn.freesound.org/previews/826/826884_17876270-hq.mp3",
+  "titel": "Stream 1",
+  "von": "farandjoun",
+  "dauer": 79.6898,
+  "art": "loop",
+  "suche": "stream brook",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "gasthaus": {
+  "url": "https://freesound.org/people/ChristopherJngs/sounds/829383/",
+  "vorschau": "https://cdn.freesound.org/previews/829/829383_8154783-hq.mp3",
+  "titel": "Family Restaurant/Bar/Grill - Chatter/Ambience",
+  "von": "ChristopherJngs",
+  "dauer": 111.061,
+  "art": "loop",
+  "suche": "tavern ambience",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "kutsche-fahrt": {
+  "url": "https://freesound.org/people/Garuda1982/sounds/631829/",
+  "vorschau": "https://cdn.freesound.org/previews/631/631829_2061858-hq.mp3",
+  "titel": "old horse drawn carriage drives past",
+  "von": "Garuda1982",
+  "dauer": 22.2997,
+  "art": "loop",
+  "suche": "horse carriage ride",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "regen-fenster": {
+  "url": "https://freesound.org/people/karinalarasart/sounds/483114/",
+  "vorschau": "https://cdn.freesound.org/previews/483/483114_6383813-hq.mp3",
+  "titel": "By the window rain",
+  "von": "karinalarasart",
+  "dauer": 68.4822,
+  "art": "loop",
+  "suche": "#483114",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "nebelhorn": {
+  "url": "https://freesound.org/people/richwise/sounds/795709/",
+  "vorschau": "https://cdn.freesound.org/previews/795/795709_1481531-hq.mp3",
+  "titel": "Fog horn as heard from shore",
+  "von": "richwise",
+  "dauer": 192.646,
+  "art": "loop",
+  "suche": "#795709",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "zug-fahrt": {
+  "url": "https://freesound.org/people/craigsmith/sounds/438769/",
+  "vorschau": "https://cdn.freesound.org/previews/438/438769_2524442-hq.mp3",
+  "titel": "G48-01-Steam Train Int Ambience.wav",
+  "von": "craigsmith",
+  "dauer": 116.057,
+  "art": "loop",
+  "suche": "#438769",
+  "lizenz": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
  }
 }

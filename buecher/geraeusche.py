@@ -33,6 +33,17 @@ LISTE = {
     "brief": ("paper rustle", 1, 5, "fx"),
     "seufzer-frau": ("woman sigh", 1, 4, "fx"),
     "husten": ("woman cough", 1, 3, "fx"),
+    # Hintergründe je Schauplatz (TaleTyper)
+    "regen-fenster": ("#483114", 30, 300, "loop"),        # By the window rain
+    "strasse-pferde": ("horse carriage cobblestones street", 20, 300, "loop"),
+        "nebelhorn": ("#795709", 10, 300, "loop"),            # Fog horn as heard from shore
+    "fluss-wasser": ("water lapping boat", 20, 300, "loop"),
+    "zug-fahrt": ("#438769", 20, 300, "loop"),            # Steam Train Int Ambience
+    "bahnhof-dampf": ("steam locomotive station", 15, 300, "loop"),
+    "wind": ("wind countryside", 30, 300, "loop"),
+    "bach": ("stream brook", 30, 300, "loop"),
+    "gasthaus": ("tavern ambience", 30, 300, "loop"),
+    "kutsche-fahrt": ("horse carriage ride", 20, 300, "loop"),
 }
 
 def holen(url):
