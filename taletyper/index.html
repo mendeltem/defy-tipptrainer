@@ -135,7 +135,7 @@ body.theme-viktorianisch {
 }
 body[class*="theme-"] .text { font-family: var(--font-body); letter-spacing: .01em; }
 html body.holz { background: #2b1a0e url("../buecher/bilder/holz/vertaefelung.jpg") center / cover fixed; }
-html body.holz .szene.an { opacity: .14; mix-blend-mode: soft-light; }
+html body.holz .szene.an { opacity: .6; }                    /* Ortsbild deutlich über der Vertäfelung (Nutzer 07.12.) */
 html body.holz .top { padding: 8px 18px; border-radius: 10px; color: #f4e7cf;
   background: #4a2a16 url("../buecher/bilder/holz/mahagoni.jpg") center / 640px; box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,230,190,.18); }
 html body.holz .top .name, html body.holz .top .lbl, html body.holz .top .lbl b { color: #f4e7cf; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
@@ -3017,13 +3017,25 @@ function szeneUpdate() {
   el.classList.toggle("objekt", objekt);
   const ort = bild ? bild.replace(/\.jpg$/, "") : null;
   dingeUpdate(ort);
-  if (BILDER.ort !== ort) { BILDER.ort = ort; atmoUpdate(); }
+  if (BILDER.ort !== ort) { const alt = BILDER.ort; BILDER.ort = ort; atmoUpdate(); if (alt && ort && !objekt) tuerTon(alt, ort); }
   if (!bild) { el.classList.remove("an"); return; }
   const url = `${BOOK_DIR}bilder/${basisId(BK.cur.id)}/${bild}`;
   if (el.dataset.bild === url) { el.classList.add("an"); return; }
   const img = new Image();
-  img.onload = () => { el.dataset.bild = url; el.style.backgroundImage = `url("${url}")`; el.classList.add("an"); };
+  img.onload = () => {                                   // Ortswechsel: altes Bild ausblenden, dann das neue einblenden
+    const zeigen = () => { el.dataset.bild = url; el.style.backgroundImage = `url("${url}")`; el.classList.add("an"); };
+    if (el.dataset.bild && el.classList.contains("an")) { el.classList.remove("an"); clearTimeout(BILDER.wechsel); BILDER.wechsel = setTimeout(zeigen, 650); }
+    else zeigen();
+  };
   img.src = url;
+}
+// Raumwechsel: Tür auf, kurz danach zu; nur wenn ein Innenraum beteiligt ist (Innenräume haben Kaminfeuer) und die Atmosphäre an ist
+function tuerTon(alt, neu) {
+  if (!S.voice.atmo || S.voice.mode === "aus" || !inBook()) return;
+  const orte = (ORT_TON.liste || {})[basisId(BK.cur.id)] || {}, innen = (o) => (orte[o] || []).includes("kaminfeuer");
+  if (!innen(alt) && !innen(neu)) return;
+  const spiel = (name, laut) => { const a = new Audio(`${BOOK_DIR}geraeusche/${name}.ogg`); a.volume = laut; const p = a.play(); if (p && p.catch) p.catch(() => {}); };
+  spiel("tuer-auf", 0.5); setTimeout(() => spiel("tuer-zu", 0.45), 1400);
 }
 const DINGE = { liste: null };
 function dingeUpdate(ort) {
