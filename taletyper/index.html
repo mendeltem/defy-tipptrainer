@@ -2841,7 +2841,7 @@ function kapitelHoeren(k) {
 function neustartAbschnitt(still) {
   fxTon("verloren");
   if (!inBook() || !R) return;
-  BK.neustart = true; if (!still) stopAudio(); newRound(); R.wartet = true;   // nach Fehlern läuft die Stimme weiter (Nutzer 07.12.), Enter hält sie an
+  BK.neustart = true; stopAudio(); newRound(); R.wartet = true;   // einzelne Fehler unterbrechen die Stimme nicht; sind alle Herzen weg oder Enter, verstummt sie und kommt nicht wieder (Nutzer 07.12.)
   if (!still) toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
 }
 function bookReset(id) {
@@ -3548,9 +3548,9 @@ function speakPassage() {
 }
 function voiceRoundStart() {
   atmoUpdate();
+  if (BK.neustart) { BK.neustart = false; return; }                 // Neustart (Enter oder alle Herzen weg): schon gehört, in jedem Vorlesemodus nur einmal
   if (S.voice.mode === "abschnitt") {
     if (!inBook() || !R || !R.sents.length) { stopAudio(); return; }
-    if (BK.neustart) { BK.neustart = false; return; }               // Enter: neu anfangen, schon gehört
     if (R.teile && R.teil > 0) return;                            // nächstes Stück desselben Abschnitts: schon gehört
     if (BK.last && BK.last.nochmal) { stopAudio(); return; }      // Wiederholung: schon gehört, Tab liest den Satz
     const e = (BK.list || []).find((b) => b.id === BK.cur.id);
