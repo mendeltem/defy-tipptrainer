@@ -957,8 +957,25 @@ const DAILY_GOAL_MIN = 15;
 // Schwerpunkt: "genau" (Standard) verlangt 98 % und nur eine niedrige Tempo-Untergrenze,
 // "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
 const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
-const LEBEN = 3;                         // TaleTyper: drei Herzen je Abschnitt; beim dritten Fehler beginnt er von vorn (Nutzer 07.12.)
-const erlaubtFuer = (n) => STORY ? LEBEN - 1 : Math.max(1, Math.floor(n * (100 - ACC_GOAL()) / 100));   // Buch: erlaubte Fehler je Abschnitt, mindestens 1
+// Schwierigkeit in Stufen (Nutzer 07.12.): am Anfang nur Buchstaben und 3 Herzen; je Stufe kommt genau EINE Neuerung dazu,
+// erst Großbuchstaben (Shift), dann Zeichen für Zeichen die Satz- und Sonderzeichen, zuletzt weniger Herzen.
+// ab: so viele geschaffte Abschnitte braucht die Stufe; anfangs kurze Abstände, später längere zum Festigen.
+// max: längstes Stück zum Tippen; längere Abschnitte werden an Satzzeichen oder Wortgrenzen geteilt (ohne max: ganzer Abschnitt).
+const STUFEN = [
+  { ab: 0, max: 25, zeichen: "", leben: 3, de: "nur Kleinbuchstaben", en: "lower-case letters only" },
+  { ab: 15, max: 35, zeichen: "", gross: true, leben: 3, de: "neu: Großbuchstaben mit Shift", en: "new: capitals with Shift" },
+  { ab: 35, max: 45, zeichen: ".,", leben: 3, de: "neu: Punkt und Komma", en: "new: full stop and comma" },
+  { ab: 60, max: 60, zeichen: "?!", leben: 3, de: "neu: ? und !", en: "new: ? and !" },
+  { ab: 90, max: 80, zeichen: "'’-–—", leben: 3, de: "neu: Apostroph und Bindestrich", en: "new: apostrophe and hyphen" },
+  { ab: 125, max: 100, zeichen: ";:", leben: 3, de: "neu: Semikolon und Doppelpunkt", en: "new: semicolon and colon" },
+  { ab: 165, max: 130, zeichen: "\"„“”»«‚‘", leben: 3, de: "neu: Anführungszeichen", en: "new: quotation marks" },
+  { ab: 210, zeichen: "*", leben: 3, de: "neu: alle übrigen Zeichen (Ziffern, Klammern)", en: "new: all other characters (digits, brackets)" },
+  { ab: 260, zeichen: "*", leben: 2, de: "nur noch 2 Herzen", en: "only 2 hearts now" },
+  { ab: 320, zeichen: "*", leben: 1, de: "nur noch 1 Herz", en: "only 1 heart now" },
+];
+const stufeNr = () => { const g = S.geschafft || 0; let n = 0; STUFEN.forEach((s, i) => { if (g >= s.ab) n = i; }); return n; };
+const lebenJetzt = () => STUFEN[stufeNr()].leben;
+const erlaubtFuer = (n) => STORY ? lebenJetzt() - 1 : Math.max(1, Math.floor(n * (100 - ACC_GOAL()) / 100));   // Buch: erlaubte Fehler je Abschnitt, mindestens 1
 const speedGoal = (L) => (S.focus === "ausgewogen" ? L.goal : Math.round((L.goal * 0.6) / 5) * 5);
 const focusName = () => (S.focus === "ausgewogen" ? tr("Ausgewogen", "Balanced") : tr("Genauigkeit zuerst", "Accuracy first"));
 const PASS_ROUNDS = 2;
@@ -1704,6 +1721,7 @@ function mergeStore(mine, other) {
   for (const [d, ms] of Object.entries(other.days || {})) mine.days[d] = Math.max(mine.days[d] || 0, ms);
   for (const [c, st] of Object.entries(other.keys || {})) if (!mine.keys[c] || (st.n || 0) > (mine.keys[c].n || 0)) mine.keys[c] = st;
   for (const [c, n] of Object.entries(other.errCats || {})) mine.errCats[c] = Math.max(mine.errCats[c] || 0, n);
+  mine.geschafft = Math.max(mine.geschafft || 0, other.geschafft || 0);
   for (const [id, st] of Object.entries(other.books || {})) if (!mine.books[id] || (st.t || 0) > (mine.books[id].t || 0)) mine.books[id] = st;   // Buchstand: der jüngere gilt
   return mine;
 }
@@ -2000,9 +2018,17 @@ let R = null;
 const textBox = $("#text");
 function newRound(restore) {
   // Bücher in TaleTyper: ohne Anführungszeichen tippen (die Stimmen zeigen, wer spricht); die Aufnahmen bleiben den Originalsätzen zugeordnet
-  const ohne = !restore && inBook() && STORY ? ohneAnfuehrung(bookText()) : null;
+  let ohne = !restore && inBook() && STORY ? ohneAnfuehrung(bookText()) : null;   // null: Abschnitt hätte keine Buchstaben, dann wie im Buch
+  const max = STORY ? STUFEN[stufeNr()].max : 0;
+  if (ohne && max && ohne.text.length > max) {            // kurze Stücke am Anfang: den Abschnitt Stück für Stück tippen
+    const teile = teileText(ohne.text, ohne.pausen, max), key = `${BK.cur.id}:${BK.at.k}:${BK.at.a}:${stufeNr()}`;
+    if (BK.teilVon !== key) { BK.teilVon = key; BK.teil = 0; }
+    const nr = Math.min(BK.teil, teile.length - 1), [c0, c1] = teile[nr], sents = [], keys = [];
+    ohne.sents.forEach(([x, y], i) => { if (y > c0 && x < c1) { sents.push([Math.max(x, c0) - c0, Math.min(y, c1) - c0]); keys.push(ohne.keys[i]); } });
+    ohne = { text: ohne.text.slice(c0, c1), sents, keys, teile: teile.length, teil: nr, alleKeys: ohne.keys };
+  }
   const text = ohne ? ohne.text : restore ? restore.text : inBook() ? bookText() : makeText(S.level);
-  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: ohne ? ohne.sents : splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0, origSents: ohne ? ohne.keys : null };
+  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: ohne ? ohne.sents : splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0, origSents: ohne ? ohne.keys : null, teile: ohne && ohne.teile || 0, teil: ohne && ohne.teil || 0, alleKeys: ohne && ohne.alleKeys || null };
   textBox.innerHTML = "";
   const words = text.split(" ");
   words.forEach((w, wi) => {
@@ -2069,7 +2095,7 @@ function updateLive(now) {
 }
 function herzenZeigen() {
   const hz = $("#herzen"); if (!hz || !STORY || !R) return;
-  const n = Math.max(0, LEBEN - R.wrong), alt = hz.dataset.n === undefined ? n : +hz.dataset.n;
+  const LEBEN = lebenJetzt(), n = Math.max(0, LEBEN - R.wrong), alt = hz.dataset.n === undefined ? n : +hz.dataset.n;
   hz.innerHTML = "❤".repeat(n) + `<span class="weg">${"❤".repeat(LEBEN - n)}</span>`;
   hz.setAttribute("aria-label", tr(`${n} von ${LEBEN} Leben`, `${n} of ${LEBEN} lives`)); hz.title = tr("Jeder Fehler kostet ein Herz. Sind alle weg, beginnt der Abschnitt von vorn.", "Each error costs a heart. When all are gone, the passage starts over.");
   if (n < alt) { hz.classList.remove("trifft"); void hz.offsetWidth; hz.classList.add("trifft"); }
@@ -2682,13 +2708,42 @@ function bookPercent(b, k, a) {
   return (n / b.total) * 100;
 }
 const pct = (p) => fmt(p, p > 0 && p < 10 ? 1 : 0);
+// Text der Stufe: Buchstaben und Leerzeichen immer, Satz- und Sonderzeichen erst ab ihrer Stufe. Ein weggelassener Strich wird
+// zum Leerzeichen, doppelte Leerzeichen fallen weg. Die Aufnahmen bleiben den Originalsätzen zugeordnet (keys).
 function ohneAnfuehrung(orig) {
-  const map = []; let t = "";
-  for (let i = 0; i < orig.length; i++) { map.push(t.length); if (!'"„“”»«'.includes(orig[i])) t += orig[i]; }
+  const nr = stufeNr(), alles = STUFEN.slice(0, nr + 1).some((s) => s.zeichen === "*");
+  const ok = new Set(STUFEN.slice(0, nr + 1).flatMap((s) => [...s.zeichen])), gross = STUFEN.slice(0, nr + 1).some((s) => s.gross);
+  const map = [], pausen = []; let t = "";
+  for (let i = 0; i < orig.length; i++) {
+    map.push(t.length);
+    let c = orig[i];
+    if (",;:.!?…".includes(c)) pausen.push(t.length + (ok.has(c) || alles ? 1 : 0));   // hier darf ein Stück enden (auch wenn das Zeichen fehlt)
+    if (!(alles || c === " " || /\p{L}/u.test(c) || ok.has(c))) { if (!"-–—/".includes(c)) continue; c = " "; }
+    if (c === " " && (!t || t.endsWith(" "))) continue;
+    if (!gross) c = c.toLowerCase();
+    t += c;
+  }
+  if (t.endsWith(" ")) t = t.slice(0, -1);
+  for (let i = 0; i < map.length; i++) map[i] = Math.min(map[i], t.length);
   map.push(t.length);
+  if (!t.trim()) return null;
   const sents = [], keys = [];
   for (const [a, b] of splitSentences(orig)) { const x = map[a], y = map[b]; if (y > x) { sents.push([x, y]); keys.push(orig.slice(a, b)); } }
-  return { text: t, sents, keys };
+  return { text: t, sents, keys, pausen };
+}
+// Teilt einen Text in Stücke bis max Zeichen: am liebsten nach einem Satzzeichen, sonst an der letzten Wortgrenze.
+function teileText(t, pausen, max) {
+  const out = []; let s = 0;
+  while (t.length - s > max) {
+    let br = -1;
+    for (const p of pausen) if (p > s + max * 0.35 && p <= s + max && t[p] === " ") br = p;
+    if (br < 0) { br = t.lastIndexOf(" ", s + max); if (br <= s) br = t.indexOf(" ", s + max); }
+    if (br < 0) break;
+    out.push([s, br]); s = br + 1;
+  }
+  out.push([s, t.length]);
+  if (out.length > 1 && out[out.length - 1][1] - out[out.length - 1][0] < Math.max(8, max * 0.25)) { const z = out.pop(); out[out.length - 1][1] = z[1]; }   // kein winziger Rest
+  return out;
 }
 function bookText() {
   const b = BK.cur, pos = bookPos(b.id);
@@ -2785,7 +2840,7 @@ function kapitelHoeren(k) {
 function neustartAbschnitt(still) {
   fxTon("verloren");
   if (!inBook() || !R) return;
-  BK.neustart = true; stopAudio(); newRound(); R.wartet = true;
+  BK.neustart = true; if (!still) stopAudio(); newRound(); R.wartet = true;   // nach Fehlern läuft die Stimme weiter (Nutzer 07.12.), Enter hält sie an
   if (!still) toast(tr("Abschnitt von vorn, die Fehler stehen wieder auf null.", "Passage restarted, errors back to zero."));
 }
 function bookReset(id) {
@@ -2799,6 +2854,7 @@ function bookReset(id) {
 }
 function setBookPos(k, a, more) {
   const b = BK.cur;
+  BK.teilVon = null;
   S.books[b.id] = { ...bookPos(b.id), ...more, k, a, t: Date.now(), p: Math.round(bookPercent(b, k, a) * 10) / 10 };
   saveStore();
 }
@@ -2806,11 +2862,13 @@ function renderBookInfo() {
   const b = BK.cur, { k, a } = BK.at, kap = b.kapitel[k], st = bookPos(b.id);
   const name = /^(Teil \d+|Text)$/.test(kap.titel) ? "" : ` (${escH(kap.titel)})`;
   $("#lvlTitle").textContent = b.titel;
-  $("#lvlGoal").innerHTML = tr(`${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % des Buchs`,
-    `${escH(b.autor)} · chapter ${k + 1} of ${b.kapitel.length}${name} · passage ${a + 1} of ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % of the book`);
+  $("#lvlGoal").innerHTML = tr(`${escH(b.autor)} · Kapitel ${k + 1} von ${b.kapitel.length}${name} · Abschnitt ${a + 1} von ${kap.abschnitte.length}${R && R.teile ? ` (Stück ${R.teil + 1} von ${R.teile})` : ""} · ${pct(bookPercent(b, k, a))} % des Buchs`,
+    `${escH(b.autor)} · chapter ${k + 1} of ${b.kapitel.length}${name} · passage ${a + 1} of ${kap.abschnitte.length}${R && R.teile ? ` (piece ${R.teil + 1} of ${R.teile})` : ""} · ${pct(bookPercent(b, k, a))} % of the book`);
   // Nur der letzte Abschnitt zählt hier, keine Summe über das ganze Buch (Nutzerwunsch 06.12.)
   const e = erlaubtFuer(R && R.text ? R.text.length : 100), L0 = BK.last;
-  const regel = STORY ? tr(` ${LEBEN} Herzen: jeder Fehler kostet eins.`, ` ${LEBEN} hearts: each error costs one.`) : tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
+  const sn = stufeNr(), letzte = sn === STUFEN.length - 1, noch = letzte ? 0 : STUFEN[sn + 1].ab - (S.geschafft || 0);
+  const regel = STORY ? tr(` Stufe ${sn + 1} von ${STUFEN.length} (${STUFEN[sn].de})` + (letzte ? "." : `, nächste in ${noch} geschafften Abschnitten.`),
+      ` Level ${sn + 1} of ${STUFEN.length} (${STUFEN[sn].en})` + (letzte ? "." : `, next after ${noch} more passages.`)) : tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
   const letzter = !L0 ? "" : L0.nochmal ? tr("Noch einmal, die Fehler zählen von vorn.", "Once more; errors count from zero.")
     : L0.wrong === 0 ? tr("Letzter Abschnitt fehlerfrei ✓", "Last passage error-free ✓") : tr(`Letzter Abschnitt geschafft, ${L0.wrong} Fehler.`, `Last passage done, ${L0.wrong} ${L0.wrong === 1 ? "error" : "errors"}.`);
   $("#lvlNote").textContent = (letzter || tr("Erst zuhören, dann tippen. Wer den Abschnitt schafft, hört den nächsten.", "Listen first, then type. Pass the passage and you hear the next one.")) + regel;
@@ -2827,6 +2885,10 @@ function finishPassage(now) {
     $("#satzInfo").innerHTML = tr(`<b class="retry">Voriger Versuch: ${BK.last.wrong} Fehler (erlaubt ${erlaubt}).</b> Noch einmal, die Zählung beginnt neu.`, `<b class="retry">Last try: ${BK.last.wrong} errors (allowed ${erlaubt}).</b> Once more; counting starts fresh.`);
     return;
   }
+  if (R.teile && R.teil < R.teile - 1) { BK.teil = R.teil + 1; renderToday(); newRound(); return; }   // nächstes Stück desselben Abschnitts
+  BK.teilVon = null;
+  const stufeVor = stufeNr(); S.geschafft = (S.geschafft || 0) + 1;
+  if (STORY && stufeNr() > stufeVor) { const s = STUFEN[stufeNr()]; toast(tr(`Stufe ${stufeNr() + 1}: ${s.de}`, `Level ${stufeNr() + 1}: ${s.en}`)); }
   let k = BK.at.k, a = BK.at.a + 1;
   const kapFertig = a >= b.kapitel[k].abschnitte.length, kapAlt = k;
   erfolgAbschnitt(R.wrong === 0);
@@ -3446,7 +3508,7 @@ function satzFertig() {
   const w = R.sentWrong[i] || 0, hs = inBook() && TON[BK.cur.id] && TON[BK.cur.id].hoerspiel;
   if (S.voice.mode === "abschnitt") {
     const e = erlaubtFuer(R.text.length);
-    const h = Math.max(0, LEBEN - R.wrong);
+    const h = Math.max(0, lebenJetzt() - R.wrong);
     const rest = STORY ? tr(`Noch ${h} ${h === 1 ? "Herz" : "Herzen"}.`, `${h} ${h === 1 ? "heart" : "hearts"} left.`) : tr(`Zum nächsten Abschnitt: höchstens ${e} Fehler.`, `To unlock the next passage: at most ${e} ${e === 1 ? "error" : "errors"}.`);
     $("#satzInfo").innerHTML = (st === "gold" ? `<b class="gold">${tr("Fehlerfrei.", "Error-free.")}</b> ` : `<b class="${st === "ok" ? "ok" : "still"}">${w} ${w === 1 ? tr("Fehler", "error") : tr("Fehler", "errors")}.</b> `) + rest;
     return;
@@ -3467,7 +3529,8 @@ function belohnen(i) {
 function speakPassage() {
   if (!R || !R.sents.length) return;
   stopAudio(); if (TTS) { TTS.cancel(); voiceQueue = 0; }
-  AUD.q = R.sents.map(([a, b], i) => { const txt = R.text.slice(a, b); return { url: tonDatei(R.origSents ? R.origSents[i] : txt), txt, i }; });
+  AUD.q = R.alleKeys ? R.alleKeys.map((k) => ({ url: tonDatei(k), txt: k }))      // Stückmodus: immer der ganze Abschnitt
+    : R.sents.map(([a, b], i) => { const txt = R.text.slice(a, b); return { url: tonDatei(R.origSents ? R.origSents[i] : txt), txt, i }; });
   nextAudio();
 }
 function voiceRoundStart() {
@@ -3475,6 +3538,7 @@ function voiceRoundStart() {
   if (S.voice.mode === "abschnitt") {
     if (!inBook() || !R || !R.sents.length) { stopAudio(); return; }
     if (BK.neustart) { BK.neustart = false; return; }               // Enter: neu anfangen, schon gehört
+    if (R.teile && R.teil > 0) return;                            // nächstes Stück desselben Abschnitts: schon gehört
     if (BK.last && BK.last.nochmal) { stopAudio(); return; }      // Wiederholung: schon gehört, Tab liest den Satz
     const e = (BK.list || []).find((b) => b.id === BK.cur.id);
     if ((!BK.list || (e && e.ton)) && !TON[BK.cur.id] && !isOwn(BK.cur.id)) { stopAudio(); R.passageWait = true; tonLaden(BK.cur.id); return; }   // nach Neuladen: Liste und Aufnahmen erst holen
