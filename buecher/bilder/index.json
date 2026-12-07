@@ -421,6 +421,12 @@
    "art": "raum"
   },
   {
+   "ab": 7,
+   "a": 468,
+   "bild": "schlafzimmer.jpg",
+   "art": "raum"
+  },
+  {
    "ab": 8,
    "a": 0,
    "bild": "old-violin-1886.jpg",
