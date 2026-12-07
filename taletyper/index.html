@@ -477,7 +477,6 @@ body:not(.in-book) .live .book-only { display: none; }
       <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
       <a class="switch" id="btnBooksTop" href="#" data-buch>Hauptmenü</a>
       <button type="button" class="settings-btn" id="btnSettings" aria-expanded="false" aria-controls="sidePanels">Einstellungen</button>
-      <span class="ui-lang" role="group" aria-label="Sprache der Seite"><button type="button" data-ui="de" lang="de">DE</button><button type="button" data-ui="en" lang="en">EN</button></span>
     </div>
     <div class="today">
       <span class="lbl" id="todayLbl">Heute geübt: <b>0</b> von 15 Minuten</span>
@@ -618,6 +617,10 @@ body:not(.in-book) .live .book-only { display: none; }
   </main>
 
   <aside id="sidePanels">
+    <section class="panel">
+      <h2>Sprache der Seite</h2>
+      <span class="ui-lang" role="group" aria-label="Sprache der Seite"><button type="button" data-ui="de" lang="de">DE</button><button type="button" data-ui="en" lang="en">EN</button></span>
+    </section>
     <section class="panel" id="savePanel">
       <h2>Fortschritt</h2>
       <div class="btns save-btns">
