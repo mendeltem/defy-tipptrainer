@@ -3,7 +3,9 @@
   "longbourn-wohnzimmer": [
    "kaminfeuer"
   ],
-  "longbourn-fruehstueck": [],
+  "longbourn-fruehstueck": [
+   "kaminfeuer"
+  ],
   "longbourn-garten": [
    "landschaft-voegel"
   ],
@@ -20,6 +22,7 @@
    "ballsaal-stimmen"
   ],
   "hunsford-pfarrhaus": [
+   "kaminfeuer",
    "landschaft-voegel"
   ],
   "rosings-salon": [
@@ -29,7 +32,9 @@
    "bach",
    "landschaft-voegel"
   ],
-  "pemberley-galerie": [],
+  "pemberley-galerie": [
+   "kaminfeuer"
+  ],
   "pemberley-salon": [
    "kaminfeuer"
   ],
@@ -69,6 +74,7 @@
    "wind"
   ],
   "schlafzimmer": [
+   "kaminfeuer",
    "regen-fenster"
   ],
   "themse-kai": [
@@ -76,6 +82,7 @@
    "nebelhorn"
   ],
   "laden": [
+   "kaminfeuer",
    "strasse-pferde"
   ],
   "east-end-gasse": [
