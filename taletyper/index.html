@@ -348,6 +348,13 @@ body.help-aus .kb { opacity: .28; }
 .szene { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; opacity: 0; transition: opacity .9s ease; pointer-events: none;
   filter: sepia(.35) saturate(.8); }
 .szene.an { opacity: .22; }
+.dinge { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.ding { position: absolute; bottom: 2.5vh; width: clamp(110px, calc(50vw - 640px), 210px); height: auto; opacity: 0; transform: translateY(8px);
+  transition: opacity .9s ease, transform .9s ease; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+.ding.links { left: 1.5vw; } .ding.rechts { right: 1.5vw; }
+.ding.an { opacity: .95; transform: none; }
+@media (max-width: 900px) { .dinge { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ding { transition: none; } }
 .szene.objekt { background-size: auto 78%; background-position: right 6% center; }   /* Gegenstand ganz zeigen, rechts */
 .szene.objekt.an { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .szene { transition: none; } }
@@ -460,6 +467,7 @@ body:not(.in-book) .live .book-only { display: none; }
 
 
 <div class="szene" id="szene" aria-hidden="true"></div>
+<div class="dinge" id="dinge" aria-hidden="true"><img class="ding links" alt=""><img class="ding rechts" alt=""></div>
 <div class="app">
  <div class="work">
   <header class="top">
@@ -628,6 +636,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <p class="side-note" id="helpNote"></p>
       <label class="vcheck"><input type="checkbox" id="autoNeu"> Bei zu vielen Fehlern sofort von vorn</label>
       <label class="vcheck"><input type="checkbox" id="fxTon"> Leiser Ton bei Fehlern und beim Neustart</label>
+      <label class="vcheck"><input type="checkbox" id="dingeAn"> Gegenstände der Zeit am Rand zeigen</label>
     </section>
     <section class="panel" id="voicePanel">
       <h2>Vorlesen</h2>
@@ -755,7 +764,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)", "Hauptmenü": "Main menu", "Zurück ins Buch": "Back to the book",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
@@ -2883,7 +2892,7 @@ if (S.zeigeDe === undefined) S.zeigeDe = !EN;              // erste Nutzung: bei
 function zeigeDeUmschalten() { S.zeigeDe = !S.zeigeDe; saveStore(); uebersUpdate(); }
 function szeneUpdate() {
   const el = $("#szene"); if (!el) return;
-  if (!inBook() || !BK.at) { el.classList.remove("an"); return; }
+  if (!inBook() || !BK.at) { el.classList.remove("an"); dingeUpdate(); return; }
   if (BILDER.liste === null) {
     BILDER.liste = {};
     fetch(BOOK_DIR + "bilder/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { BILDER.liste = j || {}; szeneUpdate(); }, () => {});
@@ -2892,12 +2901,36 @@ function szeneUpdate() {
   const l = BILDER.liste[BK.cur.id]; let bild = null, objekt = false;
   for (const e of l || []) if (e.ab < BK.at.k || (e.ab === BK.at.k && (e.a || 0) <= BK.at.a)) { bild = e.bild; objekt = e.art === "objekt"; }   // ab Kapitel und Abschnitt
   el.classList.toggle("objekt", objekt);
+  dingeUpdate(bild ? bild.replace(/\.jpg$/, "") : null);
   if (!bild) { el.classList.remove("an"); return; }
   const url = `${BOOK_DIR}bilder/${BK.cur.id}/${bild}`;
   if (el.dataset.bild === url) { el.classList.add("an"); return; }
   const img = new Image();
   img.onload = () => { el.dataset.bild = url; el.style.backgroundImage = `url("${url}")`; el.classList.add("an"); };
   img.src = url;
+}
+const DINGE = { liste: null };
+function dingeUpdate(ort) {
+  const box = $("#dinge"); if (!box) return;
+  const imgs = box.querySelectorAll(".ding");
+  const aus = () => imgs.forEach((i) => i.classList.remove("an"));
+  if (!inBook() || !BK.at || S.dingeAn === false) { aus(); return; }
+  if (DINGE.liste === null) {
+    DINGE.liste = {};
+    fetch(BOOK_DIR + "bilder/gegenstaende.json").then((r) => (r.ok ? r.json() : {})).then((j) => { DINGE.liste = j || {}; dingeUpdate(ort); }, () => {});
+    return;
+  }
+  const b = DINGE.liste[BK.cur.id]; if (!b) { aus(); return; }
+  const paar = (ort && b[ort]) || b["*"] || [];
+  imgs.forEach((img, i) => {
+    const name = paar[i]; if (!name) { img.classList.remove("an"); return; }
+    const url = `${BOOK_DIR}bilder/${BK.cur.id}/dinge/${name}.webp`;
+    if (img.dataset.url === url) { img.classList.add("an"); return; }
+    img.classList.remove("an");
+    const neu = new Image();
+    neu.onload = () => { img.src = url; img.dataset.url = url; requestAnimationFrame(() => img.classList.add("an")); };
+    neu.src = url;
+  });
 }
 function setTheme(id) {
   document.body.className = document.body.className.replace(/\btheme-\S+/g, "").trim();
@@ -3484,6 +3517,8 @@ $("#satzInfo").addEventListener("click", (e) => {
   if (h) { kapitelHoeren(+h.dataset.kap); h.blur(); }
   else if (s) { stopAudio(); $("#satzInfo").innerHTML = ""; }
 });
+$("#dingeAn").checked = S.dingeAn !== false;
+$("#dingeAn").addEventListener("change", (e) => { S.dingeAn = e.target.checked; saveStore(); szeneUpdate(); e.target.blur(); });
 $("#fxTon").checked = S.fxTon !== false;
 $("#fxTon").addEventListener("change", (e) => { S.fxTon = e.target.checked; saveStore(); e.target.blur(); });
 $("#autoNeu").checked = S.autoNeu !== false;
