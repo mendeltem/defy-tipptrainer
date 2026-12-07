@@ -113,7 +113,8 @@
   "thema": "regency",
   "uebersetzung": "en",
   "basis": "austen-pride",
-  "hinweis": "Moderne Übersetzung"
+  "hinweis": "Moderne Übersetzung",
+  "ton": 8271
  },
  {
   "id": "doyle-sherlock-de",
@@ -127,6 +128,7 @@
   "thema": "viktorianisch",
   "uebersetzung": "en",
   "basis": "doyle-sherlock",
-  "hinweis": "Maschinelle Übersetzung"
+  "hinweis": "Maschinelle Übersetzung",
+  "ton": 7607
  }
 ]
