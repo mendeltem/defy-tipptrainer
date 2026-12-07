@@ -960,15 +960,16 @@ const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
 // Schwierigkeit in Stufen (Nutzer 07.12.): am Anfang nur Buchstaben und 3 Herzen; je Stufe kommt genau EINE Neuerung dazu,
 // erst Großbuchstaben (Shift), dann Zeichen für Zeichen die Satz- und Sonderzeichen, zuletzt weniger Herzen.
 // ab: so viele geschaffte Abschnitte braucht die Stufe; anfangs kurze Abstände, später längere zum Festigen.
-// max: längstes Stück zum Tippen; längere Abschnitte werden an Satzzeichen oder Wortgrenzen geteilt (ohne max: ganzer Abschnitt).
+// max (zur Zeit bei keiner Stufe): längstes Stück zum Tippen; längere Abschnitte würden an Satzzeichen geteilt. Abgeschaltet,
+// weil die Aufnahmen ganze Sätze sind: gesprochen werden soll genau der Text, der dasteht (Nutzer 07.12.).
 const STUFEN = [
-  { ab: 0, max: 25, zeichen: "", leben: 3, de: "nur Kleinbuchstaben", en: "lower-case letters only" },
-  { ab: 15, max: 35, zeichen: "", gross: true, leben: 3, de: "neu: Großbuchstaben mit Shift", en: "new: capitals with Shift" },
-  { ab: 35, max: 45, zeichen: ".,", leben: 3, de: "neu: Punkt und Komma", en: "new: full stop and comma" },
-  { ab: 60, max: 60, zeichen: "?!", leben: 3, de: "neu: ? und !", en: "new: ? and !" },
-  { ab: 90, max: 80, zeichen: "'’-–—", leben: 3, de: "neu: Apostroph und Bindestrich", en: "new: apostrophe and hyphen" },
-  { ab: 125, max: 100, zeichen: ";:", leben: 3, de: "neu: Semikolon und Doppelpunkt", en: "new: semicolon and colon" },
-  { ab: 165, max: 130, zeichen: "\"„“”»«‚‘", leben: 3, de: "neu: Anführungszeichen", en: "new: quotation marks" },
+  { ab: 0, zeichen: "", leben: 3, de: "nur Kleinbuchstaben", en: "lower-case letters only" },
+  { ab: 15, zeichen: "", gross: true, leben: 3, de: "neu: Großbuchstaben mit Shift", en: "new: capitals with Shift" },
+  { ab: 35, zeichen: ".,", leben: 3, de: "neu: Punkt und Komma", en: "new: full stop and comma" },
+  { ab: 60, zeichen: "?!", leben: 3, de: "neu: ? und !", en: "new: ? and !" },
+  { ab: 90, zeichen: "'’-–—", leben: 3, de: "neu: Apostroph und Bindestrich", en: "new: apostrophe and hyphen" },
+  { ab: 125, zeichen: ";:", leben: 3, de: "neu: Semikolon und Doppelpunkt", en: "new: semicolon and colon" },
+  { ab: 165, zeichen: "\"„“”»«‚‘", leben: 3, de: "neu: Anführungszeichen", en: "new: quotation marks" },
   { ab: 210, zeichen: "*", leben: 3, de: "neu: alle übrigen Zeichen (Ziffern, Klammern)", en: "new: all other characters (digits, brackets)" },
   { ab: 260, zeichen: "*", leben: 2, de: "nur noch 2 Herzen", en: "only 2 hearts now" },
   { ab: 320, zeichen: "*", leben: 1, de: "nur noch 1 Herz", en: "only 1 heart now" },
@@ -2885,7 +2886,7 @@ function finishPassage(now) {
     $("#satzInfo").innerHTML = tr(`<b class="retry">Voriger Versuch: ${BK.last.wrong} Fehler (erlaubt ${erlaubt}).</b> Noch einmal, die Zählung beginnt neu.`, `<b class="retry">Last try: ${BK.last.wrong} errors (allowed ${erlaubt}).</b> Once more; counting starts fresh.`);
     return;
   }
-  if (R.teile && R.teil < R.teile - 1) { BK.teil = R.teil + 1; renderToday(); newRound(); return; }   // nächstes Stück desselben Abschnitts
+  if (R.teile && R.teil < R.teile - 1) { BK.teil = R.teil + 1; BK.last = null; renderToday(); newRound(); return; }   // nächstes Stück desselben Abschnitts
   BK.teilVon = null;
   const stufeVor = stufeNr(); S.geschafft = (S.geschafft || 0) + 1;
   if (STORY && stufeNr() > stufeVor) { const s = STUFEN[stufeNr()]; toast(tr(`Stufe ${stufeNr() + 1}: ${s.de}`, `Level ${stufeNr() + 1}: ${s.en}`)); }
