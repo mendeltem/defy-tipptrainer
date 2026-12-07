@@ -312,6 +312,12 @@
   },
   {
    "ab": 3,
+   "a": 238,
+   "bild": "landhaus-aussen.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 3,
    "a": 475,
    "bild": "landhaus-innen.jpg",
    "art": "raum"
@@ -354,6 +360,12 @@
    "ab": 5,
    "a": 233,
    "bild": "landhaus-innen.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 5,
+   "a": 465,
+   "bild": "landhaus-aussen.jpg",
    "art": "raum"
   },
   {
@@ -401,6 +413,12 @@
    "ab": 7,
    "a": 233,
    "bild": "nocturne-chelsea-1871.jpg"
+  },
+  {
+   "ab": 7,
+   "a": 234,
+   "bild": "landhaus-aussen.jpg",
+   "art": "raum"
   },
   {
    "ab": 8,
@@ -479,6 +497,12 @@
   },
   {
    "ab": 10,
+   "a": 229,
+   "bild": "landhaus-aussen.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 10,
    "a": 457,
    "bild": "landhaus-innen.jpg",
    "art": "raum"
@@ -504,6 +528,12 @@
    "ab": 11,
    "a": 223,
    "bild": "zugabteil.jpg",
+   "art": "raum"
+  },
+  {
+   "ab": 11,
+   "a": 446,
+   "bild": "landhaus-aussen.jpg",
    "art": "raum"
   }
  ]
