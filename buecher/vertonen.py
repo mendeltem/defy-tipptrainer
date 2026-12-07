@@ -113,11 +113,32 @@ NAMEN = {"austen-pride": {
     "woerter": {"lestrade": "lestrade", "irene": "irene adler", "helen": "helen", "violet": "violet", "mrshudson": "mrshudson",
                 "koenig": "koenig majesty", "maryw": "maryw"},
     "maennlich": {"lestrade", "koenig"}, "ich_erzaehler": True}}
+BESETZUNG["austen-pride-de"] = {
+    "erzaehler": ("ramona", 1.00, 0.98), "mann": ("emo:neutral", 1.00, 0.95), "frau": ("ramona", 1.05, 1.02),
+    "elizabeth": ("eva", 1.00, 1.02), "jane": ("kerstin", 0.97, 0.98), "mrsbennet": ("kerstin", 1.08, 1.08),
+    "lydia": ("eva", 1.12, 1.08), "kitty": ("ramona", 1.10, 1.06), "mary": ("kerstin", 0.92, 0.94),
+    "charlotte": ("ramona", 0.95, 0.98), "missbingley": ("eva", 0.95, 1.00), "ladycatherine": ("kerstin", 0.86, 0.90),
+    "mrbennet": ("thorsten-m", 0.95, 0.92), "darcy": ("thorsten", 0.92, 0.92), "bingley": ("emo:neutral", 1.05, 1.02),
+    "collins": ("emo:amused", 1.03, 1.06), "wickham": ("emo:neutral", 0.96, 0.97), "gardiner": ("thorsten-m", 1.00, 0.96),
+    "holmes": ("emo:neutral", 0.95, 0.95), "tief": ("thorsten-m", 0.85, 0.94), "kobold": ("emo:neutral", 1.10, 1.04),
+    "alt": ("kerstin", 0.88, 0.92), "kind": ("eva", 1.12, 1.04)}   # Männer: thorsten_emotional neutral statt karlsson (Nutzerwahl 07.12.)
+BESETZUNG["doyle-sherlock-de"] = {
+    "erzaehler": ("thorsten", 1.00, 1.00), "holmes": ("karlsson", 1.00, 1.00), "mann": ("thorsten-m", 0.92, 1.00),
+    "frau": ("kerstin", 1.00, 1.00), "lestrade": ("emo:neutral", 1.05, 1.04), "irene": ("eva", 1.00, 1.00),
+    "maryw": ("ramona", 1.00, 1.00), "koenig": ("thorsten-m", 0.85, 0.95), "helen": ("kerstin", 1.04, 1.00),
+    "violet": ("eva", 1.04, 1.02), "mrshudson": ("ramona", 0.92, 0.98), "tief": ("thorsten-m", 0.85, 0.94),
+    "kobold": ("karlsson", 1.10, 1.04), "alt": ("kerstin", 0.88, 0.92), "kind": ("eva", 1.12, 1.04)}
+DE_PAARE = [("seine gemahlin", "mrsbennet"), ("ihr gemahl", "mrbennet"), ("ihr gatte", "mrbennet"), ("ihre mutter", "mrsbennet"), ("ihr vater", "mrbennet"), ("seine frau", "mrsbennet"), ("frau bennet", "mrsbennet"), ("herr bennet", "mrbennet"),
+            ("herr darcy", "darcy"), ("herr bingley", "bingley"), ("herr collins", "collins"), ("herr wickham", "wickham"), ("herr gardiner", "gardiner")]
+NAMEN["austen-pride-de"] = {**NAMEN["austen-pride"], "paare": NAMEN["austen-pride"]["paare"] + DE_PAARE}
+NAMEN["doyle-sherlock-de"] = {**NAMEN["doyle-sherlock"], "paare": NAMEN["doyle-sherlock"]["paare"] + [("meine frau", "maryw"), ("der könig", "koenig"),
+    ("eure majestät", "koenig"), ("ihre majestät", "koenig"), ("frau hudson", "mrshudson"), ("fräulein stoner", "helen"), ("fräulein hunter", "violet")]}
 PAARE = []
-ICH_ERZAEHLER = [True]                # Sherlock: Watson erzählt und redet mit
+ICH_ERZAEHLER = [True]
+ER_HOLMES = [False]                   # deutsche Sherlock-Fassung: "sagte er" ohne Namen ist meist Holmes                # Sherlock: Watson erzählt und redet mit
 
 MAENNLICH = {"mann", "tief", "kobold", "holmes"}
-PRONOMEN = {"de": {"er": "m", "sie": "f"}, "en": {"he": "m", "she": "f", "i": "ich"}}
+PRONOMEN = {"de": {"er": "m", "sie": "f", "ich": "ich"}, "en": {"he": "m", "she": "f", "i": "ich"}}
 
 def klein(text):
     t = text.lower()
@@ -142,22 +163,23 @@ def sprecher_in(text, lang, nach, zustand):
     for w in hinter[:3] + vor[::-1]:          # das Wort nach dem Verb zuerst ("sprach der Wolf", "said Holmes")
         p = PRONOMEN[lang].get(w)
         if p == "ich": return "erzaehler"
-        if p == "m": return zustand.get("m") or ("holmes" if lang == "en" else "mann")
+        if p == "m": return zustand.get("m") or ("holmes" if lang == "en" or ER_HOLMES[0] else "mann")
         if p == "f": return zustand.get("f") or "frau"
         if w in LEX[lang]: return LEX[lang][w]
     return None
 
+ZEICHEN = '"„“”»«'      # Anführungszeichen, deutsche eingeschlossen
 def laeufe(text, offen):
     """Teilt einen Abschnitt in Erzähl- und Redestücke: [(ist_rede, von, bis)]. Ein Anführungszeichen nach Leerzeichen
     oder am Anfang öffnet, sonst schließt es; steht das erste schließende vor jedem öffnenden, begann der Abschnitt in einer Rede."""
     out, von = [], 0
     # öffnend: am Anfang oder nach Leerzeichen/Klammer/Strich UND vor einem Zeichen; sonst schließend ('gown -"' schließt)
     art = ["auf" if (i == 0 or text[i - 1] in " (-") and i + 1 < len(text) and text[i + 1] != " " else "zu"
-           for i, c in enumerate(text) if c == '"']
+           for i, c in enumerate(text) if c in ZEICHEN]
     drin = art[0] == "zu" if art else offen
     j = 0
     for i, c in enumerate(text):
-        if c != '"': continue
+        if c not in ZEICHEN: continue
         if i > von: out.append((drin, von, i))
         drin = art[j] == "auf"; j += 1; von = i + 1
     if von < len(text): out.append((drin, von, len(text)))
@@ -205,15 +227,18 @@ def schluessel_schnell(s):
     return f"{h:08x}_{len(s)}"
 
 # ---------- Stimmen ----------
+PIPER_DATEI = {"thorsten": "de_DE-thorsten-high", "thorsten-m": "de_DE-thorsten-medium", "kerstin": "de_DE-kerstin-low",
+               "eva": "de_DE-eva_k-x_low", "karlsson": "de_DE-karlsson-low", "ramona": "de_DE-ramona-low", "emo": "de_DE-thorsten_emotional-medium"}
 class Piper:
     def __init__(self, ordner):
-        from piper import PiperVoice
-        self.v = {"thorsten": PiperVoice.load(str(ordner / "de_DE-thorsten-high.onnx")),
-                  "kerstin": PiperVoice.load(str(ordner / "de_DE-kerstin-low.onnx"))}
+        self.ordner, self.v = ordner, {}
     def sprich(self, stimme, text, tempo):
-        from piper import SynthesisConfig
-        v = self.v[stimme]
-        teile = [c.audio_float_array for c in v.synthesize(text, SynthesisConfig(length_scale=1 / tempo))]
+        from piper import PiperVoice, SynthesisConfig
+        name, _, sprecher = stimme.partition(":")
+        if name not in self.v: self.v[name] = PiperVoice.load(str(self.ordner / f"{PIPER_DATEI[name]}.onnx"))
+        v = self.v[name]
+        sid = v.config.speaker_id_map.get(sprecher) if sprecher and getattr(v.config, "speaker_id_map", None) else None
+        teile = [c.audio_float_array for c in v.synthesize(text, SynthesisConfig(length_scale=1 / tempo, speaker_id=sid))]
         return np.concatenate(teile) if teile else np.zeros(1, np.float32), v.config.sample_rate
 
 class Kokoro:
@@ -237,7 +262,8 @@ def filter_kette(sr, hoehe):
 def ffmpeg(ff, audio, sr, filt, ziel=None):
     """float32 mono rein; ohne Ziel float32 mit SR zurück, mit Ziel als Opus-Datei schreiben."""
     cmd = [ff, "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-af", filt]
-    cmd += ["-c:a", "libopus", "-b:a", "24k", "-application", "voip", "-y", str(ziel)] if ziel else ["-f", "f32le", "-ar", str(SR), "-"]
+    cmd += ["-c:a", "libopus", "-b:a", "64k", "-application", "audio",   # 64k statt 24k voip (Nutzerwahl 07.12.)
+            "-y", str(ziel)] if ziel else ["-f", "f32le", "-ar", str(SR), "-"]
     r = subprocess.run(cmd, input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
     return None if ziel else np.frombuffer(r.stdout, np.float32)
 
@@ -251,6 +277,7 @@ def main():
     if bid in NAMEN:
         PAARE[:] = NAMEN[bid]["paare"]; MAENNLICH.update(NAMEN[bid]["maennlich"]); ICH_ERZAEHLER[0] = NAMEN[bid].get("ich_erzaehler", False)
         LEX[lang].update({w: r for r, ws in NAMEN[bid]["woerter"].items() for w in ws.split()})
+    ER_HOLMES[0] = bid.startswith("doyle-sherlock")
     nur_kap = {int(x) for x in opt("--kapitel").split(",")} if opt("--kapitel") else None
     probe = int(opt("--probe", 0))
     ff = None if "--nur-index" in arg else ffmpeg_pfad(opt("--ffmpeg"))
