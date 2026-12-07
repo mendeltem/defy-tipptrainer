@@ -379,7 +379,7 @@ body.help-aus .kb { opacity: .28; }
 .save-btns button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
 .save-btns button:hover, .save-btns button:focus-visible { border-color: var(--ink); }
 .story-only .weak-panel,
-.story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook, .story-only .book-lang,
+.story-only #levels, .story-only .history, .story-only .guide, .story-only #btnLeaveBook,
 .story-only [data-voice="wort"], .story-only .vrow-voice, .story-only .menu-level { display: none !important; }
 .seg.seg4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
 .text .c.reading { background: rgba(201, 162, 39, .18); }
@@ -539,7 +539,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <div class="books" id="books" hidden aria-label="Bücher">
         <div class="le-head"><h2>Bücher · lesen und dabei tippen</h2><button type="button" class="own-toggle" id="btnOwn" aria-expanded="false">Eigener Text</button><button type="button" data-act="books-close">Zurück ins Buch</button></div>
         <p class="le-help">Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.</p>
-        <div class="book-lang"><span>Sprache der Texte (S)</span>
+        <div class="book-lang"><span>Sprache der Bücher und Stimmen (S)</span>
           <div class="seg" role="group" aria-label="Sprache der Texte" id="bookLang">
             <button type="button" data-lang="de">Deutsch</button>
             <button type="button" data-lang="en">Englisch</button>
@@ -751,7 +751,8 @@ body:not(.in-book) .live .book-only { display: none; }
 const $ = (s) => document.querySelector(s);
 // TaleTyper zeigt nur Geschichten: keine Übungsstufen, keine Browserstimme. Vorerst nur diese Bücher (britisch eingesprochen).
 const STORY = true;
-const STORY_BOOKS = ["austen-pride", "doyle-sherlock"];
+const STORY_BOOKS = ["austen-pride", "doyle-sherlock", "austen-pride-de", "doyle-sherlock-de"];
+const basisId = (id) => ((BK.list || []).find((b) => b.id === id) || {}).basis || id;   // deutsche Fassung teilt Bilder, Gegenstände, Geräusche mit dem Original
 if (STORY) document.body.classList.add("story-only");
 // Sprache der Bedienung: Deutsch oder Englisch (Umschalter oben, Taste D im Menü). Sie gilt auch für die Übungstexte
 // der Stufen; die Bücher behalten ihre eigene Sprache.
@@ -784,7 +785,7 @@ const STATIC_EN = {
   "Seite blättern": "Scroll the page", "Bücher": "Books", "Bücher · lesen und dabei tippen": "Books · read while typing", "Schließen (Esc)": "Close (Esc)",
   "Wähle ein Buch mit seiner Ziffer oder per Klick. Du tippst es Abschnitt für Abschnitt in Lesereihenfolge; der Trainer merkt sich je Buch, wo du aufgehört hast.":
     "Choose a book by its number or with a click. You type it passage by passage in reading order; the trainer remembers where you stopped in each book.",
-  "Sprache der Texte (S)": "Language of the books (S)", "Sprache der Texte": "Language of the books", "Deutsch": "German", "Englisch": "English",
+  "Sprache der Texte (S)": "Language of the books (S)", "Sprache der Bücher und Stimmen (S)": "Language of books and voices (S)", "Sprache der Texte": "Language of the books", "Deutsch": "German", "Englisch": "English",
   "Zurück zu den Stufen (0)": "Back to the levels (0)", "Eigener Text": "Your own text",
   "Noch kein eigener Text. Lade unten eine .txt-Datei oder füge Text ein.": "No text of your own yet. Load a .txt file below or paste text.",
   "Titel": "Title", "zum Beispiel der Buchtitel": "for example the book title", "Textdatei (.txt)": "Text file (.txt)", "oder Text einfügen": "or paste text",
@@ -2636,7 +2637,7 @@ function bookPercent(b, k, a) {
 const pct = (p) => fmt(p, p > 0 && p < 10 ? 1 : 0);
 function ohneAnfuehrung(orig) {
   const map = []; let t = "";
-  for (let i = 0; i < orig.length; i++) { map.push(t.length); if (orig[i] !== '"') t += orig[i]; }
+  for (let i = 0; i < orig.length; i++) { map.push(t.length); if (!'"„“”»«'.includes(orig[i])) t += orig[i]; }
   map.push(t.length);
   const sents = [], keys = [];
   for (const [a, b] of splitSentences(orig)) { const x = map[a], y = map[b]; if (y > x) { sents.push([x, y]); keys.push(orig.slice(a, b)); } }
@@ -2824,7 +2825,7 @@ function openBook(id) {
 }
 // Bücher der gewählten Sprache, danach die eigenen Texte; die Ziffern 1 bis 9 folgen dieser Reihenfolge
 const BUCHBILD = { "austen-pride": "square-piano-1797.jpg", "doyle-sherlock": "pipe-and-newspaper-1888.jpg" };   // Bild im Hauptmenü
-const bookEntries = () => (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)).concat(BK.own || []);
+const bookEntries = () => (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : true) && b.sprache === S.lang).concat(BK.own || []);
 function renderBooks() {
   for (const b of document.querySelectorAll("#bookLang [data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === S.lang);
   const entry = (b, i) => {
@@ -2834,14 +2835,14 @@ function renderBooks() {
     const meta = isOwn(b.id)
       ? tr(`Eigener Text, nur in diesem Browser · ${fmt(b.zeichen)} Zeichen in ${fmt(b.abschnitte)} Abschnitten`, `Your own text, only in this browser · ${fmt(b.zeichen)} characters in ${fmt(b.abschnitte)} passages`)
       : `${escH(b.autor)}, ${b.jahr} · ${b.sprache === "de" ? tr("Deutsch", "German") : tr("Englisch", "English")} · ${fmt(b.zeichen)} ${tr("Zeichen in", "characters in")} ${fmt(b.abschnitte)} ${tr("Abschnitten", "passages")}` +
-        (b.hoerspiel ? tr(` · Hörspiel`, ` · audio drama`) : b.ton ? tr(` · eingesprochen`, ` · narrated`) : "") + (missingChars(b.sprache).length ? tr(` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>`, ` · <b>missing on this layout: ${missingChars(b.sprache).join(" ")}</b>`) : "");
+        (b.hoerspiel ? tr(` · Hörspiel`, ` · audio drama`) : b.ton ? tr(` · eingesprochen`, ` · narrated`) : "") + (b.hinweis ? ` · ${escH(tr(b.hinweis, b.hinweis === "Maschinelle Übersetzung" ? "machine translation" : "modern translation"))}` : "") + (missingChars(b.sprache).length ? tr(` · <b>auf diesem Layout fehlen ${missingChars(b.sprache).join(" ")}</b>`, ` · <b>missing on this layout: ${missingChars(b.sprache).join(" ")}</b>`) : "");
     return `<li><button type="button" class="book" data-book="${escH(b.id)}" aria-current="${inBook() && BK.cur.id === b.id}">
-      <span class="n">${STORY && BUCHBILD[b.id] ? `<img class="cover" alt="" src="${BOOK_DIR}bilder/${b.id}/${BUCHBILD[b.id]}">` : i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
+      <span class="n">${STORY && BUCHBILD[b.basis || b.id] ? `<img class="cover" alt="" src="${BOOK_DIR}bilder/${b.basis || b.id}/${BUCHBILD[b.basis || b.id]}">` : i + 1}</span><span><b>${escH(b.titel)}</b><span class="meta">${meta}</span></span>
       <span class="bar"><i style="width:${read ? 100 : p}%"></i></span><small>${stand}${STORY && erf().fehlerfrei[b.id] ? ` · 🏅 ${tr(`${erf().fehlerfrei[b.id]} Kapitel fehlerfrei`, `${erf().fehlerfrei[b.id]} chapters error-free`)}` : ""}</small></button>${
       st && !isOwn(b.id) ? `<p class="reset-note"><button type="button" data-reset="${escH(b.id)}">${BK.resetArm === b.id ? tr("Wirklich von vorn? Noch einmal klicken", "Really start over? Click again") : tr("Von vorn beginnen", "Start over")}</button></p>` : ""}${
       isOwn(b.id) ? `<p class="own-note">${escH(b.fremd)} <button type="button" data-own-del="${escH(b.id)}">${tr("Entfernen", "Remove")}</button></p>` : ""}</li>`;
   };
-  const books = (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : b.sprache === S.lang)), own = BK.own || [];
+  const books = (BK.list || []).filter((b) => (STORY ? STORY_BOOKS.includes(b.id) : true) && b.sprache === S.lang), own = BK.own || [];
   $("#bookList").innerHTML = books.map(entry).join("");
   const ef = $("#erfolgeBox"); if (ef) ef.innerHTML = STORY ? erfolgeHtml() : "";
   $("#ownList").innerHTML = own.map((b, i) => entry(b, books.length + i)).join("");
@@ -2881,9 +2882,11 @@ function uebersUpdate() {
   if (!e || !e.uebersetzung) { row.hidden = true; return; }
   row.hidden = false;
   $("#btnDe").setAttribute("aria-pressed", String(!!S.zeigeDe));
+  $("#btnDe").textContent = e.uebersetzung === "en" ? tr("Original auf Englisch (↓)", "English original (↓)") : tr("Auf Deutsch (↓)", "In German (↓)");
+  p.lang = e.uebersetzung;
   if (!(BK.cur.id in UEB)) {
     UEB[BK.cur.id] = null;
-    fetch(`${BOOK_DIR}uebersetzung/${BK.cur.id}.de.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { UEB[BK.cur.id] = j; uebersUpdate(); }, () => {});
+    fetch(`${BOOK_DIR}uebersetzung/${BK.cur.id}.${e.uebersetzung}.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { UEB[BK.cur.id] = j; uebersUpdate(); }, () => {});
   }
   const j = UEB[BK.cur.id], t = j && BK.at && j.kapitel[BK.at.k] && j.kapitel[BK.at.k][BK.at.a];
   p.hidden = !S.zeigeDe;
@@ -2899,14 +2902,14 @@ function szeneUpdate() {
     fetch(BOOK_DIR + "bilder/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { BILDER.liste = j || {}; szeneUpdate(); }, () => {});
     return;
   }
-  const l = BILDER.liste[BK.cur.id]; let bild = null, objekt = false;
+  const l = BILDER.liste[basisId(BK.cur.id)]; let bild = null, objekt = false;
   for (const e of l || []) if (e.ab < BK.at.k || (e.ab === BK.at.k && (e.a || 0) <= BK.at.a)) { bild = e.bild; objekt = e.art === "objekt"; }   // ab Kapitel und Abschnitt
   el.classList.toggle("objekt", objekt);
   const ort = bild ? bild.replace(/\.jpg$/, "") : null;
   dingeUpdate(ort);
   if (BILDER.ort !== ort) { BILDER.ort = ort; atmoUpdate(); }
   if (!bild) { el.classList.remove("an"); return; }
-  const url = `${BOOK_DIR}bilder/${BK.cur.id}/${bild}`;
+  const url = `${BOOK_DIR}bilder/${basisId(BK.cur.id)}/${bild}`;
   if (el.dataset.bild === url) { el.classList.add("an"); return; }
   const img = new Image();
   img.onload = () => { el.dataset.bild = url; el.style.backgroundImage = `url("${url}")`; el.classList.add("an"); };
@@ -2923,11 +2926,11 @@ function dingeUpdate(ort) {
     fetch(BOOK_DIR + "bilder/gegenstaende.json").then((r) => (r.ok ? r.json() : {})).then((j) => { DINGE.liste = j || {}; dingeUpdate(ort); }, () => {});
     return;
   }
-  const b = DINGE.liste[BK.cur.id]; if (!b) { aus(); return; }
+  const b = DINGE.liste[basisId(BK.cur.id)]; if (!b) { aus(); return; }
   const paar = (ort && b[ort]) || b["*"] || [];
   imgs.forEach((img, i) => {
     const name = paar[i]; if (!name) { img.classList.remove("an"); return; }
-    const url = `${BOOK_DIR}bilder/${BK.cur.id}/dinge/${name}.webp`;
+    const url = `${BOOK_DIR}bilder/${basisId(BK.cur.id)}/dinge/${name}.webp`;
     if (img.dataset.url === url) { img.classList.add("an"); return; }
     img.classList.remove("an");
     const neu = new Image();
@@ -2949,7 +2952,7 @@ function booksKey(e) {
   if (k === "Tab") return;
   e.preventDefault();
   if (k === "Escape") closeBooks();
-  else if (!STORY && k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
+  else if (k.toLowerCase() === "s") setBookLang(S.lang === "de" ? "en" : "de");
   else if (!STORY && k === "0" && inBook()) leaveBook();
   else if (/^[1-9]$/.test(k) && bookEntries()[+k - 1]) openBook(bookEntries()[+k - 1].id);
 }
@@ -3368,7 +3371,7 @@ function atmoWunsch() {
       fetch(BOOK_DIR + "geraeusche/orte.json").then((r) => (r.ok ? r.json() : {})).then((j) => { ORT_TON.liste = j || {}; atmoUpdate(); }, () => {});
       return [];
     }
-    return ((ORT_TON.liste[BK.cur.id] || {})[BILDER.ort] || []).slice();
+    return ((ORT_TON.liste[basisId(BK.cur.id)] || {})[BILDER.ort] || []).slice();
   }
   let loops = [];
   for (const e of liste) if (e.ab <= BK.at.a) loops = e.loops;

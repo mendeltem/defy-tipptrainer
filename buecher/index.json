@@ -100,5 +100,33 @@
   "ton": 8331,
   "hoerspiel": true,
   "uebersetzung": "de"
+ },
+ {
+  "id": "austen-pride-de",
+  "titel": "Stolz und Vorurteil",
+  "autor": "Jane Austen",
+  "sprache": "de",
+  "jahr": 1813,
+  "kapitel": 61,
+  "abschnitte": 8230,
+  "zeichen": 755054,
+  "thema": "regency",
+  "uebersetzung": "en",
+  "basis": "austen-pride",
+  "hinweis": "Moderne Übersetzung"
+ },
+ {
+  "id": "doyle-sherlock-de",
+  "titel": "Die Abenteuer des Sherlock Holmes",
+  "autor": "Arthur Conan Doyle",
+  "sprache": "de",
+  "jahr": 1892,
+  "kapitel": 12,
+  "abschnitte": 7662,
+  "zeichen": 612643,
+  "thema": "viktorianisch",
+  "uebersetzung": "en",
+  "basis": "doyle-sherlock",
+  "hinweis": "Maschinelle Übersetzung"
  }
 ]
