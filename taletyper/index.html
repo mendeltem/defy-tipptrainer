@@ -387,6 +387,8 @@ body.help-aus .kb { opacity: .28; }
 /* Fehler statt Tempo: im Buch zählt, wie sauber getippt wird */
 body.in-book .live .speed { display: none; }
 body:not(.in-book) .live .book-only { display: none; }
+.nochmal-row { margin: 6px 0 2px; }
+body:not(.in-book) .nochmal-row { display: none; }
 .live .err-first b { font-size: 1.15em; }
 .satz-info { min-height: 1.4em; font-size: 14px; color: var(--muted); }
 .satz-info b.gold { color: #b8860b; } .satz-info b.ok { color: var(--ink); } .satz-info b.still { color: var(--bad); }
@@ -495,6 +497,7 @@ body:not(.in-book) .live .book-only { display: none; }
       <div class="text" id="text" aria-label="Übungstext"></div>
       <div class="de-row" id="deRow" hidden><button type="button" id="btnDe" aria-pressed="false">Auf Deutsch (↓)</button><p class="uebers" id="uebers" lang="de" hidden></p></div>
       <div class="hint" id="hint"></div>
+      <div class="nochmal-row"><button type="button" class="kap-hoeren" id="btnNochmal">▶ Abschnitt noch einmal anhören</button></div>
       <div class="satz-info" id="satzInfo" aria-live="polite"></div>
       <div class="live">
         <span class="err-first">Fehler <b id="liveErr">0</b></span>
@@ -772,7 +775,7 @@ const STATIC_EN = {
   "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
-  "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage",
+  "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage", "▶ Abschnitt noch einmal anhören": "▶ Listen to the passage again",
   "Einmal hier klicken oder mit Tab hineinspringen, dann tippen": "Click here once or jump in with Tab, then type",
   "Danach geht alles über die Tastatur. Esc öffnet das Menü.": "After that everything works from the keyboard. Esc opens the menu.",
   "Menü": "Menu", "Zu lang gehalten kommt das Sonderzeichen, dann landet die Taste bei den schwachen Tasten.": "Held too long, the special character comes and the key lands among the weak keys.", "Pause · alles über die Tastatur": "Pause · everything from the keyboard",
@@ -3527,6 +3530,12 @@ $("#btnOwn").addEventListener("click", (e) => {
   const on = !document.body.classList.contains("own-open");
   document.body.classList.toggle("own-open", on); e.currentTarget.setAttribute("aria-expanded", String(on)); e.currentTarget.blur();
   if (on) $("#ownTitle").scrollIntoView({ block: "center", behavior: "smooth" });
+});
+// Knopf: den aktuellen Abschnitt noch einmal hören (Aufnahmen), danach gleich weitertippen
+$("#btnNochmal").addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  if (!inBook() || !TON[BK.cur.id]) { toast(tr("Dieser Text ist nicht eingesprochen.", "This text is not narrated.")); return; }
+  AUD.kapitel = undefined; speakPassage();
 });
 $("#satzInfo").addEventListener("click", (e) => {
   const h = e.target.closest(".kap-hoeren"), s = e.target.closest(".kap-stop");
