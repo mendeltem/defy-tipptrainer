@@ -105,6 +105,12 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
 .stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
 .stage-head h1 { margin: 0; font: 750 24px/1.15 var(--font-display); font-stretch: 85%; text-wrap: balance; }
 .stage-head .goal { color: var(--muted); font-size: 13px; }
+/* Leben: drei Herzen je Abschnitt, jeder Fehler kostet eins (Nutzer 07.12.) */
+.herzen { font-size: 22px; line-height: 1; letter-spacing: 3px; color: #d8344a; margin-right: auto; }
+.herzen .weg { color: var(--muted); opacity: .45; }
+.herzen.trifft { animation: herzweg .45s ease; }
+@keyframes herzweg { 30% { transform: scale(1.25); } 60% { transform: scale(.92); } }
+body:not(.in-book) .herzen { display: none; }
 .note { margin: 0; color: var(--muted); max-width: 70ch; }
 /* Buch-Themen: das gewählte Buch färbt die Seite (index.json: thema) */
 body.theme-regency {
@@ -512,6 +518,7 @@ body:not(.in-book) .nochmal-row { display: none; }
     <section class="panel stage" aria-label="Übung">
       <div class="stage-head">
         <h1 id="lvlTitle">Stufe 1 · Grundreihe</h1>
+        <span class="herzen" id="herzen" role="img" aria-label="Leben"></span>
         <span class="goal" id="lvlGoal"></span>
       </div>
       <p class="note" id="lvlNote"></p>
@@ -950,7 +957,8 @@ const DAILY_GOAL_MIN = 15;
 // Schwerpunkt: "genau" (Standard) verlangt 98 % und nur eine niedrige Tempo-Untergrenze,
 // "ausgewogen" verlangt 95 % und das volle Stufentempo. Beides sind Trainingsregeln, keine Normen.
 const ACC_GOAL = () => (S.focus === "ausgewogen" ? 95 : 98);
-const erlaubtFuer = (n) => Math.max(1, Math.floor(n * (100 - ACC_GOAL()) / 100));   // Buch: erlaubte Fehler je Abschnitt, mindestens 1
+const LEBEN = 3;                         // TaleTyper: drei Herzen je Abschnitt; beim dritten Fehler beginnt er von vorn (Nutzer 07.12.)
+const erlaubtFuer = (n) => STORY ? LEBEN - 1 : Math.max(1, Math.floor(n * (100 - ACC_GOAL()) / 100));   // Buch: erlaubte Fehler je Abschnitt, mindestens 1
 const speedGoal = (L) => (S.focus === "ausgewogen" ? L.goal : Math.round((L.goal * 0.6) / 5) * 5);
 const focusName = () => (S.focus === "ausgewogen" ? tr("Ausgewogen", "Balanced") : tr("Genauigkeit zuerst", "Accuracy first"));
 const PASS_ROUNDS = 2;
@@ -2057,6 +2065,15 @@ function updateLive(now) {
   $("#liveProg").textContent = Math.round((R.pos / R.text.length) * 100) + " %";
   $("#livePerfect").textContent = `${R.perfect} ${tr("von", "of")} ${R.sentsDone}`;
   document.body.classList.toggle("in-book", inBook());
+  herzenZeigen();
+}
+function herzenZeigen() {
+  const hz = $("#herzen"); if (!hz || !STORY || !R) return;
+  const n = Math.max(0, LEBEN - R.wrong), alt = hz.dataset.n === undefined ? n : +hz.dataset.n;
+  hz.innerHTML = "❤".repeat(n) + `<span class="weg">${"❤".repeat(LEBEN - n)}</span>`;
+  hz.setAttribute("aria-label", tr(`${n} von ${LEBEN} Leben`, `${n} of ${LEBEN} lives`)); hz.title = tr("Jeder Fehler kostet ein Herz. Sind alle weg, beginnt der Abschnitt von vorn.", "Each error costs a heart. When all are gone, the passage starts over.");
+  if (n < alt) { hz.classList.remove("trifft"); void hz.offsetWidth; hz.classList.add("trifft"); }
+  hz.dataset.n = n;
 }
 function addPracticeTime(ms) {
   const d = todayKey();
@@ -2133,7 +2150,8 @@ function handleChar(ch) {
     if (inBook() && S.autoNeu !== false && R.wrong > erlaubtFuer(R.text.length)) {
       const w = R.wrong, e = erlaubtFuer(R.text.length);
       neustartAbschnitt(true);
-      $("#satzInfo").innerHTML = tr(`<b class="retry">${w} Fehler, erlaubt ${e}.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">${w} errors, allowed ${e}.</b> The passage starts over.`);
+      $("#satzInfo").innerHTML = STORY ? tr(`<b class="retry">Alle Herzen verloren.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">All hearts lost.</b> The passage starts over.`)
+        : tr(`<b class="retry">${w} Fehler, erlaubt ${e}.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">${w} errors, allowed ${e}.</b> The passage starts over.`);
       return;
     }
   }
@@ -2792,7 +2810,7 @@ function renderBookInfo() {
     `${escH(b.autor)} · chapter ${k + 1} of ${b.kapitel.length}${name} · passage ${a + 1} of ${kap.abschnitte.length} · ${pct(bookPercent(b, k, a))} % of the book`);
   // Nur der letzte Abschnitt zählt hier, keine Summe über das ganze Buch (Nutzerwunsch 06.12.)
   const e = erlaubtFuer(R && R.text ? R.text.length : 100), L0 = BK.last;
-  const regel = tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
+  const regel = STORY ? tr(` ${LEBEN} Herzen: jeder Fehler kostet eins.`, ` ${LEBEN} hearts: each error costs one.`) : tr(` Erlaubt: ${e} Fehler.`, ` Allowed: ${e} ${e === 1 ? "error" : "errors"}.`);
   const letzter = !L0 ? "" : L0.nochmal ? tr("Noch einmal, die Fehler zählen von vorn.", "Once more; errors count from zero.")
     : L0.wrong === 0 ? tr("Letzter Abschnitt fehlerfrei ✓", "Last passage error-free ✓") : tr(`Letzter Abschnitt geschafft, ${L0.wrong} Fehler.`, `Last passage done, ${L0.wrong} ${L0.wrong === 1 ? "error" : "errors"}.`);
   $("#lvlNote").textContent = (letzter || tr("Erst zuhören, dann tippen. Wer den Abschnitt schafft, hört den nächsten.", "Listen first, then type. Pass the passage and you hear the next one.")) + regel;
@@ -3428,7 +3446,8 @@ function satzFertig() {
   const w = R.sentWrong[i] || 0, hs = inBook() && TON[BK.cur.id] && TON[BK.cur.id].hoerspiel;
   if (S.voice.mode === "abschnitt") {
     const e = erlaubtFuer(R.text.length);
-    const rest = tr(`Zum nächsten Abschnitt: höchstens ${e} Fehler.`, `To unlock the next passage: at most ${e} ${e === 1 ? "error" : "errors"}.`);
+    const h = Math.max(0, LEBEN - R.wrong);
+    const rest = STORY ? tr(`Noch ${h} ${h === 1 ? "Herz" : "Herzen"}.`, `${h} ${h === 1 ? "heart" : "hearts"} left.`) : tr(`Zum nächsten Abschnitt: höchstens ${e} Fehler.`, `To unlock the next passage: at most ${e} ${e === 1 ? "error" : "errors"}.`);
     $("#satzInfo").innerHTML = (st === "gold" ? `<b class="gold">${tr("Fehlerfrei.", "Error-free.")}</b> ` : `<b class="${st === "ok" ? "ok" : "still"}">${w} ${w === 1 ? tr("Fehler", "error") : tr("Fehler", "errors")}.</b> `) + rest;
     return;
   }
