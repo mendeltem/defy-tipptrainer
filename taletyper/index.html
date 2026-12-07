@@ -348,12 +348,13 @@ body.help-aus .kb { opacity: .28; }
 .szene { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; opacity: 0; transition: opacity .9s ease; pointer-events: none;
   filter: sepia(.35) saturate(.8); }
 .szene.an { opacity: .22; }
-.dinge { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-.ding { position: absolute; bottom: 2.5vh; width: clamp(110px, calc(50vw - 640px), 210px); height: auto; opacity: 0; transform: translateY(8px);
-  transition: opacity .9s ease, transform .9s ease; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
-.ding.links { left: 1.5vw; } .ding.rechts { right: 1.5vw; }
-.ding.an { opacity: .95; transform: none; }
-@media (max-width: 900px) { .dinge { display: none; } }
+.dinge { position: fixed; inset: 0; z-index: 5; pointer-events: none; --w: clamp(84px, calc(50vw - 640px), 260px); }
+/* nur im freien Rand neben dem Spielfeld (max. 1240 px breit), nie über dem Text */
+.ding { position: absolute; bottom: 4vh; width: var(--w); height: auto; opacity: 0; transform: translateY(8px);
+  transition: opacity .9s ease, transform .9s ease; filter: drop-shadow(0 8px 12px rgba(0,0,0,.3)); }
+.ding.links { left: calc(25vw - 310px - var(--w) / 2); } .ding.rechts { right: calc(25vw - 310px - var(--w) / 2); }
+.ding.an { opacity: 1; transform: none; }
+@media (max-width: 1420px) { .dinge { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ding { transition: none; } }
 .szene.objekt { background-size: auto 78%; background-position: right 6% center; }   /* Gegenstand ganz zeigen, rechts */
 .szene.objekt.an { opacity: .3; }
