@@ -94,3 +94,4 @@ Erzeugt für TaleTyper mit Z-Image Turbo (Tongyi-MAI, Apache-2.0) über stable-d
 - `doyle-sherlock/landhaus-aussen.jpg`
 - `doyle-sherlock/schlafzimmer.jpg`
 - `doyle-sherlock/themse-kai.jpg`
+- `doyle-sherlock/laden.jpg`
