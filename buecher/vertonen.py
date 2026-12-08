@@ -134,6 +134,7 @@ NAMEN["austen-pride-de"] = {**NAMEN["austen-pride"], "paare": NAMEN["austen-prid
 NAMEN["doyle-sherlock-de"] = {**NAMEN["doyle-sherlock"], "paare": NAMEN["doyle-sherlock"]["paare"] + [("meine frau", "maryw"), ("der könig", "koenig"),
     ("eure majestät", "koenig"), ("ihre majestät", "koenig"), ("frau hudson", "mrshudson"), ("fräulein stoner", "helen"), ("fräulein hunter", "violet")]}
 PAARE = []
+SPRECHER = {}
 ICH_ERZAEHLER = [True]
 ER_HOLMES = [False]                   # deutsche Sherlock-Fassung: "sagte er" ohne Namen ist meist Holmes                # Sherlock: Watson erzählt und redet mit
 
@@ -262,7 +263,7 @@ def filter_kette(sr, hoehe):
 def ffmpeg(ff, audio, sr, filt, ziel=None):
     """float32 mono rein; ohne Ziel float32 mit SR zurück, mit Ziel als Opus-Datei schreiben."""
     cmd = [ff, "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-af", filt]
-    cmd += ["-c:a", "libopus", "-b:a", "64k", "-application", "audio",   # 64k statt 24k voip (Nutzerwahl 07.12.)
+    cmd += ["-c:a", "libopus", "-b:a", "40k", "-application", "audio",   # 40k audio statt 24k voip (Nutzer 07.12.: besserer Klang; 64k sprengt die 1-GB-Grenze von GitHub Pages)
             "-y", str(ziel)] if ziel else ["-f", "f32le", "-ar", str(SR), "-"]
     r = subprocess.run(cmd, input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
     return None if ziel else np.frombuffer(r.stdout, np.float32)
@@ -278,6 +279,8 @@ def main():
         PAARE[:] = NAMEN[bid]["paare"]; MAENNLICH.update(NAMEN[bid]["maennlich"]); ICH_ERZAEHLER[0] = NAMEN[bid].get("ich_erzaehler", False)
         LEX[lang].update({w: r for r, ws in NAMEN[bid]["woerter"].items() for w in ws.split()})
     ER_HOLMES[0] = bid.startswith("doyle-sherlock")
+    sp = ORDNER / "sprecher" / f"{bid}.json"            # Sprecher je Rede, aus dem Zusammenhang bestimmt (Sprachmodell); fehlt sie, gelten die Wortregeln
+    SPRECHER.update(json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {})
     nur_kap = {int(x) for x in opt("--kapitel").split(",")} if opt("--kapitel") else None
     probe = int(opt("--probe", 0))
     ff = None if "--nur-index" in arg else ffmpeg_pfad(opt("--ffmpeg"))
@@ -297,6 +300,9 @@ def main():
         text = buch["kapitel"][g["k"]]["abschnitte"][g["a"]]
         if g["k"] != zustand.get("kap"): zustand.clear(); zustand["kap"] = g["k"]
         L, rollen = rollen_fuer(text, lang, zustand)
+        for j in rollen:                                   # vom Sprachmodell zugeordnete Sprecher (sprecher/<buch>.json) gehen vor
+            r = SPRECHER.get(f"{g['k']}.{g['a']}.{j}")
+            if r in ROLLEN[lang]: rollen[j] = r
         for von, bis in g["s"]:
             n += 1
             if probe and n > probe: break
