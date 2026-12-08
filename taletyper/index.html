@@ -419,6 +419,8 @@ body.in-book .live .speed { display: none; }
 body:not(.in-book) .live .book-only { display: none; }
 .nochmal-row { margin: 6px 0 2px; }
 body:not(.in-book) .nochmal-row { display: none; }
+#btnUeben.ruft { animation: ueben-ruf 1.2s ease-in-out 4; font-weight: 700; }
+@keyframes ueben-ruf { 50% { transform: scale(1.08); } }
 .live .err-first b { font-size: 1.15em; }
 .satz-info { min-height: 1.4em; font-size: 14px; color: var(--muted); }
 .satz-info b.gold { color: #b8860b; } .satz-info b.ok { color: var(--ink); } .satz-info b.still { color: var(--bad); }
@@ -529,7 +531,7 @@ body:not(.in-book) .nochmal-row { display: none; }
       <div class="text" id="text" aria-label="Übungstext"></div>
       <div class="de-row" id="deRow" hidden><button type="button" id="btnDe" aria-pressed="false">Auf Deutsch (↓)</button><p class="uebers" id="uebers" lang="de" hidden></p></div>
       <div class="hint" id="hint"></div>
-      <div class="nochmal-row"><button type="button" class="kap-hoeren" id="btnNochmal">▶ Abschnitt noch einmal anhören</button></div>
+      <div class="nochmal-row"><button type="button" class="kap-hoeren" id="btnNochmal">▶ Abschnitt noch einmal anhören</button> <button type="button" class="kap-hoeren" id="btnUeben" hidden>🎯 Fehler üben</button></div>
       <div class="satz-info" id="satzInfo" aria-live="polite"></div>
       <div class="live">
         <span class="err-first">Fehler <b id="liveErr">0</b></span>
@@ -806,7 +808,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)", "Hauptmenü": "Main menu", "Zurück ins Buch": "Back to the book",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Holzrahmen und Vertäfelung": "Wooden frames and panelling", "⌨ Tasten lernen": "⌨ Learn the keys", "Für Anfänger: erst lernen, wo die Buchstaben liegen": "For beginners: first learn where the letters are", "Neu beim Zehn-Finger-Schreiben? Lerne im Tastatur-Trainer erst, wo die Buchstaben liegen, dann geht es hier mit den Geschichten weiter.": "New to touch typing? First learn where the letters are in the keyboard trainer, then come back for the stories.", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Holzrahmen und Vertäfelung": "Wooden frames and panelling", "⌨ Tasten lernen": "⌨ Learn the keys", "🎯 Fehler üben": "🎯 Practise mistakes", "Für Anfänger: erst lernen, wo die Buchstaben liegen": "For beginners: first learn where the letters are", "Neu beim Zehn-Finger-Schreiben? Lerne im Tastatur-Trainer erst, wo die Buchstaben liegen, dann geht es hier mit den Geschichten weiter.": "New to touch typing? First learn where the letters are in the keyboard trainer, then come back for the stories.", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage", "▶ Abschnitt noch einmal anhören": "▶ Listen to the passage again",
@@ -2033,8 +2035,10 @@ function newRound(restore) {
     ohne.sents.forEach(([x, y], i) => { if (y > c0 && x < c1) { sents.push([Math.max(x, c0) - c0, Math.min(y, c1) - c0]); keys.push(ohne.keys[i]); } });
     ohne = { text: ohne.text.slice(c0, c1), sents, keys, teile: teile.length, teil: nr, alleKeys: ohne.keys };
   }
-  const text = ohne ? ohne.text : restore ? restore.text : inBook() ? bookText() : makeText(S.level);
-  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: ohne ? ohne.sents : splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0, origSents: ohne ? ohne.keys : null, teile: ohne && ohne.teile || 0, teil: ohne && ohne.teil || 0, alleKeys: ohne && ohne.alleKeys || null };
+  const ueb = !restore && inBook() && BK.uebung; if (ueb) ohne = null;
+  const text = ueb ? ueb.text : ohne ? ohne.text : restore ? restore.text : inBook() ? bookText() : makeText(S.level);
+  R = { text, pos: 0, wrong: 0, err: new Set(), start: 0, last: 0, lastAny: 0, spans: [], done: false, iv: [], pauseAt: 0, errs: [], sents: ohne ? ohne.sents : splitSentences(text), spoke: new Set(), sentWrong: [], perfect: 0, sentsDone: 0, origSents: ohne ? ohne.keys : null, teile: ohne && ohne.teile || 0, teil: ohne && ohne.teil || 0, alleKeys: ohne && ohne.alleKeys || null, uebung: ueb || null };
+  if (ueb) R.sents = [];
   textBox.innerHTML = "";
   const words = text.split(" ");
   words.forEach((w, wi) => {
@@ -2060,6 +2064,7 @@ function newRound(restore) {
   voiceRoundStart();
   szeneUpdate();
   uebersUpdate();
+  uebenKnopf();
 }
 function markCurrent() {
   R.spans.forEach((s) => s.classList.remove("cur"));
@@ -2176,12 +2181,14 @@ function handleChar(ch) {
     R.errs.push({ pos: R.pos, exp: target, got: ch, cat });
     S.errCats[cat] = (S.errCats[cat] || 0) + 1;
     if (!R.err.has(R.pos)) { R.err.add(R.pos); recordResult(target, true); }
+    if (inBook() && /\p{L}/u.test(target)) { S.letzte = (S.letzte || []).concat(target.toLowerCase()).slice(-80); uebenKnopf(); }   // die letzten 80 Fehltasten, für „Fehler üben“
     R.spans[R.pos].classList.add("err");
     textBox.classList.remove("shake"); void textBox.offsetWidth; textBox.classList.add("shake");
     // Zu viele Fehler: Standard ist sofort von vorn (abschaltbar in den Einstellungen)
-    if (inBook() && S.autoNeu !== false && R.wrong > erlaubtFuer(R.text.length)) {
+    if (inBook() && !R.uebung && S.autoNeu !== false && R.wrong > erlaubtFuer(R.text.length)) {
       const w = R.wrong, e = erlaubtFuer(R.text.length);
-      neustartAbschnitt(true);
+      neustartAbschnitt(true); const drei = gescheitert();
+      if (drei) return;
       $("#satzInfo").innerHTML = STORY ? tr(`<b class="retry">Alle Herzen verloren.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">All hearts lost.</b> The passage starts over.`)
         : tr(`<b class="retry">${w} Fehler, erlaubt ${e}.</b> Der Abschnitt beginnt von vorn.`, `<b class="retry">${w} errors, allowed ${e}.</b> The passage starts over.`);
       return;
@@ -2843,6 +2850,57 @@ function kapitelHoeren(k) {
   AUD.q = q; AUD.kapitel = k; nextAudio();
   $("#satzInfo").innerHTML = `<span class="kap-laeuft">♪ ${tr(`Kapitel ${k + 1} läuft (${q.length} Sätze).`, `Chapter ${k + 1} is playing (${q.length} sentences).`)}</span> <button type="button" class="kap-stop">■ ${tr("Anhalten", "Stop")}</button> <span>${tr("Weitertippen hält es auch an.", "Typing again also stops it.")}</span>`;
 }
+// ---------- Fehler üben: Buchwörter mit den Tasten, die zuletzt oft falsch waren ----------
+function fehlerTasten(n) {
+  const z = {};
+  for (const c of S.letzte || []) z[c] = (z[c] || 0) + 1;
+  let r = Object.entries(z).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  if (r.length < n) {                               // zu wenig frische Fehler: aus der Langzeit-Statistik auffüllen
+    const w = weaknessMap();
+    r = r.concat(Object.entries(w).filter(([c, v]) => v > 0.05 && /\p{L}/u.test(c) && !r.includes(c)).sort((a, b) => b[1] - a[1]).map(([c]) => c));
+  }
+  return r.slice(0, n);
+}
+function uebungText(tasten) {
+  const b = BK.cur, { k } = BK.at, gross = !!STUFEN.slice(0, stufeNr() + 1).some((s) => s.gross);
+  const quellen = [];
+  for (let d = 0; d < b.kapitel.length && quellen.length < 3; d++) { const kk = (k + d) % b.kapitel.length; quellen.push(...b.kapitel[kk].abschnitte); }
+  const woerter = new Map();
+  for (const t of quellen) for (const m of t.matchAll(/\p{L}+/gu)) {
+    if (m[0].length < 3 || m[0].length > 10) continue;
+    const w = gross ? m[0] : m[0].toLowerCase(), lw = w.toLowerCase();
+    if ([...lw].some((c) => !keysForChar(c))) continue;                 // nur was auf diesem Layout tippbar ist
+    const p = [...lw].filter((c) => tasten.includes(c)).length;
+    if (p) woerter.set(w, Math.max(woerter.get(w) || 0, p / lw.length + (tasten.includes(lw[0]) ? 0.2 : 0)));
+  }
+  const top = [...woerter.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([w]) => w);
+  for (let i = top.length - 1; i > 0; i--) { const j = rnd(i + 1); [top[i], top[j]] = [top[j], top[i]]; }
+  const aus = [];                                   // jede Fehlertaste kommt mehrmals vor
+  for (const c of tasten) aus.push(...top.filter((w) => w.toLowerCase().includes(c) && !aus.includes(w)).slice(0, 3));
+  for (const w of top) { if (aus.length >= 14) break; if (!aus.includes(w)) aus.push(w); }
+  return aus.slice(0, 14).sort(() => Math.random() - 0.5).join(" ");
+}
+function uebenKnopf() {
+  const k = $("#btnUeben"); if (!k) return;
+  k.hidden = !(inBook() && STORY && R && !R.uebung && fehlerTasten(1).length);
+  k.classList.toggle("ruft", !!(BK.scheitern && BK.scheitern.n >= 3));
+}
+function gescheitert() {                            // ein Fehlversuch mehr in diesem Abschnitt; ab dem dritten wird die Übung angeboten
+  const key = `${BK.cur.id}:${BK.at.k}:${BK.at.a}`;
+  if (!BK.scheitern || BK.scheitern.key !== key) BK.scheitern = { key, n: 0 };
+  BK.scheitern.n += 1; uebenKnopf();
+  if (BK.scheitern.n < 3 || !fehlerTasten(1).length) return false;
+  const t = fehlerTasten(5);
+  $("#satzInfo").innerHTML = tr(`<b class="retry">${BK.scheitern.n}. Versuch ohne Erfolg.</b> Deine häufigsten Fehlertasten: <b>${t.join(" ").toUpperCase()}</b>. <button type="button" class="kap-hoeren" data-ueben>🎯 Diese Tasten kurz üben</button>`,
+    `<b class="retry">Attempt ${BK.scheitern.n} failed.</b> Your most frequent wrong keys: <b>${t.join(" ").toUpperCase()}</b>. <button type="button" class="kap-hoeren" data-ueben>🎯 Practise these keys</button>`);
+  return true;
+}
+function uebungStarten() {
+  if (!inBook()) return;
+  const tasten = fehlerTasten(5); if (!tasten.length) { toast(tr("Noch keine Fehler gespeichert.", "No mistakes recorded yet.")); return; }
+  const text = uebungText(tasten); if (!text) { toast(tr("Keine passenden Wörter gefunden.", "No matching words found.")); return; }
+  BK.uebung = { text, tasten }; stopAudio(); newRound(); BK.uebung = null;   // nur diese eine Runde; finishPassage führt zurück
+}
 function neustartAbschnitt(still) {
   fxTon("verloren");
   if (!inBook() || !R) return;
@@ -2865,6 +2923,12 @@ function setBookPos(k, a, more) {
   saveStore();
 }
 function renderBookInfo() {
+  if (R && R.uebung) {
+    $("#lvlTitle").textContent = tr("Fehler üben", "Practise mistakes");
+    $("#lvlGoal").innerHTML = tr(`Wörter aus dem Buch mit deinen häufigsten Fehlertasten: <b>${R.uebung.tasten.join(" ").toUpperCase()}</b>`, `Words from the book with your most frequent wrong keys: <b>${R.uebung.tasten.join(" ").toUpperCase()}</b>`);
+    $("#lvlNote").textContent = tr("Hier kostet kein Fehler ein Herz. Danach geht es mit dem Abschnitt weiter.", "No mistake costs a heart here. Afterwards you continue with the passage.");
+    return;
+  }
   const b = BK.cur, { k, a } = BK.at, kap = b.kapitel[k], st = bookPos(b.id);
   const name = /^(Teil \d+|Text)$/.test(kap.titel) ? "" : ` (${escH(kap.titel)})`;
   $("#lvlTitle").textContent = b.titel;
@@ -2881,6 +2945,12 @@ function renderBookInfo() {
 }
 // Abschnitt fertig: Stand merken und ohne Ergebnisseite weiter, damit der Lesefluss bleibt
 function finishPassage(now) {
+  if (R.uebung) {                        // Übung fertig: zurück zum Abschnitt, die Fehlversuche zählen neu
+    const w = R.wrong; BK.uebung = null; BK.scheitern = null; S.letzte = []; saveStore(); renderWeak(); renderToday();
+    BK.neustart = true; newRound(); R.wartet = true;
+    $("#satzInfo").innerHTML = tr(`<b class="ok">Übung geschafft (${w} Fehler).</b> Weiter mit dem Abschnitt, die Herzen sind wieder voll.`, `<b class="ok">Practice done (${w} errors).</b> Back to the passage, hearts are full again.`);
+    return;
+  }
   const b = BK.cur, st = bookPos(b.id);
   const ms = Math.max(now - R.start, 100);
   const acc = (R.text.length / (R.text.length + R.wrong)) * 100, erlaubt = erlaubtFuer(R.text.length);
@@ -2889,10 +2959,11 @@ function finishPassage(now) {
     S.books[b.id] = { ...st, n: (st.n || 0) + 1, z: (st.z || 0) + R.text.length, f: (st.f || 0) + R.wrong, ms: (st.ms || 0) + ms, t: Date.now() };
     saveStore(); renderWeak(); renderToday(); newRound(); R.wartet = true;
     $("#satzInfo").innerHTML = tr(`<b class="retry">Voriger Versuch: ${BK.last.wrong} Fehler (erlaubt ${erlaubt}).</b> Noch einmal, die Zählung beginnt neu.`, `<b class="retry">Last try: ${BK.last.wrong} errors (allowed ${erlaubt}).</b> Once more; counting starts fresh.`);
+    gescheitert();
     return;
   }
   if (R.teile && R.teil < R.teile - 1) { BK.teil = R.teil + 1; BK.last = null; renderToday(); newRound(); return; }   // nächstes Stück desselben Abschnitts
-  BK.teilVon = null;
+  BK.teilVon = null; BK.scheitern = null;
   const stufeVor = stufeNr(); S.geschafft = (S.geschafft || 0) + 1;
   if (STORY && stufeNr() > stufeVor) { const s = STUFEN[stufeNr()]; toast(tr(`Stufe ${stufeNr() + 1}: ${s.de}`, `Level ${stufeNr() + 1}: ${s.en}`)); }
   let k = BK.at.k, a = BK.at.a + 1;
@@ -3553,6 +3624,7 @@ function speakPassage() {
 }
 function voiceRoundStart() {
   atmoUpdate();
+  if (R && R.uebung) { BK.neustart = false; stopAudio(); return; }   // Übung: nur tippen, keine Stimme
   if (BK.neustart) { BK.neustart = false; return; }                 // Neustart (Enter oder alle Herzen weg): schon gehört, in jedem Vorlesemodus nur einmal
   if (S.voice.mode === "abschnitt") {
     if (!inBook() || !R || !R.sents.length) { stopAudio(); return; }
@@ -3656,6 +3728,8 @@ $("#btnOwn").addEventListener("click", (e) => {
   if (on) $("#ownTitle").scrollIntoView({ block: "center", behavior: "smooth" });
 });
 // Knopf: den aktuellen Abschnitt noch einmal hören (Aufnahmen), danach gleich weitertippen
+$("#btnUeben").addEventListener("click", (e) => { e.currentTarget.blur(); uebungStarten(); });
+$("#satzInfo").addEventListener("click", (e) => { if (e.target.closest("[data-ueben]")) { e.target.blur(); uebungStarten(); } });
 $("#btnNochmal").addEventListener("click", (e) => {
   e.currentTarget.blur();
   if (!inBook() || !TON[BK.cur.id]) { toast(tr("Dieser Text ist nicht eingesprochen.", "This text is not narrated.")); return; }
