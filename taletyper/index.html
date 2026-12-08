@@ -73,6 +73,9 @@ aside { grid-area: side; display: grid; gap: 16px; align-content: start; min-wid
   border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; opacity: .8; }
 .brand .switch:hover, .brand .switch:focus-visible { opacity: 1; }
 .story-only #bookInfo { font-size: 11px; opacity: .65; margin-top: 2.5rem; }
+.tasten-lernen{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 4px;color:var(--muted);font-size:14px}
+.tasten-btn{display:inline-block;padding:7px 16px;border:1px solid var(--ink);border-radius:999px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.tasten-btn:hover{background:var(--ink);color:var(--panel)}
 .ui-lang{display:inline-flex;gap:2px;margin-left:.6rem;vertical-align:middle}
 .ui-lang button{font:inherit;font-size:.75rem;padding:.1rem .45rem;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
 .ui-lang button[aria-pressed="true"]{opacity:1;font-weight:700}
@@ -504,6 +507,7 @@ body:not(.in-book) .nochmal-row { display: none; }
     <div class="brand">
       <span class="name">TaleTyper</span>
       <span class="sub">Zehn-Finger-Hörspiel · QWERTZ</span>
+      <a class="switch" href="../klassisch/" title="Für Anfänger: erst lernen, wo die Buchstaben liegen">⌨ Tasten lernen</a>
       <a class="switch" id="btnBooksTop" href="#" data-buch>Hauptmenü</a>
       <button type="button" class="settings-btn" id="btnSettings" aria-expanded="false" aria-controls="sidePanels">Einstellungen</button>
     </div>
@@ -575,6 +579,7 @@ body:not(.in-book) .nochmal-row { display: none; }
             <button type="button" data-lang="en">Englisch</button>
           </div>
         </div>
+        <div class="tasten-lernen"><a class="tasten-btn" href="../klassisch/">⌨ Tasten lernen</a><span>Neu beim Zehn-Finger-Schreiben? Lerne im Tastatur-Trainer erst, wo die Buchstaben liegen, dann geht es hier mit den Geschichten weiter.</span></div>
         <ol class="book-list" id="bookList"></ol>
         <div id="erfolgeBox"></div>
         <div class="btns"><button type="button" id="btnLeaveBook" data-act="books-leave">Zurück zu den Stufen (0)</button></div>
@@ -801,7 +806,7 @@ function setUi(l) { if (l === UI) return; try { localStorage.setItem(UI_KEY, l);
 // Feste Texte der Seite (HTML oben) auf Englisch: Textknoten und Beschriftungen werden beim Start einmal ersetzt.
 const STATIC_EN = {
   "Zehn-Finger-Hörspiel · QWERTZ": "Touch typing with audio drama", "Bücher wählen (Esc, dann U)": "Choose a book (Esc, then U)", "Hauptmenü": "Main menu", "Zurück ins Buch": "Back to the book",
-  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Holzrahmen und Vertäfelung": "Wooden frames and panelling", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
+  "Sprache der Seite": "Page language", "Einstellungen": "Settings", "Fortschritt sichern": "Save progress", "Eigener Text": "Your own text", "Leiser Ton bei Fehlern und beim Neustart": "Soft sound on errors and on restart", "Gegenstände der Zeit am Rand zeigen": "Show period objects at the edges", "Holzrahmen und Vertäfelung": "Wooden frames and panelling", "⌨ Tasten lernen": "⌨ Learn the keys", "Für Anfänger: erst lernen, wo die Buchstaben liegen": "For beginners: first learn where the letters are", "Neu beim Zehn-Finger-Schreiben? Lerne im Tastatur-Trainer erst, wo die Buchstaben liegen, dann geht es hier mit den Geschichten weiter.": "New to touch typing? First learn where the letters are in the keyboard trainer, then come back for the stories.", "Auf Deutsch (↓)": "In German (↓)", "Bei zu vielen Fehlern sofort von vorn": "Start over at once after too many errors", "Fortschritt laden": "Load progress",
   "Lädt eine kleine Datei mit deinem Lesestand herunter. Wird der Browser gelöscht, spielst du sie hier wieder ein.": "Downloads a small file with your reading position. If the browser data gets deleted, load it here again.", "Heute geübt:": "Practised today:", "von 15 Minuten": "of 15 minutes", "Stufen": "Levels",
   "Übung": "Exercise", "Übungstext": "Exercise text", "Fehler": "Errors", "Genauigkeit": "Accuracy", "Fehlerfreie Sätze": "Error-free sentences",
   "Anschläge pro Minute": "Keystrokes per minute", "Fortschritt": "Progress", "Esc: Menü und Pause": "Esc: menu and pause", "Enter: Abschnitt neu": "Enter: restart passage", "▶ Abschnitt noch einmal anhören": "▶ Listen to the passage again",
